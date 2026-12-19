@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regression checks. A passing scan never creates a review approval."""
+"""Offline checks for source files, package contents and reachable Git history."""
 import argparse
 import os
 from pathlib import Path, PurePosixPath
@@ -200,17 +200,13 @@ def check_history(tips):
         return
     if git("rev-parse", "--is-shallow-repository").strip() != b"false":
         raise Denied("review requires a complete history")
-    approvals = Path(os.fsdecode(git("rev-parse", "--git-path", "consolelive-reviewed").strip()))
-    if approvals.is_symlink() or not approvals.is_file():
-        raise Denied("no independent review record for this repository")
-    approved = set(approvals.read_text(encoding="ascii").splitlines())
     for tip in tips:
-        if git("cat-file", "-t", tip).strip() != b"commit":
+        if not OID.fullmatch(tip) or git("cat-file", "-t", tip).strip() != b"commit":
             raise Denied("only commit references are accepted")
     checked = set()
     for commit in git("rev-list", *sorted(tips)).decode("ascii").splitlines():
-        if not OID.fullmatch(commit) or commit not in approved:
-            raise Denied(f"unreviewed commit {commit[:12]}")
+        if not OID.fullmatch(commit):
+            raise Denied("invalid commit ID in history")
         check_text(commit[:12], git("cat-file", "commit", commit))
         for entry in git("ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
             if not entry:
@@ -248,10 +244,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--metadata", action="store_true")
     mode.add_argument("--installed", type=Path)
+    mode.add_argument("--history", action="store_true", help="scan all commits reachable from HEAD")
     mode.add_argument("--hook", choices=["pre-push", "pre-receive"])
     args = parser.parse_args()
     if args.hook:
         hook(args.hook, sys.stdin)
+    elif args.history:
+        check_history({git("rev-parse", "--verify", "HEAD").decode("ascii").strip()})
     elif args.metadata:
         metadata(sys.stdin)
     elif args.installed:

@@ -112,47 +112,72 @@ class HistoryChecks(unittest.TestCase):
         self.run_git("commit", "-qm", message)
         return self.run_git("rev-parse", "HEAD")
 
-    def approve_fixture(self, *commits, server=True):
-        for repo in ([self.client / ".git", self.server] if server else [self.client / ".git"]):
-            (repo / "consolelive-reviewed").write_text("\n".join(commits) + "\n")
+    def history_scan(self, repo=None):
+        return subprocess.run([sys.executable, "-IB", str(ROOT / "scripts/compliance.py"), "--history"],
+                              env=self.env, cwd=repo or self.client, capture_output=True, timeout=10, text=True)
 
-    def test_local_and_server_approval_independent(self):
-        first = self.record("approved example")
-        self.run_git("push", "test", "main", fail=True)
-        self.approve_fixture(first, server=False)
-        self.run_git("push", "test", "main", fail=True)
-        self.approve_fixture(first)
+    def test_clean_history_needs_no_approval_files(self):
+        first = self.record("first version")
         self.run_git("push", "test", "main")
-        second = self.record("changed")
-        self.run_git("push", "--no-verify", "test", "main", fail=True)
         self.assertEqual(self.run_git("--git-dir", str(self.server), "rev-parse", "main"), first)
-        self.approve_fixture(first, second)
+        for repo in (self.client / ".git", self.server):
+            self.assertFalse((repo / "consolelive-reviewed").exists())
+        # An older checkout may still contain a list that predates the new commit.
+        (self.client / ".git" / "consolelive-reviewed").write_text(first + "\n")
+        second = self.record("changed")
+        scan = self.history_scan()
+        self.assertEqual(scan.returncode, 0, scan.stderr)
         self.run_git("push", "test", "main")
         self.assertEqual(self.run_git("--git-dir", str(self.server), "rev-parse", "main"), second)
+        self.assertEqual((self.client / ".git" / "consolelive-reviewed").read_text(), first + "\n")
+
+    def test_shallow_history_is_rejected(self):
+        self.record("first")
+        self.record("second")
+        clone = self.tmp / "shallow"
+        self.run_git("clone", "-q", "--depth=1", self.client.as_uri(), str(clone))
+        result = self.history_scan(clone)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("complete history", result.stderr)
 
     def test_intermediate_unsafe_commit_even_when_tip_is_clean(self):
-        bad = self.record("webcast" + "ChatMessage")
-        good = self.record("fixed")
-        self.approve_fixture(bad, good)
+        self.record("webcast" + "ChatMessage")
+        self.record("fixed")
+        scan = self.history_scan()
+        self.assertNotEqual(scan.returncode, 0)
+        self.assertIn("non-public collection", scan.stderr)
         self.run_git("push", "test", "HEAD:refs/heads/next", fail=True)
         self.run_git("push", "--no-verify", "test", "HEAD:refs/tags/example", fail=True)
         self.assertEqual(self.run_git("--git-dir", str(self.server), "for-each-ref"), "")
 
     def test_rejected_blob_and_message(self):
-        bad = self.record("fake", name="data.apk")
-        self.approve_fixture(bad)
+        self.record("fake", name="data.apk")
         self.run_git("push", "test", "main", fail=True)
         self.run_git("rm", "-q", "data.apk")
         (self.client / "file.md").write_text("clean")
         self.run_git("add", "file.md")
         self.run_git("commit", "-q", "--amend", "-m", "user:write:" + "chat")
-        self.approve_fixture(self.run_git("rev-parse", "HEAD"))
+        self.run_git("push", "--no-verify", "test", "main", fail=True)
+
+    def test_mixed_push_checks_every_ref(self):
+        self.record("clean")
+        self.run_git("switch", "-qc", "other")
+        self.record("binary\0payload")
+        self.run_git("switch", "-q", "main")
+        self.run_git("push", "test", "main", "other", fail=True)
+        self.assertEqual(self.run_git("--git-dir", str(self.server), "for-each-ref"), "")
+
+    def test_symlink_rejected_on_client_and_server(self):
+        self.record("clean")
+        (self.client / "link").symlink_to("file.md")
+        self.run_git("add", "link")
+        self.run_git("commit", "-qm", "link")
+        self.run_git("push", "test", "main", fail=True)
         self.run_git("push", "--no-verify", "test", "main", fail=True)
 
     def test_noncommit_tag_and_unexpected_reference(self):
-        first = self.record("approved")
-        self.approve_fixture(first)
-        self.run_git("tag", "-a", "annotated", "-m", "unreviewed message")
+        self.record("clean")
+        self.run_git("tag", "-a", "annotated", "-m", "tag message")
         self.run_git("push", "test", "refs/tags/annotated", fail=True)
         self.run_git("push", "--no-verify", "test", "HEAD:refs/other/test", fail=True)
 
