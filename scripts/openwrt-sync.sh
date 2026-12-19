@@ -11,10 +11,25 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 	exit 1
 }
 dest="$1/applications/luci-app-consolelive"
+python3 -IB "$root/scripts/compliance.py"
+[ ! -L "$dest" ] || { echo "refusing a symlink package directory" >&2; exit 1; }
 mkdir -p "$dest"
-rm -rf "$dest/htdocs" "$dest/root" "$dest/po"
-cp -p "$root/Makefile" "$dest/Makefile"
-cp -Rp "$root/htdocs" "$dest/htdocs"
-cp -Rp "$root/root" "$dest/root"
-cp -Rp "$root/po" "$dest/po"
-chmod -R u+rwX,go+rX "$dest"
+stage=$(mktemp -d "$dest/.sync.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+umask 022
+install -m 0644 "$root/Makefile" "$stage/Makefile"
+while IFS= read -r path; do
+	case "$path" in
+		htdocs/cgi-bin/*|root/etc/init.d/*|root/usr/libexec/consolelive|root/usr/libexec/rpcd/*) mode=0755 ;;
+		*) mode=0644 ;;
+	esac
+	install -D -m "$mode" "$root/$path" "$stage/$path"
+done < "$root/scripts/package-files"
+for file in "$root"/po/templates/*.pot "$root"/po/*/*.po; do
+	[ -f "$file" ] || continue
+	install -D -m 0644 "$file" "$stage/${file#"$root"/}"
+done
+for part in Makefile htdocs root po; do
+	rm -rf "$dest/$part"
+	mv "$stage/$part" "$dest/$part"
+done

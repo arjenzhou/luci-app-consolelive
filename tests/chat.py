@@ -98,6 +98,87 @@ class BridgeChecks(unittest.IsolatedAsyncioTestCase):
             self.bridge = chat["Bridge"](self.work)
         self.bridge.reset("b" * 36)
 
+    def live_bridge(self, account=False):
+        for name, value in dict(worker=str(os.getpid()), session="b" * 36, progress="frame=1").items():
+            (self.work / name).write_text(value)
+        with patch.dict(scope, option=lambda _: "test"):
+            bridge = chat["Bridge"](self.work, Mock(), bili_enabled=account, ext_enabled=True,
+                                    mirror=Mock(), blocked="spam")
+        bridge.reset("b" * 36)
+        return bridge
+
+    async def test_end_expiry_and_restart_isolate_cache_and_dedup(self):
+        bridge = self.live_bridge()
+        path = self.work / "comments"
+        for reason in ("end", "expiry", "late_heartbeat"):
+            comment = dict(op="comment", text="正文", id="same")
+            self.assertTrue(bridge.ingest_external(comment)[1]["accepted"])
+            self.assertFalse(bridge.ingest_external(comment)[1]["accepted"])
+            self.assertTrue(path.exists())
+            old = bridge.feed_id
+            if reason == "end":
+                bridge.ingest_external(dict(op="end"))
+            elif reason == "expiry":
+                bridge.expire(bridge.ext_until)
+            else:
+                bridge.ext_until = 1
+            bridge.ingest_external(dict(op="heartbeat"))
+            self.assertNotEqual(bridge.feed_id, old)
+            self.assertFalse(path.exists())
+            self.assertFalse(bridge.feed.rows or bridge.feed.seen or bridge.feed.count)
+            self.assertEqual(bridge.mirror.call_args_list[-2].args[0]["op"], "end")
+
+    async def test_sources_end_independently(self):
+        bridge = self.live_bridge(account=True)
+        bridge.notify("ready")
+        bridge.feed.add("官方", "one")
+        ext = dict(op="comment", id="one", text="外部")
+        self.assertTrue(bridge.ingest_external(ext)[1]["accepted"])
+        path = self.work / "comments"
+        self.assertEqual([r["text"] for r in json.loads(path.read_text())["rows"]], ["官方", "外部"])
+        bridge.expire(bridge.ext_until)
+        self.assertEqual([r["text"] for r in json.loads(path.read_text())["rows"]], ["官方"])
+        bridge.ingest_external(ext)
+        bridge.notify("permission")
+        self.assertEqual([r["text"] for r in json.loads(path.read_text())["rows"]], ["外部"])
+        self.assertEqual(bridge.state, "ready")
+        bridge.ingest_external(dict(op="end"))
+        self.assertEqual(bridge.state, "permission")
+        self.assertFalse(path.exists())
+
+    async def test_quiet_account_renews_only_its_own_display_lease(self):
+        bridge = self.live_bridge(account=True)
+        bridge.notify("ready")
+        for now in (1, 2, 31, 61, 91):
+            bridge.keep_account(now)
+        messages = [call.args[0] for call in bridge.mirror.call_args_list]
+        self.assertEqual(len(messages), 4)
+        self.assertEqual(len({m["series"] for m in messages}), 1)
+        self.assertTrue(all(m["origin"] == "account" and m["op"] == "heartbeat" for m in messages))
+        self.assertFalse(bridge.ext_until)
+        bridge.notify("permission")
+        bridge.keep_account(121)
+        self.assertEqual(bridge.mirror.call_args.args[0]["op"], "end")
+        bridge.notify("ready")
+        bridge.keep_account(122)
+        self.assertNotEqual(bridge.mirror.call_args.args[0]["series"], messages[0]["series"])
+
+    async def test_offline_or_replaced_publisher_never_receives_injection(self):
+        bridge = self.live_bridge()
+        event = dict(op="comment", text="正文")
+        self.assertTrue(bridge.ingest_external(event)[1]["accepted"])
+        (self.work / "session").write_text("c" * 36)
+        self.assertFalse(bridge.ingest_external(event)[1]["accepted"])
+        self.assertFalse(bridge.feed.rows)
+        self.assertEqual(bridge.mirror.call_args.args[0]["op"], "end")
+        bridge.reset("c" * 36)
+        (self.work / "progress").unlink()
+        for data in (event, dict(op="heartbeat")):
+            self.assertEqual(bridge.ingest_external(data)[1]["state"], "waiting")
+        self.assertFalse((self.work / "comments").exists())
+        bridge.irc.publish.assert_called_once_with("正文")
+        self.assertEqual(bridge.mirror.call_count, 2)
+
     async def test_no_data_survives_disconnect(self):
         for reason in ("login", "permission", "restricted", "offline", "reconnect", "ended", "wrong_room"):
             self.bridge.notify("ready")
@@ -215,11 +296,7 @@ class BridgeChecks(unittest.IsolatedAsyncioTestCase):
             CallbackService({"broker": "http://192.168.1.2:18087", "broker_key": key})
 
         # ExternalIngest validates Bearer token and fans out to IRC + mirror + feed.
-        mirrored = []
-        irc = Mock()
-        bridge = chat["Bridge"](self.work, irc, bili_enabled=False, ext_enabled=True,
-                                mirror=mirrored.append, blocked="spam")
-        bridge.reset("00000000-0000-4000-8000-000000000001")
+        bridge = self.live_bridge()
 
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.bind(("127.0.0.1", 0))
@@ -244,8 +321,8 @@ class BridgeChecks(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(st_ok, 200)
             self.assertTrue(body_ok["accepted"])
-            irc.publish.assert_called_once_with("欢迎来到直播间")
-            self.assertEqual(mirrored[-1]["text"], "欢迎来到直播间")
+            bridge.irc.publish.assert_called_once_with("欢迎来到直播间")
+            self.assertEqual(bridge.mirror.call_args.args[0]["text"], "欢迎来到直播间")
             # Blocked keyword dropped
             st_drop, body_drop = await asyncio.to_thread(
                 post, "Bearer " + key, {"op": "comment", "id": "e2", "text": "this is SPAM"}

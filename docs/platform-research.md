@@ -46,6 +46,8 @@
 
 ### 3. 网站身份核对与获批硬件移动应用
 
+2026 年 12 月 19 日复核了抖音开放平台的[用户信息能力](https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/open-data/get-user-info-solution)、[一键开播准入](https://developer.open-douyin.com/capacity-center-page/capacity-detail/7205180718773714981)和[开播 SDK 接入说明](https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/douyin-live-sdk/douyin-live-sdk/android)。公开文档可供查阅。开播能力需要符合准入条件的企业移动应用申请白名单，审核后由官方交付 SDK。普通用户安装本软件包不能获得该能力。路由器侧请求与配套服务只做了模拟验证。默认界面不提供新建抖音开播设备或网站登录的入口，保留已有配置的管理与清除。
+
 - **网站扫码登录**：仅申请基础用户信息权限（`user_info`）用于核对账号昵称与开放标识，不具备获取推流地址或创建直播的能力。
 - **硬件移动应用方案**：部分平台将硬件推流能力限定于满足资质要求并经白名单审核的移动宿主应用，由获批宿主集成官方发放的开播 SDK，并在每场由主播确认后将本场推流信息交给硬件设备。本仓库仅提供设备任务服务与抽象的移动端宿主控制器接口，不含任何厂商闭源 SDK、头文件符号或分发材料，未用获批应用联调。
 - 对于未提供合规开放弹幕接口或未获准入的平台，不提供弹幕读取和展示能力。

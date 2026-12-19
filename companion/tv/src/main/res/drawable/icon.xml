@@ -1,6 +1,16 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#163444" android:pathData="M10,2H38Q46,2 46,10V38Q46,46 38,46H10Q2,46 2,38V10Q2,2 10,2Z"/>
-    <path android:strokeColor="#6CF3CA" android:strokeWidth="2.8" android:strokeLineJoin="round" android:strokeLineCap="round"
-        android:pathData="M15,32H13Q9,32 9,28V15Q9,11 13,11H35Q39,11 39,15V28Q39,32 35,32H23L15,38Z M18,19V24M24,16V27M30,19V24"/>
+    android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0A0B0E" android:pathData="M26,2H82Q106,2 106,26V82Q106,106 82,106H26Q2,106 2,82V26Q2,2 26,2Z"/>
+    <group android:scaleX=".88" android:scaleY=".88" android:translateX="15.28" android:translateY="31.12">
+    <path android:strokeColor="#2B9BFF" android:strokeWidth="2.9" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeAlpha="0.72"
+        android:pathData="M 11.5 8.5 C 4.2 17.8 4.2 34.2 11.5 43.5"/>
+    <path android:strokeColor="#2B9BFF" android:strokeWidth="3.2" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeAlpha="1"
+        android:pathData="M 18.6 14.0 C 13.4 20.6 13.4 31.4 18.6 38.0"/>
+    <path android:strokeColor="#2B9BFF" android:strokeWidth="2.9" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeAlpha="0.72"
+        android:pathData="M 76.5 8.5 C 83.8 17.8 83.8 34.2 76.5 43.5"/>
+    <path android:strokeColor="#2B9BFF" android:strokeWidth="3.2" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeAlpha="1"
+        android:pathData="M 69.4 14.0 C 74.6 20.6 74.6 31.4 69.4 38.0"/>
+    <path android:strokeColor="#F3F5F8" android:strokeWidth="3.4" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeAlpha="1"
+        android:pathData="M 32.0 14.2 C 35.6 14.2 37.6 16.2 44 16.2 C 50.4 16.2 52.4 14.2 56.0 14.2 C 61.1 14.2 64.1 18.0 65.2 23.4 L 66.8 32.4 C 67.6 37.0 64.6 40.4 60.8 40.4 C 58.3 40.4 56.6 38.9 54.6 36.6 L 52.1 33.7 C 50.9 32.3 49.4 31.8 44 31.8 C 38.6 31.8 37.1 32.3 35.9 33.7 L 33.4 36.6 C 31.4 38.9 29.7 40.4 27.2 40.4 C 23.4 40.4 20.4 37.0 21.2 32.4 L 22.8 23.4 C 23.9 18.0 26.9 14.2 32.0 14.2 Z"/>
+    </group>
 </vector>

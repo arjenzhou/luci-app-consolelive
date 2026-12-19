@@ -1,17 +1,18 @@
 <resources>
     <string name="app_name">ConsoleLive 看板</string>
-    <string name="matches">已核对 LuCI，指纹一致，允许在本机显示</string>
+    <string name="matches">两边的 8 组字符完全一致，允许本机显示</string>
     <string name="corner">位置　%1$s　›</string>
     <string name="size">字号　%1$s　›</string>
     <string name="identity">本机　%1$s\n%2$s</string>
-    <string name="compare">在「设备配对」中填写本机 IP，核对以上 8 组字符后再输入配对码。</string>
-    <string name="screen">独立看板　·　无需悬浮窗权限</string>
-    <string name="preview">测试独立看板 · 45 秒</string>
-    <string name="overlay">测试悬浮窗 · 45 秒</string>
-    <string name="full_hint">在另一块屏幕上玩游戏时，可以把这台设备当作弹幕屏。离开应用时会断开配对。</string>
-    <string name="overlay_hint">无需联网。点测试后按主页键，打开串流应用或切至 HDMI。看不到测试文字时，系统或应用可能限制悬浮窗。</string>
-    <string name="full_demo">独立看板　·　本地测试　%1$d 秒</string>
-    <string name="full_live">独立看板　·　剩余 %1$d 分钟</string>
+    <string name="compare">在管理页展开「我用的是 Android 电视客户端」，点「显示证书指纹」。核对一致后，可申请连接，将本机地址发给管理页。</string>
+    <string name="screen">独立看板</string>
+    <string name="preview">测试独立看板（45 秒）</string>
+    <string name="overlay">测试悬浮窗（45 秒）</string>
+    <string name="full_hint">用这块屏幕专门看弹幕，无需悬浮窗权限。离开应用时自动断开。</string>
+    <string name="overlay_hint">点测试后切到游戏画面。部分电视或应用不允许叠加文字，可改用独立看板。</string>
+    <string name="full_demo">本地测试还剩 %1$d 秒</string>
+    <string name="full_live">配对剩余 %1$d 分钟</string>
+    <string name="full_sample">示例弹幕还剩 %1$d 分钟</string>
     <string name="line">%1$s　%2$s</string>
     <string name="waiting">等待下一条弹幕</string>
     <string name="close">断开并返回</string>

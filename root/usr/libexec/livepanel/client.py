@@ -1,6 +1,8 @@
 """Small rpcd / uhttpd adapters. The entry point fixes the channel."""
 import json
 import os
+from pathlib import Path
+import re
 import socket
 import sys
 
@@ -61,10 +63,23 @@ def request(channel, env, stream):
             "input": unpack(body)}
 
 
+def dispatch(packet):
+    if packet["channel"] == "admin" and packet.get("action") == "display_qr":
+        # Only the public viewer URL goes into the local encoder. Never include
+        # a PIN, token, query string or a fragment in a scannable link.
+        address = packet["input"].get("url")
+        if not isinstance(address, str) or not re.fullmatch(
+                r"https://[a-zA-Z0-9.-]{1,253}(:[0-9]{1,5})?/livepanel/", address):
+            raise ValueError()
+        from consolelive_ctl import qr
+        return {"ok": True, "qr": qr(address)}
+    return talk(packet)
+
+
 def main(channel):
     web = channel in ("display", "douyin")
     try:
-        response = talk(request(channel, os.environ, sys.stdin.buffer))
+        response = dispatch(request(channel, os.environ, sys.stdin.buffer))
     except PermissionError:
         response = {"ok": False, "error": "denied"}
     except (OSError, TimeoutError):
@@ -85,4 +100,5 @@ def main(channel):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     main(sys.argv[1])

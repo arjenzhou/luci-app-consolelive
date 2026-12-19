@@ -3,8 +3,10 @@
 (function () {
   const by = id => document.getElementById(id);
   const form = by('form'), code = by('code'), feed = by('feed');
-  const labels = { demo:'演示', bili:'B 站', douyin:'抖音', ext:'外部' };
-  let token = '', job = 0, generation = 0, wake = null, base = 32, zoom = 0;
+  const labels = { demo:'示例', bili:'B 站', douyin:'抖音', ext:'直播管理' };
+  const request = by('request'), manual = by('manual'), retry = by('retry');
+  const problem = by('problem'), hint = by('hint');
+  let token = '', job = 0, generation = 0, wake = null, base = 32, zoom = 0, retryAt = 0;
   let mini = null, voice = null, cursor = 0, spoken = 0;
   const pip = window.documentPictureInPicture;
   const speech = window.speechSynthesis;
@@ -14,7 +16,7 @@
   const fmt = date => [date.getHours(), date.getMinutes()].map(n => ('0' + n).slice(-2)).join(':');
 
   function signal(text, mode) {
-    by('signal').textContent = text;
+    if (by('signal').textContent !== text) by('signal').textContent = text;
     by('signal').className = mode || '';
   }
 
@@ -120,7 +122,7 @@
       doc.body.className = document.body.classList.contains('black') ? 'mini black' : 'mini';
       const top = doc.createElement('header'), title = doc.createElement('strong');
       const state = doc.createElement('span'), stop = doc.createElement('button');
-      title.textContent = 'LivePanel';
+      title.textContent = '直播看板';
       state.textContent = '连接中';
       stop.textContent = '断开';
       stop.onclick = leave;
@@ -148,12 +150,17 @@
   }
 
   function size(delta) {
-    zoom = Math.min(84 - base, Math.max(20 - base, zoom + delta));
-    document.documentElement.style.setProperty('--font', (base + zoom) + 'px');
+    // Use the same limit for rendering and controls. Start each step from
+    // the visible size, including after a rotation or a large saved default.
+    const limit = Math.max(20, Math.min(84, Math.floor(Math.min(innerWidth, innerHeight) / 7)));
+    const current = Math.min(limit, Math.max(20, base + zoom));
+    const next = Math.min(limit, Math.max(20, current + delta));
+    if (delta) zoom = next - base;
+    document.documentElement.style.setProperty('--font', next + 'px');
     if (mini && !mini.win.closed)
-      mini.win.document.documentElement.style.setProperty('--font', Math.max(16, Math.round((base + zoom) * .67)) + 'px');
-    by('larger').disabled = base + zoom >= 84;
-    by('smaller').disabled = base + zoom <= 20;
+      mini.win.document.documentElement.style.setProperty('--font', Math.max(16, Math.round(next * .67)) + 'px');
+    by('larger').disabled = next >= limit;
+    by('smaller').disabled = next <= 20;
   }
 
   function render(data) {
@@ -161,9 +168,9 @@
     by('board').hidden = false;
     base = data.size || 32;
     size(0);
-    signal(data.demo ? '演示中' : data.sources.map(s => labels[s]).join('  ') || '等待消息源',
+    signal(data.demo ? '示例弹幕' : data.sources.length ? '已连接' : '正在等弹幕',
            data.demo ? 'demo' : data.sources.length ? 'good' : '');
-    by('expiry').textContent = '配对剩余 ' + Math.ceil(data.remain / 60) + ' 分钟';
+    by('expiry').textContent = (data.demo ? '演示' : '配对') + '剩余 ' + Math.ceil(data.remain / 60) + ' 分钟';
     if (!document.hidden) paint(feed, by('empty'), data.rows);
     if (visibleMini()) {
       mini.state.textContent = by('signal').textContent;
@@ -193,7 +200,9 @@
       const text = doc.createElement('span');
       text.className = 'line';
       text.textContent = item.text;
-      row.append(time, tag, text);
+      row.append(time);
+      if (item.source !== 'demo') row.append(tag);
+      row.append(text);
       container.append(row);
     }
     empty.hidden = !!items.length;
@@ -223,7 +232,13 @@
     by('board').hidden = true;
     by('pair').hidden = false;
     code.value = '';
-    by('notice').textContent = message || '';
+    by('notice').textContent = '';
+    problem.textContent = message || '';
+    form.hidden = true;
+    clearTimeout(retryAt);
+    request.hidden = manual.hidden = false;
+    request.textContent = '申请连接';
+    hint.textContent = '申请后，路由器的「直播看板」管理页会收到这台设备的地址。';
     signal('等待配对');
   }
 
@@ -236,48 +251,101 @@
       render(data);
       job = setTimeout(poll, 1800);
     } catch (err) {
-      if (rev === generation) reset('连接已断开，请在管理页重新生成配对码。');
+      if (rev === generation) reset('连接已断开。确认看板还有弹幕后，重新申请连接。');
     }
   }
 
   async function identify() {
-    const hint = by('hint');
     if (window !== window.top || location.protocol !== 'https:') {
       hint.textContent = '请通过可信的 HTTPS 地址直接打开此页。';
       return;
     }
+    const rev = ++generation;
+    retry.hidden = true;
+    problem.textContent = '';
+    hint.textContent = '正在确认设备地址…';
     try {
       const info = await send({ action:'identify' });
-      hint.textContent = '在 LuCI 的「服务 → ConsoleLive → 直播看板 → 设备配对」中，填入下方地址并生成配对码。';
+      if (rev !== generation) return;
+      hint.textContent = '申请后，路由器的「直播看板」管理页会收到这台设备的地址。';
       by('ip').textContent = info.ip;
-      by('ip').hidden = false;
+      by('ip').hidden = request.hidden = manual.hidden = false;
       code.disabled = by('submit').disabled = false;
-    } catch (_) {
-      hint.textContent = '请检查看板服务、局域网和 HTTPS 地址，然后刷新页面。';
+    } catch (err) {
+      if (rev !== generation) return;
+      hint.textContent = err.message === 'stopped'
+        ? '请先在路由器「服务 → ConsoleLive → 直播看板」启用看板。'
+        : '无法连接看板。请连接路由器选定的局域网，并核对看板网址。';
+      retry.hidden = false;
     }
   }
+
+  function enterCode(sent) {
+    form.hidden = false;
+    manual.hidden = true;
+    hint.textContent = sent
+      ? '请在路由器的「直播看板」管理页核对下方地址，点「允许并生成配对码」。'
+      : '确认配对码是为下方地址生成的。配对码只能使用一次。';
+    request.hidden = sent;
+    signal(sent ? '已申请连接' : '等待配对');
+    clearTimeout(retryAt);
+    if (sent) retryAt = setTimeout(() => {
+      if (token) return;
+      request.hidden = false;
+      request.textContent = '重新申请';
+      signal('等待配对');
+      hint.textContent = '如果管理页已看不到这台设备的申请，请重新申请。已有配对码可以直接输入。';
+    }, 120000);
+    problem.textContent = by('notice').textContent = code.value = '';
+    code.focus();
+  }
+  retry.onclick = identify;
+  manual.onclick = () => enterCode(false);
+  request.onclick = async () => {
+    const rev = ++generation;
+    request.disabled = manual.disabled = code.disabled = by('submit').disabled = true;
+    problem.textContent = by('notice').textContent = '';
+    try {
+      const answer = await send({action:'request'});
+      if (rev !== generation) return;
+      by('ip').textContent = answer.ip;
+      code.disabled = false;
+      enterCode(true);
+    } catch (_) {
+      if (rev === generation)
+        problem.textContent = '暂时无法申请。请确认管理页已有弹幕且没有连接其他设备，或在管理页手动填写上方地址。';
+    } finally {
+      request.disabled = manual.disabled = code.disabled = by('submit').disabled = false;
+    }
+  };
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const value = code.value;
     if (!/^[0-9]{8}$/.test(value) || code.disabled) return;
     const rev = ++generation;
-    code.disabled = by('submit').disabled = true;
+    request.disabled = code.disabled = by('submit').disabled = true;
     code.value = '';
     by('notice').textContent = '';
     try {
       const data = await send({ action:'pair', code:value });
       if (rev !== generation) return;
       token = data.token;
+      clearTimeout(retryAt);
       if (!document.hidden) {
         render(data);
         stayAwake();
         job = setTimeout(poll, 1800);
       }
     } catch (_) {
-      if (rev === generation) by('notice').textContent = '配对失败，请核对设备地址和有效期。';
+      if (rev === generation) {
+        by('notice').textContent = '配对失败。请核对地址和 8 位数字，过期后重新申请。';
+        request.hidden = false;
+        request.textContent = '重新申请';
+      }
     } finally {
-      code.disabled = by('submit').disabled = false;
+      request.disabled = code.disabled = by('submit').disabled = false;
+      if (!token && rev === generation) code.focus();
     }
   });
 
@@ -288,7 +356,18 @@
   }
   by('float').hidden = !(pip && pip.requestWindow);
   by('float').onclick = toggleMini;
-  by('read').hidden = !(speech && window.SpeechSynthesisUtterance && speech.getVoices);
+  function updateVoices() {
+    const voices = localVoices();
+    by('read').hidden = !window.SpeechSynthesisUtterance || !voices.length;
+    if (voice && !voices.some(v => v.voiceURI === voice.voiceURI)) {
+      silence();
+      feedback('本机中文语音不可用，已停止朗读。');
+    }
+  }
+  if (speech && speech.getVoices) {
+    speech.addEventListener?.('voiceschanged', updateVoices);
+    updateVoices();
+  }
   by('read').onclick = () => {
     if (voice) { silence(); feedback(''); return; }
     voice = localVoices()[0];
@@ -303,9 +382,10 @@
   by('leave').onclick = leave;
   by('smaller').onclick = () => size(-4);
   by('larger').onclick = () => size(4);
+  window.addEventListener('resize', () => { if (token) size(0); });
   by('dark').onclick = () => {
     const black = document.body.classList.toggle('black');
-    by('dark').textContent = black ? '深蓝' : '纯黑';
+    by('dark').textContent = black ? '恢复深色' : '纯黑';
     if (mini && !mini.win.closed) mini.win.document.body.classList.toggle('black', black);
   };
   by('full').hidden = !document.fullscreenEnabled;

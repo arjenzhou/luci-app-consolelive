@@ -3,30 +3,28 @@
 
 // Short, task-based labels. The keys are the existing UCI values.
 const video = {
-	rtmp: {
-		title: '直接推到一个平台', tag: 'RTMP / RTMPS',
-		hint: '有平台授权的推流地址，路由器直接把画面转给平台。',
-		heading: '平台推流信息',
-		next: '从平台复制推流信息。启动发送端后，到平台确认画面和声音。'
-	},
 	http: {
-		title: '局域网观看', tag: 'HTTP-FLV',
-		hint: '用同一个链接在多台设备观看，也可以交给电脑直播软件开播。',
-		heading: '播放链接',
-		next: '开始推流后，复制本页顶部的播放链接，在支持 HTTP-FLV 的播放器中打开，或添加到直播软件允许的网络视频来源。'
+		title: '局域网观看',
+		hint: '在手机、电视或电脑上观看。',
+		heading: 'HTTP-FLV 播放链接'
+	},
+	rtmp: {
+		title: '直接推到一个平台',
+		hint: '使用平台提供的推流地址。',
+		heading: '平台推流信息',
+		next: '填入平台提供的推流信息。开播后，到平台确认画面和声音。'
 	},
 	studio: {
-		title: '多平台或临时地址', tag: '最多 8 个目标',
-		hint: '需各平台允许同时直播。也可用单场地址或获批的开播应用。',
+		title: '多平台或临时地址',
+		hint: '使用本场地址，或同时转推至最多 8 个获准目标。',
 		heading: '多平台设置',
-		next: '添加目标后，勾选需要自动启用的平台。保存并应用后，可在本页顶部填本场地址、授权账号或单独启停每个平台。'
-	},
-	lan: {
-		title: '发给电脑上的 VLC', tag: 'UDP',
-		hint: '路由器主动发送画面，电脑用 VLC 在 12340 端口接收。',
-		heading: '接收画面的电脑',
-		next: '在电脑上用 VLC 打开 udp://@:12340，再启动发送端，检查预览和声音。'
+		next: '添加直播目标并保存。开播前，请逐一确认要启用的平台。'
 	}
+};
+
+const directPlayback = {
+	heading: '发送到电脑',
+	next: '在指定电脑的 VLC 中打开网络串流 udp://@:12340，开播后即可观看。'
 };
 
 const paths = {
@@ -37,7 +35,6 @@ const paths = {
 	rtmp: 'M12 20V7m-5 5 5-5 5 5M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-1',
 	http: 'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 21h8m-4-3v3m-2-13 5 3-5 3Z',
 	studio: 'M9 2h6v5H9zM2 17h7v5H2zM15 17h7v5h-7zM12 7v5m-6.5 5v-5h13v5',
-	lan: 'M4 7V5h16v12H4v-3M2 20h20M2 10.5h11m-3-3 3 3-3 3',
 	info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.2',
 	pulse: 'M2 12h5l3-8 4 16 3-8h5'
 };
@@ -112,16 +109,22 @@ function choices(option, title, items) {
 			return E('label', { class: 'cl-choice', for: input.id }, [
 				input, icon(input.value),
 				E('strong', { id: name }, item.title),
-				E('span', { id: detail, class: 'cl-hint' }, [
-					E('span', { class: 'cl-tag' }, item.tag),
-					E('span', {}, item.hint)
-				])
+				E('span', { id: detail, class: 'cl-hint' }, item.hint)
 			]);
 		});
 		widget.classList.add('cl-choices');
 		widget.replaceChildren(...labels);
 		return E('fieldset', { class: 'cl-question' }, [E('legend', {}, title), widget]);
 	};
+}
+
+function disclosure(label, options, open = false) {
+	const section = E('details', { class: 'cl-advanced' }, [E('summary', {}, label), ...options]);
+	section.open = open;
+	section.addEventListener('validation-failure', ev => {
+		if (!ev.target.closest('.cbi-value.hidden')) section.open = true;
+	});
+	return section;
 }
 
 function fields(title, options) {
@@ -146,7 +149,38 @@ function passwordButtons(root) {
 	}
 }
 
+// LuCI parses sibling fields concurrently. If one fails, an earlier write to
+// mode or http_scope would otherwise survive a retry with the original value.
+function stageSettings(map) {
+	const parse = map.parse;
+	const data = map.data;
+	map.parse = async function(...args) {
+		if (this.data !== data) throw new Error('正在保存，请稍后再试。');
+		const edits = [];
+		const draft = Object.create(data);
+		for (const method of ['set', 'unset'])
+			draft[method] = (...params) => { edits.push(() => data[method](...params)); };
+		// Map.save() binds its follow-up while parse() is still pending.
+		draft.save = data.save.bind(data);
+		this.data = draft;
+		try {
+			await parse.apply(this, args);
+		} finally {
+			this.data = data;
+		}
+		for (const apply of edits) apply();
+	};
+}
+
 function layout(section, accounts, select) {
+	stageSettings(section.map);
+	// A focused input may still dispatch validation on blur. Let it do so
+	// before LuCI drops the old widget registry on Save or Reset.
+	const redraw = section.map.renderContents;
+	section.map.renderContents = function(...args) {
+		if (this.root?.contains(document.activeElement)) document.activeElement.blur();
+		return redraw.apply(this, args);
+	};
 	// LuCI counts every invalid input in a tab, even after a dependency hides
 	// it. Clear only the hidden marker. LuCI revalidates when it shows again.
 	const check = section.checkDepends.bind(section);
@@ -155,6 +189,8 @@ function layout(section, accounts, select) {
 		if (changed) {
 			for (const input of this.map.root.querySelectorAll('.cbi-value.hidden .cbi-input-invalid'))
 				input.classList.remove('cbi-input-invalid');
+			for (const input of this.map.root.querySelectorAll('.cbi-value.hidden input.cbi-input-password[type="text"]'))
+				input.parentNode.querySelector('button')?.click();
 		}
 		return changed;
 	};
@@ -193,39 +229,105 @@ function layout(section, accounts, select) {
 		}
 		if (tab === 'media') {
 			const mode = options.get('mode');
+			const direct = options.get('_direct');
+			const toggle = direct.querySelector('input[type="checkbox"]');
+			const source = options.get('ps5_redirect');
+			const preview = options.get('preview');
+			const iface = section.map.data?.get('consolelive', id, 'interface');
+			const network = disclosure('网络设置', take('interface'), !!iface && iface !== 'lan');
+			const previewTitle = E('h3', {}, video.http.heading);
+			options.get('_playback').prepend(previewTitle);
+			const advanced = disclosure('高级设置', take('_direct', 'reuse_link', 'http_limit'), !!toggle?.checked);
+			advanced.classList.add('cl-lan-settings');
 			const heading = E('span');
 			const step = E('span');
+			const guidance = E('div', { class: 'cl-next', role: 'status' }, [icon('info'), step]);
 			const refresh = () => {
-				const item = video[mode.querySelector('input:checked')?.value];
-				heading.textContent = item?.heading || '直播设置';
-				step.textContent = item?.next || '请选择一种开播方式。';
+				const value = mode.querySelector('input:checked')?.value;
+				const isDirect = value === 'http' && toggle?.checked;
+				const item = isDirect ? directPlayback : video[value];
+				const localPreview = value === 'studio' && preview.querySelector('input[type="checkbox"]')?.checked;
+				previewTitle.hidden = !localPreview;
+				advanced.hidden = value !== 'http' && !localPreview;
+				heading.textContent = item?.heading || '选择观看方式';
+				step.textContent = item ? item.next || '' : '请选择画面去向。';
+				guidance.hidden = !step.textContent;
+				const ps5 = source.querySelector('select')?.value === '1';
+				const label = options.get('publisher').querySelector('.cbi-value-title');
+				if (label) label.textContent = ps5 ? 'PS5 的局域网 IP' : '推流设备的局域网 IP';
+				const receiver = options.get('pc').querySelector('.cbi-value-title');
+				if (receiver) receiver.textContent = isDirect ? '接收电脑的局域网 IP' : '观看设备的局域网 IP';
 			};
-			mode.addEventListener('change', refresh);
+			for (const row of [mode, source, direct, preview]) row.addEventListener('change', refresh);
 			refresh();
 			nodes.append(mode,
 				E('div', { class: 'cl-columns' }, [
-					fields('接收视频', take('ps5_redirect', 'interface', 'publisher')),
-					fields(heading, take('url', 'key', 'grace', 'preview', 'http_scope', 'pc', 'http_limit', 'reuse_link'))
+					fields('接收视频', [...take('ps5_redirect', 'publisher', '_ps5_hint', '_ingest'), network]),
+					fields(heading, [...take('url', 'key', 'grace', 'preview', '_playback', 'http_scope', 'pc'), advanced])
 				]),
-				...take('_targets'),
-				E('div', { class: 'cl-next', role: 'status' }, [icon('info'), step]),
+				...take('_targets'), guidance,
 				E('div', { class: 'cl-relay-gate' }, take('enabled', 'approved')));
 		}
 		else if (tab === 'accounts') {
 			nodes.append(accounts.render(take));
 		}
 		else if (tab === 'chat') {
-			const shortcut = E('button', { type: 'button', class: 'btn cl-account-edit cl-account-shortcut' }, '前往账号管理');
-			shortcut.addEventListener('click', () => select('accounts'));
-			nodes.append(...take('bili_chat'),
+			const bili = options.get('bili_profile');
+			const apps = bili.querySelector('select');
+			if (apps && apps.options.length < 2) apps.disabled = true;
+			if (!section.map.readonly) {
+				const shortcut = E('button', { type: 'button', class: 'btn cl-account-shortcut' }, '配置应用与授权');
+				shortcut.addEventListener('click', () => select('accounts', 'bili'));
+				bili.append(shortcut);
+			}
+			options.get('ext_chat_key').append(disclosure('查看接入方式', [
+				E('p', {}, '仅限路由器本机。使用同一密钥，以 Bearer 方式提交弹幕。'),
+				E('code', { dir: 'ltr' }, 'POST http://127.0.0.1:18086/v1/comments')
+			]));
+			const sources = E('fieldset', { class: 'cl-question cl-chat-sources' }, [
+				E('legend', {}, ['弹幕来源', E('span', { class: 'cl-source-note' }, '可同时开启')]),
 				E('div', { class: 'cl-columns' }, [
-					fields('直播间', [...take('bili_profile'), shortcut]),
-					fields('本地显示', [...take('ps5_chat', 'blocked'),
-						E('p', { class: 'cl-account-hint' }, '只显示正文，停播、断开或失去授权时清除。请勿公开分享看板。')])
-				]));
+					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': '哔哩哔哩官方弹幕' },
+						take('bili_chat', 'bili_profile')),
+					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': '外部弹幕' },
+						take('ext_chat', 'ext_chat_key'))
+				])
+			]);
+			const shared = fields('显示与过滤', [...take('ps5_chat', 'blocked'),
+				E('p', { class: 'cl-local-note' }, '所有已开启的来源共用这些设置。只显示正文，停播后清除。')]);
+			shared.classList.add('cl-chat-shared');
+			nodes.append(sources, shared);
 		}
 		return nodes;
 	};
 }
 
-return baseclass.extend({ icon, emblem, wordmark, choices, video, layout, passwordButtons });
+function formActions(footer) {
+	// Keep LuCI's action handlers, confirmation modes and permission checks.
+	const actions = footer.querySelector('.cbi-page-actions');
+	if (actions) {
+		actions.classList.add('cl-actions');
+		for (const [selector, label] of Object.entries({
+			'.cbi-button-apply li[data-value="0"]': '保存并应用',
+			'.cbi-button-apply li[data-value="1"]': '应用（不自动回滚）',
+			'.cbi-button-save': '保存',
+			'.cbi-button-reset': '重置'
+		})) {
+			const item = actions.querySelector(selector);
+			if (item) item.textContent = label;
+		}
+		const apply = actions.querySelector('.cbi-button-apply');
+		if (apply) {
+			apply.setAttribute('role', 'button');
+			apply.addEventListener('keydown', ev => {
+				if (ev.target !== apply || ev.defaultPrevented || ev.repeat || apply.hasAttribute('open') ||
+					apply.hasAttribute('disabled') || !['Enter', ' '].includes(ev.key)) return;
+				ev.preventDefault();
+				apply.click();
+			});
+		}
+	}
+	return footer;
+}
+
+return baseclass.extend({ formActions, icon, emblem, wordmark, choices, video, layout, passwordButtons });

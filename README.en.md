@@ -6,11 +6,11 @@
 
 ## What It Does
 
-- **Zero-mod PS5 broadcast capture**: tap **Broadcast** and choose Twitch on the PS5 as usual. The router automatically routes the video and audio to local processing, and **Twitch never receives your audio or video**.
+- **Native PS5 broadcast capture** uses local routing for TCP 1935 media connections from the configured PS5 and blocks direct forwarding on that port. Verify the [actual media path](docs/platform-research.md#ps5-原生播送) on your console and router.
 - **Watch from multiple LAN devices**: generate one LAN playback link for computers, phones, tablets, and TVs (up to 32 concurrent viewers). The stream is copied without transcoding, so router CPU usage stays low.
-- **Stream without a platform stream key**: add the LAN playback link as a video source in the platform's official desktop streaming software or OBS, then go live as usual.
-- **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of official chat from third-party open platforms.
-- **Secondary-screen and TV chat dashboard**: built-in live dashboard page and Android TV client source (`companion/tv/`). Pair a secondary browser or TV with a one-time 8-digit code and view chat in large text.
+- **Stream from a PC** using a platform-approved desktop app that accepts an HTTP-FLV network source. Start the broadcast in that app with an eligible account.
+- **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of authorized Bilibili chat and messages from a local service.
+- **Chat on a second screen**. Try a five-minute demo without starting a stream. Scan the QR code on a phone or open the viewer URL on a TV, request access, then enter the eight-digit code after the administrator approves your device. The dashboard also displays chat already connected in Live Management. [Setup guide in Chinese](docs/panel.md)
 - **Local extension protocols**: loopback-only external broadcast broker and external chat injection endpoints with independent bearer keys, for connecting authorized local streaming or chat tools on the router.
 - **Native PS5 on-screen chat**: during a PS5 native broadcast, authorized official Bilibili chat can be sent to the PS5's built-in broadcast chat overlay. It is answered locally on the LAN only, requires no console modification, and never sends content to a Twitch chat room.
 
@@ -54,37 +54,38 @@ After installation, open **Services → ConsoleLive** in LuCI to access **Live M
 ### 3. Configure and Go Live in LuCI
 
 1. Open **Services → ConsoleLive → Live Management → Video Relay**.
-2. Under **Input Video**, keep the default **PS5 Native Broadcast (recommended)**, select the network, and enter the **PS5's fixed LAN IP**.
-   - For OBS or other streaming software, switch the video source to **Custom RTMP Push**, then copy the `rtmp://<router-ip>:11935/app` address shown at the top of the page into the software (stream key: `consolelive`; **do not use your platform key**).
+2. Under **Input Video**, select **PS5 Native Broadcast** and enter the **PS5's fixed LAN IP**. Open **Network settings** only to change the LAN.
+   - For OBS or other streaming software, choose **OBS or other streaming software (RTMP)**. After saving and applying, copy the server address from **Input Video**. Use `consolelive` as the stream key. Keep the platform key out of this field.
 3. Choose an output mode:
-   - **LAN Viewing**: the simplest option for local viewing or feeding the official desktop streaming software. To let multiple devices share one link, change **Viewing Scope** to **Entire Selected LAN**.
+   - **LAN Viewing** provides a playback link for a player or streaming software on the selected device. To share the link with multiple devices, change **Who can watch** to **Entire Selected LAN**.
    - **Push Directly to One Platform**: enter the RTMP/RTMPS address and stream key issued by the platform.
    - **Multi-platform or Temporary Address**: manage up to 8 destinations, temporary single-session addresses, and authorized open-platform broadcasts.
-   - **Send to VLC on a PC**: unicast to `udp://@:12340` on the specified computer.
 4. Enable **Enable Relay**, check the authorization confirmation, and click **Save & Apply**.
-5. On the PS5, select **Broadcast → Twitch** (or start your streaming software). Once the page shows **Video received**, you can watch or relay the stream. Stop broadcasting from the PS5 Control Center when finished.
+5. With the PS5 address and routing verified, wait for **Waiting for PS5 broadcast** before selecting **Broadcast → Twitch**. For software input, start the encoder instead. **Video received** confirms router input only. Check the picture and sound at your intended destination.
 
-## Watching the LAN Playback Link
+## Watching on the LAN
 
-With **LAN Viewing** selected, copy the `http://<router-ip>:18080/live/....flv` link shown at the top of the page. This is an **HTTP-FLV live stream** and cannot be played directly in a browser. Open it as a network stream/URL in one of these players:
+Under **LAN Viewing → HTTP-FLV playback link**, select **Copy link**. Open this HTTP-FLV stream as a network URL in a compatible player. Most browsers cannot play it directly.
 
 - **macOS**: [IINA](https://iina.io/), `mpv`, VLC. If playback keeps loading on macOS, check **System Settings → Privacy & Security → Local Network** and allow the player.
 - **Windows / Linux**: PotPlayer, `mpv`, VLC, `ffplay`
 - **Mobile / tablet / TV**: VLC for Mobile, `mpv-android`
 - **Streaming software**: add a **Media Source / Network Video Source** in the official desktop streaming software or OBS and enter the link.
 
-> The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link next broadcast** in the settings if you want to copy it in advance. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
+> The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link next broadcast** under **Advanced settings** to copy it in advance. Restarting the relay invalidates the link. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
+
+To send directly to one computer, open **LAN Viewing → Advanced Settings**, enable **Send directly to the selected computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link. Existing UDP configurations stay active after an upgrade.
 
 ## FAQ
 
 **Will the image quality degrade? Can the router handle it?**  
-The stream is copied without transcoding, so quality is not compressed further and router CPU usage stays low. Image quality depends on the PS5 broadcast settings or encoder bitrate; more concurrent viewers increase LAN outbound bandwidth (for example, a 6 Mb/s stream watched by 3 devices uses about 18 Mb/s).
+The router copies the stream without transcoding. CPU usage depends on the hardware, bitrate and number of connections. Image quality depends on the PS5 broadcast settings or encoder bitrate; more concurrent viewers increase LAN outbound bandwidth (for example, a 6 Mb/s stream watched by 3 devices uses about 18 Mb/s).
 
 **Could the stream accidentally be sent to Twitch?**  
-As long as the video source is **PS5 Native Broadcast** and the configured IP matches the PS5's current IP, the router redirects TCP 1935 connections to the local host and blocks direct TCP 1935 forwarding from the PS5. Do not start Twitch broadcasting on the PS5 if you switch to **Custom RTMP Push** or if the **PS5 gets a new IP**.
+The rules cover only the configured source, interface and port. Do not select Twitch on the console if you use software input, the PS5 address has changed or you cannot verify the media path. Successful LAN playback alone cannot establish whether Twitch received any video.
 
 **Does a transparent proxy on the router interfere?**  
-If a transparent proxy plugin captures the PS5's outbound TCP 1935 traffic first, ConsoleLive may not receive the video. Configure the proxy rules to bypass the PS5 device or TCP 1935, then click **Diagnostics** in the top-right corner to check the 11935 counter.
+Stop broadcasting and check proxy and firewall rules if another service captures TCP 1935 first. **Diagnostics** only reports the packets received locally on port 11935.
 
 **Why does the picture take a second or two to appear?**  
 Newly joined players and relay targets wait for the next video keyframe before outputting. This usually takes 1–3 seconds and is expected.
@@ -96,6 +97,7 @@ Newly joined players and relay targets wait for the next video keyframe before o
 - [Secondary-screen and TV live dashboard](docs/panel.md) (Chinese)
 - [Companion HTTPS callback service and mobile host integration](companion/README.md)
 - [Platform integration notes and acceptance checks](docs/platform-research.md) (Chinese)
+- [Interface review and verification scope](docs/interaction-review.md) (Chinese)
 - [Compliance and privacy review record](docs/compliance.md) (Chinese)
 
 ## Development and Source Builds
@@ -116,7 +118,7 @@ Newly joined players and relay targets wait for the next video keyframe before o
 └── tests/            # Offline unit tests, LuCI contract tests, and isolated network loopback tests
 ```
 
-The build host needs Linux, Python 3, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables, and apk-tools 3 (set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository):
+Building and running the full test suite requires Linux, Python 3.11 or later, websockets, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Dashboard loopback tests also need [libavformat 60 or 63](docs/panel.md). Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
 
 ```sh
 python3 -B scripts/compliance.py
@@ -128,7 +130,7 @@ python3 -B tests/accounts.py
 python3 -B tests/studio.py
 python3 -B tests/chat.py
 python3 -B tests/irc.py
-python3 -B -m unittest discover -s tests/panel -p 'test_primary.py'
+python3 -B -m unittest discover -s tests/panel -v
 sh tests/relay.sh
 ./build.sh
 python3 -B tests/lan.py

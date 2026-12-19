@@ -171,9 +171,13 @@ class PackagingAndInstaller(unittest.TestCase):
     def test_makefile_and_package_layout(self):
         makefile = (ROOT / "Makefile").read_text()
         self.assertIn("include ../../luci.mk", makefile)
+        self.assertIn("LUCI_MINIFY_CSS:=0", makefile)
         self.assertIn("PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>", makefile)
         self.assertIn("LUCI_MAINTAINER:=Zhou Yang <github@arjenzhou.com>", makefile)
         self.assertIn("define Package/luci-app-consolelive/conffiles", makefile)
+        self.assertIn("define Build/Prepare/luci-app-consolelive", makefile)
+        self.assertIn("chmod 0600 $(PKG_BUILD_DIR)/root/etc/config/consolelive "
+                      "$(PKG_BUILD_DIR)/root/etc/config/livepanel", makefile)
         self.assertIn("/etc/config/consolelive", makefile)
         self.assertIn("/etc/config/livepanel", makefile)
         self.assertIn("define Package/luci-app-consolelive/postinst", makefile)
@@ -190,9 +194,10 @@ class PackagingAndInstaller(unittest.TestCase):
             subprocess.run(["sh", str(ROOT / "scripts/openwrt-sync.sh"), str(luci)],
                            check=True, timeout=10)
             dest = luci / "applications/luci-app-consolelive"
-            for rel in ("Makefile", "htdocs/luci-static/resources/view/consolelive.js",
-                        "root/usr/libexec/consolelive_irc.py", "root/usr/libexec/rpcd/consolelive",
-                        "po/templates/consolelive.pot", "po/zh_Hans/consolelive.po"):
+            expected = set((ROOT / "scripts/package-files").read_text().splitlines())
+            expected.update({"Makefile", "po/templates/consolelive.pot", "po/zh_Hans/consolelive.po"})
+            self.assertEqual({str(f.relative_to(dest)) for f in dest.rglob("*") if f.is_file()}, expected)
+            for rel in expected:
                 self.assertEqual((dest / rel).read_bytes(), (ROOT / rel).read_bytes())
             self.assertFalse((dest / "tests").exists())
             self.assertFalse((dest / "docs").exists())

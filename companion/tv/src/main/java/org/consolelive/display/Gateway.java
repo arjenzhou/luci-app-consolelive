@@ -171,17 +171,26 @@ final class Gateway {
         }
     }
 
+    void requestDisplay() throws Exception {
+        JSONObject reply = request(new JSONObject().put("action", "request"));
+        if (!local.equals(reply.getString("ip"))) throw new IOException();
+    }
+
     ViewSession pair(String code) throws Exception {
         if (!code.matches("[0-9]{8}")) throw new IllegalArgumentException();
         JSONObject reply = request(new JSONObject().put("action","pair").put("code",code));
         String token = reply.getString("token");
         if (!token.matches("[-A-Za-z0-9_]{43}")) throw new IOException();
-        return new ViewSession(token);
+        return new ViewSession(token,reply.getBoolean("demo"));
     }
 
     final class ViewSession {
         private String token;
-        private ViewSession(String token) { this.token = token; }
+        final boolean demo;
+        private ViewSession(String token, boolean demo) {
+            this.token = token;
+            this.demo = demo;
+        }
 
         synchronized JSONObject feed() throws Exception {
             if (token == null) throw new IOException();

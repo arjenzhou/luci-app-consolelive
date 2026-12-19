@@ -55,6 +55,63 @@ class Sessions(IsolatedAsyncioTestCase):
     async def pin(self):
         return (await self.call("pair", peer=TV, approved=True))["pin"]
 
+    async def bridge(self, op, **kw):
+        return await self.p.route({"channel": "bridge", "input": dict(op=op, **kw)})
+
+    async def test_bridge_end_expiry_stop_and_lost_end_revoke_old_display(self):
+        for reason in ("end", "expiry", "stop", "lost"):
+            await self.bridge("comment", id="same", text="第一场", series="one")
+            token = (await self.read("pair", code=await self.pin()))["token"]
+            self.assertEqual((await self.read(token=token))["sources"], ["ext"])
+            if reason == "end":
+                await self.bridge("end", series="one")
+            elif reason == "expiry":
+                with mock.patch("panel.time.monotonic", return_value=time.monotonic() + 91):
+                    self.p.tick()
+            elif reason == "stop":
+                await self.call("stop")
+            await self.bridge("comment", id="same", text="第二场", series="two")
+            with self.assertRaises(Refused):
+                await self.read(token=token)
+            await self.bridge("end", series="one")
+            self.assertEqual([r["text"] for r in self.p.feed()["rows"]], ["第二场"])
+            old_pin = await self.pin()
+            await self.bridge("end", series="two")
+            self.assertFalse(self.p.active())
+            self.assertFalse(self.p.lines)
+            with self.assertRaises(Refused):
+                await self.read("pair", code=old_pin)
+
+    async def test_bridge_sources_and_demo_are_isolated(self):
+        await self.bridge("comment", id="1", text="来源甲", origin="account")
+        await self.bridge("comment", id="1", text="来源乙")
+        with self.assertRaises(Refused):
+            await self.call("demo")
+        token = (await self.read("pair", code=await self.pin()))["token"]
+        await self.bridge("end")
+        result = await self.read(token=token)
+        self.assertEqual([(r["source"], r["text"]) for r in result["rows"]], [("ext", "来源甲")])
+        self.assertEqual((await self.call("status"))["states"]["ext"], "live")
+        await self.bridge("end", origin="account")
+        with self.assertRaises(Refused):
+            await self.read(token=token)
+        await self.call("demo")
+        with self.assertRaises(Refused):
+            await self.bridge("comment", text="不进入演示")
+        self.assertTrue(all(r["source"] == "demo" for r in self.p.feed()["rows"]))
+
+    async def test_bridge_new_origin_or_series_requires_new_grant(self):
+        await self.bridge("comment", text="原有来源", origin="account", series="a")
+        for series in ("b", "c"):
+            token = (await self.read("pair", code=await self.pin()))["token"]
+            await self.bridge("comment", text=series, series=series)
+            with self.assertRaises(Refused):
+                await self.read(token=token)
+            self.assertEqual([r["text"] for r in self.p.feed()["rows"]], ["原有来源", series])
+            token = (await self.read("pair", code=await self.pin()))["token"]
+            await self.bridge("heartbeat", series=series)
+            self.assertEqual(len((await self.read(token=token))["rows"]), 2)
+
     async def dy(self):
         return (await self.call("dy_start", peer=HOST, approved=True, room="115"))["secret"]
 
@@ -88,6 +145,72 @@ class Sessions(IsolatedAsyncioTestCase):
         with self.assertRaises(Refused):
             await self.read(token=token)
         self.assertFalse(self.p.lines)
+
+    async def test_request_only_shares_the_actual_peer_with_admin(self):
+        with self.assertRaises(Refused):
+            await self.read("request")
+        await self.call("demo")
+        with self.assertRaises(Refused):
+            await self.read("request", peer=HOST)
+        with self.assertRaises(Refused):
+            await self.read("request", ip="192.168.89.9")
+        self.assertEqual(await self.read("identify"), {"ip": TV})
+        self.assertEqual((await self.call("preview"))["requests"], [])
+        for _ in range(2):
+            self.assertEqual(await self.read("request"), {"ip": TV})
+        preview = await self.call("preview")
+        self.assertEqual(preview["requests"], [TV])
+        self.assertEqual(preview["pair"], "off")
+        for data in (await self.call("status"), await self.read("identify", ip=HOST), self.p.feed()):
+            for private in (TV, "requests", "revision", preview["revision"]):
+                self.assertNotIn(private, json.dumps(data))
+        with self.assertRaises(Refused):
+            await self.read("feed")
+        confirm = dict(peer=TV, requested=True, revision=preview["revision"])
+        with self.assertRaisesRegex(Refused, "permission"):
+            await self.call("pair", **confirm)
+        with self.assertRaisesRegex(Refused, "changed"):
+            await self.call("pair", **dict(confirm, peer=HOST, approved=True))
+        answer = await self.call("pair", **confirm, approved=True)
+        self.assertNotEqual(answer["revision"], preview["revision"])
+        self.assertEqual((await self.call("preview"))["requests"], [])
+        with self.assertRaises(Refused):
+            await self.read("request", ip=HOST)
+        with self.assertRaises(Refused):
+            await self.read("pair", ip=HOST, code=answer["pin"])
+        view = await self.read("pair", code=answer["pin"])
+        self.assertLessEqual(view["remain"], 300)
+        self.assertLessEqual((await self.call("status"))["remain"], 300)
+        with self.assertRaises(Refused):
+            await self.call("pair", **confirm, approved=True)
+        with self.assertRaisesRegex(Refused, "changed"):
+            await self.call("revoke", revision=preview["revision"])
+        self.assertTrue((await self.read(token=view["token"]))["demo"])
+        await self.call("revoke", revision=answer["revision"])
+        with self.assertRaises(Refused):
+            await self.read(token=view["token"])
+
+    async def test_request_limit_expiry_and_scope_change(self):
+        await self.bridge("heartbeat", series="one")
+        for suffix in range(8, 12):
+            await self.read("request", ip=ADDR + str(suffix))
+        with self.assertRaises(Refused):
+            await self.read("request", ip=ADDR + "12")
+        revision = (await self.call("preview"))["revision"]
+        self.p.requests[TV] = time.monotonic() - 1
+        with self.assertRaisesRegex(Refused, "changed"):
+            await self.call("pair", requested=True, peer=TV, revision=revision, approved=True)
+        await self.read("request")
+        await self.bridge("heartbeat", origin="account", series="two")
+        self.assertEqual((await self.call("preview"))["requests"], [])
+        await self.read("request")
+        with self.assertRaisesRegex(Refused, "changed"):
+            await self.call("pair", requested=True, peer=TV, revision=revision, approved=True)
+        with self.assertRaisesRegex(Refused, "changed"):
+            await self.call("pair", peer=TV, revision=revision, approved=True)
+        self.p.update_network(None)
+        self.assertFalse(self.p.requests)
+        self.assertIsNone(self.p.pin)
 
     async def test_fail_limit_expire_rotate_and_network(self):
         await self.call("demo")
@@ -216,6 +339,22 @@ class Sessions(IsolatedAsyncioTestCase):
 
 
 class Inputs(TestCase):
+    def test_viewer_qr_is_admin_only_and_never_carries_credentials(self):
+        def encode(url, channel="admin"):
+            return client.dispatch({"channel":channel, "action":"display_qr", "input":{"url":url}})
+        link = "https://router.lan:8443/livepanel/"
+        with mock.patch.dict(sys.modules, {"consolelive_ctl": mock.Mock()}), mock.patch("client.talk") as talk:
+            qr = sys.modules["consolelive_ctl"].qr
+            qr.return_value = []
+            self.assertEqual(encode(link), {"ok":True, "qr":[]})
+            for url in [link+"?code=12345678", link+"#private", link.replace("https:", "http:"),
+                        link.replace("router", "admin@router"), "https://router.lan/cgi-bin/luci", None]:
+                with self.assertRaises(ValueError):
+                    encode(url)
+            encode(link, "display")
+            talk.assert_called_once()
+            qr.assert_called_once_with(link)
+
     def test_private_network(self):
         self.assertEqual(NET.peer(TV), TV)
         for arg in [None, 12345, NET.host, ADDR + "0", ADDR + "255", "::1", "127.0.0.1", "192.168.89.1"]:

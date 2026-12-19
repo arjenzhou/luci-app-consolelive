@@ -418,6 +418,24 @@ class Destinations(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(t.temp)
         self.assertFalse(t.owned)
 
+    async def test_unconfirmed_external_close_keeps_ownership(self):
+        target = self.target(settings=dict(kind="external", broker="http://127.0.0.1:18087",
+                                           broker_key="k" * 48, enabled="1"))
+        uid = str(uuid.uuid4())
+        target.record(id=uid, room_id="own")
+        for state in ("uncertain", "denied", "expired", "live"):
+            target.next_close = 0
+            target.broker_call = AsyncMock(return_value={"state": state})
+            self.assertFalse(await target.close())
+            self.assertEqual(target.failure.kind, "close_failed")
+            self.assertEqual(target.owned["id"], uid)
+            self.assertEqual(json.loads(target.journal.read_text())["id"], uid)
+        target.next_close = 0
+        target.broker_call = AsyncMock(return_value={"state": "ended"})
+        self.assertTrue(await target.close())
+        self.assertFalse(target.journal.exists())
+        self.assertIsNone(target.owned)
+
     async def test_douyin_confirmation_and_close(self):
         jobs = Jobs()
         target = self.target(settings=dict(kind="douyin", broker="https://callbacks.example",

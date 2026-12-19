@@ -23,6 +23,7 @@ final class Messages {
         switch (source) {
             case "bili": return "B 站";
             case "douyin": return "抖音";
+            case "ext": return "直播管理";
             case "demo": return "演示";
             default: return "";
         }

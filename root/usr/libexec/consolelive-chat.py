@@ -1,6 +1,6 @@
 """Transient local display for authorized Bilibili accounts and local external comment ingest."""
 import asyncio
-from collections import deque
+from collections import Counter, deque
 import hashlib
 import hmac
 import json
@@ -51,15 +51,34 @@ def push_livepanel(payload):
 class Feed:
     def __init__(self, blocked):
         self.blocked = [folded(word.strip()) for word in re.split("[,，]", blocked[:512]) if word.strip()]
-        self.rows = deque(maxlen=30)
+        self._rows = deque(maxlen=30)
         self.seen = {}
-        self.filtered = self.count = 0
+        self._filtered = Counter()
+        self._accepted = Counter()
 
-    def add(self, text, event_id):
+    @property
+    def rows(self):
+        return [row for _, row in self._rows]
+
+    @property
+    def count(self):
+        return self._accepted.total()
+
+    @property
+    def filtered(self):
+        return self._filtered.total()
+
+    def clear(self, source):
+        self._rows = deque((item for item in self._rows if item[0] != source), maxlen=30)
+        self.seen = {key: expiry for key, expiry in self.seen.items() if key[0] != source}
+        self._accepted.pop(source, None)
+        self._filtered.pop(source, None)
+
+    def add(self, text, event_id, source="account"):
         now = time.monotonic()
         text = " ".join("".join(ch if ch.isprintable() else " " for ch in text[:1200]).split())[:300]
         # Neither the sender nor the platform identifier goes into the display cache.
-        key = hashlib.sha256(("id:" + event_id if event_id else "text:" + text).encode()).digest()
+        key = source, hashlib.sha256(("id:" + event_id if event_id else "text:" + text).encode()).digest()
         if self.seen.get(key, 0) > now:
             return None
         if len(self.seen) >= 512:
@@ -67,10 +86,10 @@ class Feed:
         self.seen[key] = now + (120 if event_id else 3)
         normalized = folded(text)
         if not text or any(word in normalized for word in self.blocked):
-            self.filtered += 1
+            self._filtered[source] += 1
             return None
-        self.count += 1
-        self.rows.append(dict(at=int(time.time()), text=text))
+        self._accepted[source] += 1
+        self._rows.append((source, dict(at=int(time.time()), text=text)))
         return text
 
 
@@ -185,75 +204,107 @@ class Bridge:
         self.ext_enabled = bool(ext_enabled)
         self.profile = option("bili_profile") if self.bili_enabled else ""
         self.blocked = option("blocked") if blocked is None else blocked
-        self.ext_until = 0.0
+        self.origins = {}
         self.reset(None)
 
+    @property
+    def state(self):
+        return "ready" if self.ext_until else self.account_state
+
     def reset(self, session):
+        for source in list(self.origins):
+            self._end(source)
         self.session = session
-        if session:
-            self.state = "connecting" if self.bili_enabled else ("ready" if self.ext_until > time.monotonic() else "waiting")
-        else:
-            self.state = "waiting"
+        self.account_state = "connecting" if session and self.bili_enabled else "waiting"
+        self.account_due = 0.0
+        self.ext_until = 0.0
         self.feed_id = secrets.token_hex(8)
         self.feed = Feed(self.blocked)
         self.previous = None
         (self.work / "comments").unlink(missing_ok=True)
 
-    def _fanout(self, text, event_id=""):
+    def _send(self, source, op, **fields):
+        if self.mirror:
+            if source not in self.origins:
+                self.origins[source] = secrets.token_hex(8)
+            self.mirror(dict(op=op, origin=source, series=self.origins[source], **fields))
+
+    def _end(self, source):
+        if source == "ext":
+            self.ext_until = 0.0
+        self.feed.clear(source)
+        self.feed_id = secrets.token_hex(8)
+        if source in self.origins:
+            self._send(source, "end")
+            self.origins.pop(source)
+
+    def expire(self, now):
+        if self.ext_until and now >= self.ext_until:
+            self._end("ext")
+            self.report()
+
+    def keep_account(self, now):
+        # A connected room may legitimately have no comments for several minutes.
+        if self.session and self.account_state == "ready" and now >= self.account_due:
+            self._send("account", "heartbeat")
+            self.account_due = now + 30
+
+    def _fanout(self, text, event_id="", source="account"):
         if self.irc:
             self.irc.publish(text)
-        if self.mirror:
-            self.mirror({"op": "comment", "id": event_id, "text": text})
+        self._send(source, "comment", id=event_id, text=text)
 
     def ingest_external(self, data):
         op = data.get("op")
+        if not self.ext_enabled or op not in ("heartbeat", "comment", "end"):
+            return False, {"ok": False, "error": "invalid"}
+        text = data.get("text")
+        if op == "comment" and (not isinstance(text, str) or not 0 < len(text) <= 1200):
+            return False, {"ok": False, "error": "invalid"}
         now = time.monotonic()
-        if op == "heartbeat":
-            self.ext_until = now + EXT_LEASE
-            if not self.bili_enabled:
-                self.state = "ready"
-                self.report()
-            if self.mirror:
-                self.mirror({"op": "heartbeat"})
-            return True, {"ok": True, "state": "ready"}
+        self.expire(now)
         if op == "end":
-            self.ext_until = 0.0
-            if not self.bili_enabled:
-                self.state = "waiting"
+            if self.ext_until:
+                self._end("ext")
                 self.report()
-            if self.mirror:
-                self.mirror({"op": "end"})
             return True, {"ok": True, "state": "ended"}
-        if op == "comment":
-            text = data.get("text")
-            if not isinstance(text, str) or not 0 < len(text) <= 1200:
-                return False, {"ok": False, "error": "invalid"}
-            raw_id = data.get("id")
-            event_id = str(raw_id)[:128] if raw_id else ""
-            self.ext_until = now + EXT_LEASE
-            if not self.bili_enabled:
-                self.state = "ready"
-            accepted = self.feed.add(text, event_id)
-            if accepted is not None:
-                self._fanout(accepted, event_id)
+        # Check here as well as in the one-second monitor. A comment may
+        # arrive between the publisher going away and the next monitor tick.
+        if not self.session or publisher(self.work) != self.session:
+            if self.session:
+                self.reset(None)
+                self.report()
+            return True, {"ok": True, "state": "waiting", "accepted": False}
+        self.ext_until = now + EXT_LEASE
+        if op == "heartbeat":
+            self._send("ext", "heartbeat")
             self.report()
-            return True, {"ok": True, "accepted": accepted is not None}
-        return False, {"ok": False, "error": "invalid"}
+            return True, {"ok": True, "state": "ready"}
+        raw_id = data.get("id")
+        event_id = str(raw_id)[:128] if raw_id else ""
+        accepted = self.feed.add(text, event_id, "ext")
+        if accepted is not None:
+            self._fanout(accepted, event_id, "ext")
+        self.report()
+        return True, {"ok": True, "accepted": accepted is not None}
 
     def report(self):
         data = (self.state, self.feed.count, self.feed.filtered, self.session or "-", self.feed_id)
         if self.previous == data:
             return
-        if self.session and self.state == "ready":
-            rows = {"session": self.session, "feed": self.feed_id, "rows": list(self.feed.rows)}
+        if self.session and self.state == "ready" and self.feed.rows:
+            rows = {"session": self.session, "feed": self.feed_id, "rows": self.feed.rows}
             atomic(self.work / "comments", json.dumps(rows, ensure_ascii=False))
+        else:
+            (self.work / "comments").unlink(missing_ok=True)
         atomic(self.work / "chat", " ".join(map(str, data)) + "\n")
         self.previous = data
 
     def notify(self, state):
-        if state != "ready" and self.state == "ready":
-            self.reset(self.session)
-        self.state = state
+        if state != "ready" and self.account_state == "ready":
+            self._end("account")
+            self.account_due = 0.0
+        self.account_state = state
         self.report()
 
     async def collect(self):
@@ -268,10 +319,10 @@ class Bridge:
                 stream = official_bili(self.work, self.profile, lambda: self.notify("ready"), self.notify)
                 try:
                     async for event in stream:
-                        if publisher(self.work) != self.session:
+                        if not self.session or publisher(self.work) != self.session:
                             self.notify("waiting")
                             return
-                        if self.state == "ready":
+                        if self.account_state == "ready":
                             accepted = self.feed.add(*event)
                             if accepted is not None:
                                 self._fanout(accepted, event[1] or "")
@@ -284,18 +335,18 @@ class Bridge:
             except Exception as error:
                 print("ConsoleLive chat:", type(error).__name__, file=sys.stderr)
                 self.notify("reconnect")
-            if self.state in ("config", "permission", "missing", "restricted", "wrong_room"):
+            if self.account_state in ("config", "permission", "missing", "restricted", "wrong_room"):
                 return
-            if self.state in ("ready", "connecting"):
+            if self.account_state in ("ready", "connecting"):
                 self.notify("reconnect")
-            await asyncio.sleep(15 if self.state in ("login", "reconnect") else 45)
+            await asyncio.sleep(15 if self.account_state in ("login", "reconnect") else 45)
 
     async def run(self):
         job = None
         try:
             while True:
                 current = publisher(self.work)
-                if current != self.session:
+                if current != self.session or (job and not current):
                     if job:
                         job.cancel()
                         await asyncio.gather(job, return_exceptions=True)
@@ -303,11 +354,9 @@ class Bridge:
                     self.reset(publisher(self.work))
                     if self.session and self.bili_enabled:
                         job = asyncio.create_task(self.collect())
-                if not self.bili_enabled and self.ext_enabled:
-                    now = time.monotonic()
-                    if self.ext_until and now >= self.ext_until:
-                        self.ext_until = 0.0
-                        self.state = "waiting"
+                now = time.monotonic()
+                self.expire(now)
+                self.keep_account(now)
                 if job and job.done():
                     job.result()
                     job = None
@@ -317,6 +366,7 @@ class Bridge:
             if job:
                 job.cancel()
                 await asyncio.gather(job, return_exceptions=True)
+            self.reset(None)
 
 
 async def main():

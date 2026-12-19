@@ -35,19 +35,19 @@ final class Board extends LinearLayout {
         close=onExit;
         setOrientation(VERTICAL);
         setFitsSystemWindows(true);
-        setBackgroundColor(0xff040c12);
+        setBackgroundColor(0xff090a0d);
         setKeepScreenOn(true);
         int pad=Math.round(18*getResources().getDisplayMetrics().density);
         setPadding(pad,pad,pad,pad);
         heading=new TextView(context);
-        heading.setTextColor(0xff76f1cc);
+        heading.setTextColor(0xff8e96a4);
         heading.setTextSize(17);
         heading.setGravity(Gravity.CENTER);
         addView(heading,new LayoutParams(-1,-2));
         for(int i=0;i<lines.length;i++) {
             TextView row=new TextView(context);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setTextColor(0xfff2f8ff);
+            row.setTextColor(0xfff3f5f8);
             row.setTypeface(Typeface.DEFAULT_BOLD);
             row.setTextSize(OverlayService.SIZES[size]+(getResources().getConfiguration().screenWidthDp>=680?13:6));
             row.setMaxLines(2);
@@ -70,9 +70,9 @@ final class Board extends LinearLayout {
         last=SystemClock.elapsedRealtime();
         until=last+(session==null?OverlayService.TEST_MS:7200000L);
         if (session==null) {
-            lines[0].setText("演示　画面和声音都很清楚");
-            lines[1].setText("演示　刚才那个转身太漂亮了！");
-            lines[2].setText("演示　下一关走哪一条路？");
+            lines[0].setText("画面和声音都很清楚");
+            lines[1].setText("刚才那个转身太漂亮了！");
+            lines[2].setText("下一关走哪一条路？");
         } else {
             heading.setText(R.string.waiting);
             poll();
@@ -108,7 +108,7 @@ final class Board extends LinearLayout {
                         return;
                     }
                     last=received;
-                    heading.setText(getResources().getString(R.string.full_live,(remain+59)/60));
+                    heading.setText(getResources().getString(active.demo?R.string.full_sample:R.string.full_live,(remain+59)/60));
                     for(int i=0;i<lines.length;i++) {
                         if(i<current.size()) {
                             Messages.Line item=current.get(i);

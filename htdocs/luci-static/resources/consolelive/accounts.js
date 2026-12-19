@@ -46,6 +46,9 @@ function external(label, url) {
 
 function settings(view, section) {
 	const fields = {};
+	// Website identity has no role in a broadcast. Keep existing (including
+	// incomplete) settings editable so owners can still clear their grant.
+	if (!keys.douyin_web.some(key => uci.get('consolelive', 'main', key))) return fields;
 	function field(type, key, label, hint) {
 		const option = section.taboption('accounts', type, key, label, hint);
 		fields[key] = option;
@@ -100,9 +103,14 @@ function select(tab, kind) {
 	if (!link) return;
 	link.click();
 	const panel = kind && document.getElementById('cl-settings-' + kind);
+	const provider = kind && document.querySelector('.cl-accounts [data-provider="' + kind + '"]');
 	if (panel) {
 		if (panel.hidden) document.querySelector('[aria-controls="' + panel.id + '"]')?.click();
 		panel.scrollIntoView({ block: 'nearest' });
+	} else if (provider) {
+		provider.scrollIntoView({ block: 'nearest' });
+		(provider.querySelector('[data-login="login"]:enabled, .cl-account-actions button:enabled') ||
+			provider.querySelector('.cl-account-edit') || link).focus({ preventScroll: true });
 	} else link.focus();
 }
 
@@ -125,7 +133,6 @@ function status(row) {
 
 function information(row) {
 	const hints = [];
-	if (row.profile.startsWith('target:')) hints.push('配置名 ' + row.profile.slice(7));
 	if (row.nickname) hints.push('昵称 ' + row.nickname);
 	if (row.room) hints.push('房间 ' + row.room, row.room_title, { live: '直播中', offline: '未开播' }[row.platform]);
 	if (row.authorized && row.expires) hints.push('有效期至 ' + new Date(row.expires * 1000).toLocaleString());
@@ -193,7 +200,7 @@ async function dialog(row, update) {
 	content.push(timer, error, E('div', { class: 'button-row' }, [
 		button('稍后继续', close), button('取消本次授权', () => send('cancel'))
 	]));
-	ui.showModal(names[row.kind] + (device ? '登录确认' : '登录授权'), content, 'cl-target-modal', 'cl-login-modal');
+	ui.showModal(row.kind === 'bili' ? '授权哔哩哔哩主播账号' : names[row.kind] + (device ? '登录确认' : '登录授权'), content, 'cl-target-modal', 'cl-login-modal');
 	const tick = () => {
 		const left = Math.ceil((end - Date.now()) / 1000);
 		if (!timer.isConnected || left <= 0) return close();
@@ -216,14 +223,15 @@ function manager(section, fields, onChange) {
 	function modified(kind) {
 		return keys[kind]?.some(key => {
 			const field = fields[key];
+			if (!field) return false;
 			const value = field.formvalue('main') || '';
 			return value !== (field.cfgvalue('main') || field.default || '');
 		}) || false;
 	}
 	function instructions() {
 		const changed = staged || Object.keys(keys).some(modified);
-		tip.textContent = changed ? '账号设置有改动。请点页面底部的「保存并应用」，再回来授权。'
-			: '转推关闭时也能登录。首次使用请先填写应用信息，保存并应用后再授权。';
+		tip.textContent = changed ? '接入设置有改动。请先「保存并应用」，再完成授权。'
+			: '只在局域网观看，或已有平台推流地址？直接到「视频转推」设置即可。';
 		for (const panel of Object.values(panels)) {
 			const dirty = staged || modified(panel.kind);
 			for (const btn of panel.list.querySelectorAll('[data-login]')) btn.disabled = dirty;
@@ -270,16 +278,17 @@ function manager(section, fields, onChange) {
 					action('检查设备', 'inspect');
 					if (row.confirmed_at) action('清除记录', 'forget');
 				} else {
-					if (!row.authorized) action('扫码登录', 'login', true);
+					if (!row.authorized) action(row.kind === 'bili' ? '授权主播账号' : '扫码核对昵称', 'login', true);
 					if (row.authorized || row.expires) {
-						action(row.kind === 'bili' ? '读取房间' : '验证账号', 'inspect', true);
+						action(row.kind === 'bili' ? '读取房间' : '重新核对昵称', 'inspect', true);
 						action('清除授权', 'forget');
 					}
 				}
 			}
 		}
 		if (id && !row.locked && writable() && !busy && row.state !== 'pending') {
-			actions.push(button('设置', () => profiles.edit(row.kind, id)), button('移除', () => profiles.remove(id)));
+			actions.push(button(row.kind === 'bili' ? '编辑应用' : '设置', () => profiles.edit(row.kind, id)),
+				button('移除', () => profiles.remove(id)));
 		}
 		const state = text('span', status(row), { class: 'cl-account-state',
 			'data-ok': String(!row.error && !!(row.authorized || (row.confirmed_at && row.device_age < 30))) });
@@ -323,6 +332,7 @@ function manager(section, fields, onChange) {
 					const items = rows.filter(row => row.kind === panel.kind);
 					panel.list.replaceChildren(...items.map(item));
 					panel.list.hidden = !items.length;
+					if (panel.kind === 'douyin') panel.node.hidden = !items.length;
 				}
 				last = signature;
 				instructions();
@@ -364,6 +374,7 @@ function manager(section, fields, onChange) {
 				edit.textContent = fields.hidden ? title : '收起设置';
 				if (!fields.hidden) fields.querySelector('select,input:not([type="hidden"])')?.focus({ preventScroll: true });
 			}, 'cl-account-edit');
+			if (kind === 'bili') edit.setAttribute('aria-label', '配置哔哩哔哩应用');
 			if (fields) {
 				edit.setAttribute('aria-controls', fields.id);
 				edit.setAttribute('aria-expanded', 'false');
@@ -375,24 +386,24 @@ function manager(section, fields, onChange) {
 					E('span', { class: 'cl-account-icon' }, [setup.icon(icon)]),
 					E('div', {}, [text('h3', label), E('div', { class: 'cl-account-hint' },
 						[text('span', hint), ' ', external(more, url)])]),
-					...(writable() ? [edit] : [])
+					...(writable() && title ? [edit] : [])
 				]), ...(fields ? [fields] : []), list
 			]);
+			panels[kind].node = group;
 			return group;
 		}
 		root = E('div', { class: 'cl-accounts' }, [
 			E('div', { class: 'cl-next', role: 'status' }, [setup.icon('info'), tip]), message,
-			group('bili', 'bili', '哔哩哔哩', '扫码授权后，可按应用权限读取直播间或接入官方弹幕。开播需另行确认。',
-				'添加 B 站账号', 'https://openhome.bilibili.com/', 'B 站开放平台'),
-			group('douyin', 'phone', '抖音开播设备', '由接入开播 SDK 的获批手机应用确认登录。普通抖音 App 无法接收此请求。',
-				'连接手机应用', 'https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/douyin-live-sdk/solution', '设备接入要求'),
-			group('douyin_web', 'web', '抖音网站登录', '可选。通过抖音官网扫码核对账号昵称，不能获取推流地址。',
-				'设置网站登录', 'https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/web-app/web/permission/', '网站应用要求'),
-			E('div', { class: 'cl-account-help cl-account-hint' }, [
-				'没有开发者应用？可在「视频转推」选「局域网观看」，使用 ',
-				external('B 站直播姬', 'https://live.bilibili.com/blackboard/era/u4EPvXpDYUMv7hYJ.html'), ' 或 ',
-				external('抖音直播伴侣', 'https://streamingtool.douyin.com/anonymous'), ' 登录并开播。'
-			])
+			group('bili', 'bili', '哔哩哔哩', '需要获批的开放平台应用。先配置应用，再授权主播账号。弹幕和开播需分别获权。',
+				'配置应用', 'https://openhome.bilibili.com/', '开放平台'),
+			...(configured().some(row => row.kind === 'douyin') ? [
+				group('douyin', 'phone', '已有的抖音开播设备', '仅管理已接入的设备。需要自备获批的手机应用和配套服务，普通抖音 App 无法接收请求。',
+					'', 'https://developer.open-douyin.com/capacity-center-page/capacity-detail/7205180718773714981', '接入条件')
+			] : []),
+			...(fields.dy_client ? [
+				group('douyin_web', 'web', '已有的抖音网站授权', '只用于核对昵称，不能开播、获取推流地址或读取弹幕。',
+					'编辑网站设置', 'https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/open-data/get-user-info-solution', '用户信息权限')
+			] : [])
 		]);
 		requestAnimationFrame(() => {
 			if (first !== updates || !root.isConnected) return;
@@ -400,7 +411,7 @@ function manager(section, fields, onChange) {
 			if (writable()) {
 				instructions();
 				if (root.closest('[data-tab-active="true"]')) changed();
-			} else tip.textContent = '账号管理需要 ConsoleLive 管理员写权限。';
+			} else tip.textContent = '设置平台接入需要管理员权限。';
 		});
 		return root;
 	}
@@ -409,14 +420,14 @@ function manager(section, fields, onChange) {
 
 function init(node) {
 	const route = () => {
-		if (location.hash === '#accounts') select('accounts');
+		if (['#accounts', '#chat', '#media'].includes(location.hash)) select(location.hash.slice(1));
 	};
 	node.addEventListener('click', ev => {
 		const tab = ev.target.closest('.cbi-tabmenu li[data-tab]')?.dataset.tab;
 		if (!tab) return;
 		const url = new URL(location.href);
-		if (tab === 'accounts' || url.hash === '#accounts') {
-			url.hash = tab === 'accounts' ? 'accounts' : '';
+		if (tab === 'accounts' || ['#accounts', '#chat', '#media'].includes(url.hash)) {
+			url.hash = tab;
 			history.replaceState(history.state, '', url);
 		}
 	});

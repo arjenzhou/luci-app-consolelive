@@ -9,7 +9,8 @@ esac
 [ "$(id -u)" = 0 ] || exec unshare -Ur sh ./build.sh "$@"
 umask 022
 apk=${APK:-apk}
-version=0.3.0-r1
+version=$(sed -n 's/^PKG_VERSION:=//p' Makefile)-r$(sed -n 's/^PKG_RELEASE:=//p' Makefile)
+printf '%s\n' "$version" | grep -Eq '^[0-9]+(\.[0-9]+)+-r[0-9]+$' || exit 1
 output=dist/bundle
 file="luci-app-consolelive-$version.apk"
 
@@ -64,6 +65,16 @@ python3 -I -B scripts/compliance.py --metadata < "$tmp/metadata"
 mkdir "$tmp/verify"
 "$apk" --keys-dir "$tmp/keys" extract --destination "$tmp/verify" "$tmp/$file"
 python3 -I -B scripts/compliance.py --installed "$tmp/verify"
+# Preserve earlier packages with their original signing key. The installer
+# accepts exactly one package per bundle.
+for old in "$output"/luci-app-consolelive-*.apk; do
+    if [ -f "$old" ] && [ "$old" != "$output/$file" ]; then
+        previous=$(mktemp -d dist/previous.XXXXXXXX)
+        mv "$output" "$previous/bundle"
+        echo "Previous bundle saved in $previous/bundle"
+        break
+    fi
+done
 mkdir -p "$output/keys"
 install -m 644 "$tmp/keys/consolelive.pem" "$output/keys/consolelive.pem"
 install -m 644 "$tmp/$file" "$output/$file"

@@ -553,14 +553,16 @@ class Target:
                     await self.end_bili()
                 else:
                     result = await self.broker_call("close", self.owned["id"], room_id=self.owned["room_id"])
-                    if result.get("state") == "uncertain":
+                    if result.get("state") == "uncertain" and not self.owned["room_id"]:
                         self.failure = Problem("unknown_start")
                         self.next_close = time.monotonic() + 60
                         return False
                     if result.get("state") == "closing" and not self.next_close:
                         self.next_close = time.monotonic() + 4
                         return False
-                    if result.get("state") not in ("ended", "denied"):
+                    # Denial can cancel an outstanding start, never a known live room.
+                    if result.get("state") != "ended" and not (
+                            result.get("state") == "denied" and not self.owned["room_id"]):
                         raise Problem("closing")
                 self.journal.unlink(missing_ok=True)
             except Exception as err:

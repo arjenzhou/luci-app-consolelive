@@ -3,6 +3,7 @@
 'require form';
 'require rpc';
 'require ui';
+'require uci';
 'require consolelive.setup as setup';
 
 const readStudio = rpc.declare({
@@ -17,12 +18,12 @@ const command = rpc.declare({
 });
 const kinds = {
 	rtmp: '固定推流地址', temporary: '单场临时地址',
-	bili: 'B 站授权开播', douyin: '抖音授权设备', external: '外部开播服务'
+	bili: '哔哩哔哩应用（需开播权限）', douyin: '抖音设备（需自备获批应用）', external: '外部开播服务'
 };
 const states = {
 	input_started: '发送端开始推流', input_lost: '发送端视频中断或已停播', input_error: '输入异常',
 	waiting: '等待发送端视频', paused: '已暂停', checking: '正在核对直播间',
-	oauth: '等待 B 站账号授权', authorizing: '正在换取账号授权', grant: '等待确认本场开播',
+	oauth: '等待哔哩哔哩主播授权', authorizing: '正在换取账号授权', grant: '等待确认本场开播',
 	douyin: '等待获批的抖音应用确认', external: '等待外部开播服务返回推流地址', starting: '正在向平台申请推流地址',
 	connecting: '等待关键帧和平台连接', sending: '转推中', retry: '正在重连',
 	closing: '正在请求关播', grace: '暂留本场，等待发送端重连', no_address: '等待单场地址',
@@ -171,7 +172,7 @@ async function authorize(row) {
 			}, 'cbi-button-action')
 		])
 	];
-	ui.showModal(oauth ? '授权 B 站账号' : '确认本场开播', children);
+	ui.showModal(oauth ? '授权哔哩哔哩主播账号' : '确认本场开播', children);
 	const tick = window.setInterval(() => {
 		if (!timer.isConnected) {
 			window.clearInterval(tick);
@@ -286,6 +287,13 @@ function trafficGraph() {
 	return { root, update };
 }
 
+// A profile can be complete for chat without being a broadcast destination.
+// This is a local configuration check. Only the platform can grant permission.
+function missingBroadcastSettings(biz, area) {
+	return !biz?.trim() || !biliArea(area);
+}
+const broadcastHelp = '仅接收弹幕无需启用目标。要开播，请先在「直播目标」编辑此应用，填写获批的业务码和分区。';
+
 function livePanel(writable) {
 	const summary = E('strong', { class: 'cl-studio-summary' });
 	const alert = text('div', '', { class: 'cl-studio-alert' });
@@ -301,7 +309,7 @@ function livePanel(writable) {
 	async function show(row) {
 		authVisible = await authorize(row);
 	}
-	function buttons(row, panel) {
+	function buttons(row, panel, incomplete) {
 		const actions = [];
 		const busy = ['starting', 'authorizing', 'closing'].includes(row.state);
 		if (!writable) return actions;
@@ -316,7 +324,7 @@ function livePanel(writable) {
 			}));
 		}
 		else if (!busy && row.kind === 'bili' && !row.owned) {
-			actions.push(button(row.authorized ? '重新授权' : '扫码登录', async () => {
+			actions.push(button(row.authorized ? '重新授权' : '授权主播账号', async () => {
 				await control(row, 'login');
 				autoOpen = { revision: row.revision, until: Date.now() + 20000 };
 			}));
@@ -328,9 +336,9 @@ function livePanel(writable) {
 		}
 		if (row.kind === 'temporary' && !busy)
 			actions.push(button(row.staged ? '更换本场地址' : '填写本场地址', () => stage(row)));
-		if (!busy && !row.challenge && !row.enabled && row.kind !== 'temporary' && row.error !== 'unknown_start')
+		if (!incomplete && !busy && !row.challenge && !row.enabled && row.kind !== 'temporary' && row.error !== 'unknown_start')
 			actions.push(button('启用', () => control(row, 'start'), 'cbi-button-action'));
-		if (!row.pending_start && (row.state === 'retry' || row.state === 'error' || row.error === 'close_failed'))
+		if (!incomplete && !row.pending_start && (row.state === 'retry' || row.state === 'error' || row.error === 'close_failed'))
 			actions.push(button(row.state === 'closing' ? '重试关播' : '重试', async () => {
 				if (row.error !== 'unknown_start' || window.confirm('请先确认上次直播没有开启或已在平台关闭。重新申请本场授权？'))
 					await control(row, 'retry');
@@ -341,7 +349,7 @@ function livePanel(writable) {
 				if (window.confirm('仅在已亲自确认该场直播已结束后继续。清除记录会停止自动重试关播。'))
 					await control(row, 'ack');
 			}));
-		if (panel.input && !busy && !row.challenge && row.error !== 'unknown_start' && (row.kind !== 'temporary' || row.staged))
+		if (!incomplete && panel.input && !busy && !row.challenge && row.error !== 'unknown_start' && (row.kind !== 'temporary' || row.staged))
 			actions.push(button('切换到此路', async () => {
 				if (window.confirm('这一路出现输出进度后，将暂停其他目标并请求关闭插件创建的其他直播。继续切换？'))
 					await control(row, 'only');
@@ -377,14 +385,18 @@ function livePanel(writable) {
 		if (row.hold) notes.push('保留 ' + row.hold + ' 秒');
 		if (row.expires) notes.push('地址剩余 ' + row.expires + ' 秒');
 		view.metric.textContent = notes.join('  ');
-		view.room.textContent = [row.kind === 'bili' && row.authorized ? '账号已授权' : '',
+		const incomplete = writable && row.kind === 'bili' && !row.owned && !row.pending_start &&
+			!row.challenge && !['orphan', 'close_failed', 'unknown_start'].includes(row.error) &&
+			missingBroadcastSettings(uci.get('consolelive', row.id, 'biz_code'), row.area);
+		view.room.textContent = [row.kind === 'bili' && row.authorized ? '主播账号已授权' : '',
 			platform[row.platform], row.room && '房间 ' + row.room, row.room_title,
-			row.area && '分区 ' + row.area, row.title && '预设标题 ' + row.title].filter(Boolean).join('  ');
+			row.area && '分区 ' + row.area, row.title && '预设标题 ' + row.title,
+			incomplete && broadcastHelp].filter(Boolean).join('  ');
 		view.warn.textContent = row.error ? humanError(row) : '';
 		const layout = [row.revision, row.state, row.challenge, row.enabled, row.owned, row.authorized,
-			row.staged, row.pending_start, row.error, panel.input].join('/');
+			row.staged, row.pending_start, row.error, panel.input, incomplete].join('/');
 		if (view.key !== layout) {
-			view.controls.replaceChildren(...buttons(row, panel));
+			view.controls.replaceChildren(...buttons(row, panel, incomplete));
 			view.key = layout;
 		}
 	}
@@ -499,7 +511,8 @@ function profiles(main, changed) {
 	section.anonymous = false;
 	section.addremove = true;
 	let editing = null;
-	section.modaltitle = id => (editing === 'bili' ? 'B 站账号' : editing === 'douyin' ? '抖音授权设备' : '直播目标') + ' ' + id;
+	section.modaltitle = id => editing === 'bili' ? '配置哔哩哔哩应用'
+		: editing === 'douyin' ? '连接抖音开播设备' : '直播目标 ' + id;
 	section.addbtntitle = '添加目标';
 	const renderTable = section.render.bind(section);
 	section.render = async function(...args) {
@@ -553,6 +566,8 @@ function profiles(main, changed) {
 			if (enabled) enabled.setAttribute('aria-label', '自动启用');
 			const cancel = modal.querySelector('.button-row > button:first-child');
 			if (cancel) cancel.textContent = '取消';
+			const save = modal.querySelector('.button-row > button:last-child');
+			if (save && save !== cancel) save.textContent = '保存';
 		}
 	};
 	const renderAdd = section.renderSectionAdd.bind(section);
@@ -577,7 +592,20 @@ function profiles(main, changed) {
 	// The same UCI profile is used for login, chat and video. In the account
 	// dialog expose only credentials, leaving any broadcast settings intact.
 	section.addModalOptions = function(s, id) {
-		if (!editing) return;
+		if (!editing) {
+			// An approved mobile host is not shipped with this package. Only
+			// existing device targets can use or edit this integration.
+			if (this.map.data.get('consolelive', id, 'kind') !== 'douyin') {
+				const type = s.children.find(field => field.option === 'kind');
+				type.keylist = [];
+				type.vallist = [];
+				for (const [key, label] of Object.entries(kinds))
+					if (key !== 'douyin') type.value(key, label);
+			} else {
+				s.description = '此目标需要自备获批的手机应用和配套服务。普通抖音 App 无法响应。';
+			}
+			return;
+		}
 		if (this.map.addedSection === id) {
 			this.map.data.set('consolelive', id, 'kind', editing);
 			this.map.data.set('consolelive', id, 'enabled', '0');
@@ -602,7 +630,7 @@ function profiles(main, changed) {
 			}
 		}
 		s.description = editing === 'bili'
-			? '使用已登记的 B 站开放平台应用。仅登录无需业务码。保存后请在页面底部点「保存并应用」。'
+			? '填写开放平台登记的应用信息。保存并应用后，点击「授权主播账号」。'
 			: '手机端需使用接入抖音开播 SDK 的获批应用。填写配套服务的连接信息，保存后请点「保存并应用」。';
 		// LuCI normally resets the entire parent on a modal save. Refresh just
 		// the grid so unsaved publisher, chat and other account edits survive.
@@ -632,6 +660,12 @@ function profiles(main, changed) {
 	o.default = '0';
 	o.rmempty = false;
 	o.editable = true;
+	o.validate = function(id) {
+		if (this.formvalue(id) !== '1') return true;
+		const read = name => this.map.lookupOption(name, id)?.[0]?.formvalue(id) ??
+			this.map.data.get('consolelive', id, name);
+		return read('kind') !== 'bili' || !missingBroadcastSettings(read('biz_code'), read('area')) || broadcastHelp;
+	};
 	o = section.option(form.ListValue, 'kind', '目标类型');
 	Object.entries(kinds).forEach(([key, label]) => o.value(key, label));
 	o.default = 'rtmp';
@@ -649,15 +683,15 @@ function profiles(main, changed) {
 	field('url', '推流地址', '填写完整 RTMP 或 RTMPS 地址，或填服务器地址并在下一项填写推流码。', ['rtmp'], true, true)
 		.validate = (id, v) => /^rtmps?:\/\/[^\s/@#]+(?:\/[^\s#]*)?$/.test(v) || errors.address;
 	field('key', '推流码（密钥）', null, ['rtmp'], false, true);
-	field('bili_client', 'B 站 Client ID', '需要已获批的应用。', ['bili'], true);
-	field('bili_secret', 'B 站应用密钥', '仅配置自己管理的应用。UCI 以明文保存此密钥。', ['bili'], true, true);
-	field('redirect', 'OAuth 回调地址', '使用登记的 HTTPS 完整路径。配套服务使用 /bili/oauth。', ['bili'], true)
+	field('bili_client', '应用 ID（Client ID）', '填写哔哩哔哩开放平台分配的应用 ID。', ['bili'], true);
+	field('bili_secret', '应用密钥（Client Secret）', '只填写自己管理的应用密钥。路由器会明文保存该密钥。', ['bili'], true, true);
+	field('redirect', '授权回调地址', '填写应用已登记的完整 HTTPS 回调地址。', ['bili'], true)
 		.validate = (id, v) => /^https:\/\/[^\s/?#@]+\/[^\s?#]*$/.test(v) || '请填写不带查询参数的 HTTPS 回调路径';
 	field('expected_room', '限定直播间（可选）', '填写「读取房间」显示的完整房间号。账号不符时禁止开播和采集该账号的官方弹幕。请勿填短号。', ['bili'])
 		.validate = (id, v) => !v || /^[1-9][0-9]{0,19}$/.test(v) || '请输入完整数字房间号';
 	field('biz_code', 'B 站业务码', '一键开播需要从运营方获取。仅用于弹幕授权时可留空并关闭自动启用。', ['bili']);
 	const area = field('area', '直播分区',
-		'B 站填写已获批的二级分区 ID，或粘贴包含 areaId 的直播分区链接。抖音或外部服务此项用于确认或透传。', ['bili', 'douyin', 'external']);
+		'哔哩哔哩应用填写获批的二级分区 ID，或粘贴包含 areaId 的分区链接。其他服务按需填写。', ['bili', 'douyin', 'external']);
 	const writeArea = area.write;
 	area.validate = function(id, v) {
 		const kind = this.map.lookupOption('kind', id)?.[0]?.formvalue(id);
@@ -688,7 +722,7 @@ function profiles(main, changed) {
 		};
 	return {
 		async edit(kind, id) {
-			if (editing || !['bili', 'douyin'].includes(kind)) return;
+			if (editing || !['bili', 'douyin'].includes(kind) || (kind === 'douyin' && !id)) return;
 			editing = kind;
 			try {
 				if (id) return await section.renderMoreOptionsModal(id);
@@ -700,7 +734,7 @@ function profiles(main, changed) {
 			}
 		},
 		async remove(id) {
-			if (!window.confirm('移除「' + id + '」及其直播目标？应用后会清除本机授权。使用该账号的弹幕设置也需调整。')) return;
+			if (!window.confirm('移除「' + id + '」及其直播目标？应用后会清除本机授权。使用此配置的弹幕来源也需重新选择。')) return;
 			main.map.data.remove('consolelive', id);
 			await main.map.data.save();
 			await redraw();

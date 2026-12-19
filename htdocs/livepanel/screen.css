@@ -48,19 +48,18 @@ header { border-bottom: 1px solid var(--stroke); }
 #clock { margin-left: auto; color: var(--ink); font-size: clamp(19px, 1.8vw, 30px); font-variant-numeric: tabular-nums; }
 main, #board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #pair {
-  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 7vw, 110px); align-items: center;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 7vw, 110px); align-items: center;
   margin: auto; padding: 4vh 6vw; width: min(1230px, 100%); overflow: auto;
 }
 h1 { font-size: clamp(34px, 3.8vw, 60px); margin: 0.28em 0; letter-spacing: -0.025em; line-height: 1.2; }
 p { margin: 0; }
-.kicker { font-size: 14px; font-weight: 600; color: var(--signal); letter-spacing: 0.08em; }
+#pair:has(form[hidden]) { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
+.join { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.intro, form { min-width: 0; overflow-wrap: anywhere; }
 #ip { font-weight: 600; font-size: clamp(24px, 2.1vw, 36px); letter-spacing: 0.02em; margin-top: 14px; font-variant-numeric: tabular-nums; }
 #hint { color: var(--muted); max-width: 24em; font-size: clamp(16px, 1.4vw, 22px); margin-top: 16px; line-height: 1.7; }
 
-form {
-  background: var(--panel); padding: clamp(22px, 3vw, 42px);
-  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
-}
+form { padding-block: 12px; }
 form label { display: block; font-size: clamp(16px, 1.3vw, 22px); }
 button, input {
   color: inherit; font: inherit; border: 0; border-radius: 8px;
@@ -73,11 +72,13 @@ input {
   border: 1px solid var(--stroke); letter-spacing: 0.35em; text-align: center;
   margin: 18px 0; padding: 12px 0 12px 0.35em; min-width: 0; font-variant-numeric: tabular-nums;
 }
-#submit { color: #FFFFFF; background: var(--cta); width: 100%; font-size: clamp(17px, 1.35vw, 22px); }
+#submit, #request, #retry { color: var(--focus-ink, #090B0E); background: var(--cta); }
+#pair:has(form:not([hidden])) #request { background: var(--surface2); color: var(--ink); }
+#submit { width: 100%; font-size: clamp(17px, 1.35vw, 22px); }
 button:focus-visible, input:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
 button:hover:not(:disabled) { filter: brightness(1.1); }
-#notice { font-size: 15px; color: var(--danger); margin-top: 14px; }
-#notice:empty { display: none; }
+#notice, #problem { font-size: 15px; color: var(--danger); margin-top: 14px; }
+#notice:empty, #problem:empty { display: none; }
 #empty { position: absolute; top: 48%; align-self: center; color: var(--muted); font-size: clamp(22px, 2.4vw, 40px); }
 #feed {
   flex: 1; overflow: hidden; padding: 0 4.5vw; display: flex; flex-direction: column;
@@ -97,7 +98,7 @@ button:hover:not(:disabled) { filter: brightness(1.1); }
   -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-weight: 500;
 }
 footer { justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--stroke); color: var(--muted); font-size: clamp(15px, 1.2vw, 21px); }
-.tools { gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tools, .tools > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 footer button { padding: 8px 14px; color: var(--ink); background: var(--surface); }
 #leave { color: var(--danger); }
 [aria-pressed=true] { color: var(--signal); background: var(--signal-soft); border-top: 2px solid var(--signal); }
@@ -122,20 +123,24 @@ footer button { padding: 8px 14px; color: var(--ink); background: var(--surface)
   #signal { font-size: 14px; }
   #pair { display: block; padding: 6vh 6vw; }
   #hint { margin-top: 14px; }
-  form { margin-top: 24px; }
+  form { margin-top: 20px; border-top: 1px solid var(--stroke); }
   .entry time { display: none; }
   .entry { gap: 0.4em; }
   .line { -webkit-line-clamp: 3; }
-  #feed { font-size: min(var(--font), 10vw); }
   footer { justify-content: center; gap: 10px; }
   footer button { padding: 6px 10px; min-width: 44px; }
-  #expiry { display: none; }
+  #expiry { font-size: 13px; }
 }
 @media (max-height: 460px) {
   #expiry { display: none; }
   #feedback { font-size: 13px; padding: 0.2em 0; }
   header, footer { padding: 6px 0; }
   .line { -webkit-line-clamp: 2; }
-  #feed { font-size: min(var(--font), 9vh); }
 }
-@media (max-width: 430px) { #clock { display: none; } .tools { gap: 5px; } }
+@media (max-width: 430px) {
+  #clock { display: none; }
+  .tools, .tools > div { gap: 5px; }
+  .join button { padding-inline: 12px; }
+  header { flex-wrap: wrap; gap: 8px 12px; }
+  .tag { font-size: 14px; }
+}

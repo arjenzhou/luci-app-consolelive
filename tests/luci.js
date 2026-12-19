@@ -19,14 +19,17 @@ function element(name, attrs = {}, content = []) {
 	const children = Array.isArray(content) ? content : [content];
 	assert(!children.includes(undefined), 'unknown layout field in ' + name);
 	return {
-		name, attrs, children, hidden: 'hidden' in attrs, dataset: {}, style: {}, classList: {add() {}, contains() { return false; }},
+		name, attrs, children, value: attrs.value || '', hidden: 'hidden' in attrs, dataset: {}, style: {}, classList: {add() {}, contains() { return false; }},
 		get lastElementChild() { return this.children.at(-1); },
 		setAttribute(key, value) { this.attrs[key] = value; },
+		removeAttribute(key) { delete this.attrs[key]; },
+		hasAttribute(key) { return key in this.attrs; },
 		append(...nodes) { assert(!nodes.includes(undefined)); this.children.push(...nodes); },
 		appendChild(node) { this.children.push(node); },
+		prepend(...nodes) { this.children.unshift(...nodes); },
 		replaceChildren(...nodes) { this.children = nodes; },
 		querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
-		addEventListener(event, handler) { if (event === 'click') this.click = handler; },
+		addEventListener(event, handler) { if (['click', 'input'].includes(event)) this[event] = handler; },
 		getContext() { return null; }
 	};
 }
@@ -36,14 +39,18 @@ const uci = {
 };
 
 function field(type, name, title, description) {
-	const choices = [];
-	const entry = { option: name, title, description, choices, deps: [],
-		value(key) { choices.push(key); }, depends(...args) { this.deps.push(args); },
+	const entry = { option: name, title, description, keylist: [], deps: [],
+		get choices() { return this.keylist; },
+		value(key) { this.keylist.push(key); }, depends(...args) { this.deps.push(args); },
 		renderWidget() {}, isActive() { return true; }, parse() {}, write() {},
 		formvalue() { return values[name]; }, cfgvalue() { return values[name]; }
 	};
 	if (name === '_targets') {
-		entry.subsection = { option: field, render() {}, renderMoreOptionsModal() {},
+		entry.subsection = { children: [], option(...args) {
+			const child = field(...args);
+			this.children.push(child);
+			return child;
+		}, render() {}, renderMoreOptionsModal() {},
 			renderSectionAdd() {}, handleAdd() {}, handleModalCancel() {} };
 	}
 	return entry;
@@ -51,7 +58,7 @@ function field(type, name, title, description) {
 
 class Form {
 	section() {
-		const main = { map: this, checkDepends() {}, tab() {},
+		const main = { map: this, checkDepends() {}, tab() {}, option: field,
 			taboption(tab, ...args) {
 				const item = Object.assign(field(...args), {tab});
 				fields.set(item.option, item);
@@ -90,16 +97,71 @@ function load(file) {
 	return new Function(...Object.keys(bindings), body)(...Object.values(bindings));
 }
 
+async function saveRetryTest() {
+	const writes = [];
+	const data = {
+		set(...args) { writes.push(['set', ...args]); },
+		unset(...args) { writes.push(['unset', ...args]); },
+		save() { assert.equal(this, data); }
+	};
+	const map = { data, async parse(valid) {
+		if (!valid) {
+			this.data.set('consolelive', 'main', 'mode', 'lan');
+			this.data.set('consolelive', 'main', 'http_scope', 'subnet');
+			this.data.unset('consolelive', 'main', 'pc');
+			throw new Error('missing receiver');
+		}
+		// The user switched back to the saved mode and scope. LuCI only
+		// writes changed fields, so a failed attempt must leave no edits.
+		this.data.set('consolelive', 'main', 'reuse_link', '1');
+	} };
+	bindings.setup.layout({ map, checkDepends() {}, renderOptions() {} });
+	await assert.rejects(map.parse(false), /missing receiver/);
+	assert.equal(map.data, data);
+	assert.deepEqual(writes, []);
+	await map.parse(true).then(map.data.save.bind(map.data));
+	assert.deepEqual(writes, [['set', 'consolelive', 'main', 'reuse_link', '1']]);
+}
+
 async function test() {
 	for (const name of ['setup', 'studio', 'accounts']) bindings[name] = load('consolelive/' + name);
+	await saveRetryTest();
 	const page = load('view/consolelive');
+	const readonly = await page.load();
+	assert.equal(readonly[2], false);
+	assert.ok(!calls.includes('getHostHints'));
 	const view = await page.render([status, {}, true]);
-	assert.deepEqual(fields.get('mode').choices, ['rtmp', 'http', 'studio', 'lan']);
-	assert.equal(fields.get('mode').default, undefined);
+	const mode = fields.get('mode');
+	const direct = fields.get('_direct');
+	assert.deepEqual(mode.choices, ['http', 'rtmp', 'studio']);
+	assert.equal(mode.default, 'http');
+	assert.deepEqual(direct.deps, [['mode', 'http'], ['mode', 'lan']]);
+	for (const saved of [undefined, 'http', 'lan', 'rtmp', 'studio']) {
+		values.mode = saved;
+		assert.equal(direct.load('main'), saved === 'lan' ? '1' : '0');
+	}
+	values.mode = 'http';
+	values._direct = '0';
+	assert.equal(mode.formvalue('main'), 'http');
+	values._direct = '1';
+	assert.equal(mode.formvalue('main'), 'lan');
+	values.enabled = '1';
+	status.http_installed = false;
+	assert.equal(mode.validate('main', 'http'), true);
+	for (const other of ['rtmp', 'studio']) {
+		values.mode = other;
+		assert.equal(mode.formvalue('main'), other);
+	}
+	values._direct = '0';
+	assert.notEqual(mode.validate('main', 'http'), true);
+	delete status.http_installed;
+	delete values.mode;
+	delete values.enabled;
 	const scope = fields.get('http_scope');
 	const limit = fields.get('http_limit');
 	assert.deepEqual(scope.choices, ['device', 'subnet']);
 	assert.equal(scope.default, 'device');
+	assert.equal(scope.retain, true);
 	assert.deepEqual(scope.deps, [['mode', 'http'], [{mode: 'studio', preview: '1'}]]);
 	assert.deepEqual(fields.get('pc').deps, [['mode', 'lan'], [{mode: 'http', http_scope: 'device'}],
 		[{mode: 'studio', preview: '1', http_scope: 'device'}]]);
@@ -111,6 +173,50 @@ async function test() {
 	assert.deepEqual([...fields.values()].filter(f => f.tab === 'chat').map(f => f.option),
 		['bili_chat', 'bili_profile', 'ext_chat', 'ext_chat_key', 'ps5_chat', 'blocked']);
 	assert.equal(fields.get('ps5_chat').default, '0');
+	assert.deepEqual(fields.get('bili_chat').deps, []);
+	assert.deepEqual(fields.get('ext_chat').deps, []);
+	assert.deepEqual(fields.get('bili_profile').deps, [['bili_chat', '1']]);
+	assert.equal(fields.get('bili_profile').title, '开放平台应用');
+	assert.equal(fields.get('ext_chat_key').rmempty, false);
+	assert.equal(fields.get('ext_chat_key').retain, true);
+	values.ext_chat = '1';
+	assert.notEqual(fields.get('ext_chat_key').validate('main', ''), true);
+	assert.equal(fields.get('ext_chat_key').validate('main', 'x'.repeat(32)), true);
+	values.ext_chat = '0';
+	assert.equal(fields.get('ext_chat_key').validate('main', ''), true);
+	assert.equal(fields.has('dy_client'), false);
+	assert.deepEqual(fields.get('_playback').deps, scope.deps);
+	assert.deepEqual(fields.get('_ingest').deps, [['ps5_redirect', '0']]);
+	assert.deepEqual(fields.get('_ps5_hint').deps, [['ps5_redirect', '1']]);
+	const target = fields.get('_targets').subsection;
+	const original = target.children.find(f => f.option === 'kind');
+	const auto = target.children.find(f => f.option === 'enabled');
+	const config = {kind: 'bili'};
+	auto.map = {lookupOption() {}, data: {get: (_, id, key) => config[key]}};
+	values.enabled = '1';
+	assert.match(auto.validate('mine'), /业务码和分区/);
+	config.biz_code = 'sample';
+	assert.notEqual(auto.validate('mine'), true);
+	config.area = '123';
+	assert.equal(auto.validate('mine'), true);
+	config.area = '';
+	values.enabled = '0';
+	assert.equal(auto.validate('mine'), true);
+	delete values.enabled;
+	for (const saved of ['rtmp', 'douyin', undefined]) {
+		const type = field(null, 'kind');
+		type.keylist = original.keylist;
+		target.addModalOptions.call({map: {data: {get: () => saved}}},
+			{children: [type]}, 'profile');
+		assert.equal(type.choices.includes('douyin'), saved === 'douyin');
+		assert.ok(type.choices.includes('external'));
+		assert.ok(original.choices.includes('douyin'));
+	}
+	// Keep even partial website settings available for correction or removal.
+	values.dy_redirect = 'https://example.invalid/oauth';
+	const legacy = bindings.accounts.settings({}, {taboption: (_, ...args) => field(...args)});
+	assert.ok(legacy.dy_secret.password && legacy.dy_client && legacy.dy_redirect);
+	delete values.dy_redirect;
 	assert.deepEqual(fields.get('ps5_chat').deps,
 		[[{ps5_redirect: '1', bili_chat: '1'}], [{ps5_redirect: '1', ext_chat: '1'}]]);
 	assert.deepEqual(fields.get('blocked').deps, [['bili_chat', '1'], ['ext_chat', '1']]);
@@ -135,7 +241,7 @@ async function test() {
 	assert.notEqual(fields.get('bili_profile').validate('main', 'other'), true);
 	assert.notEqual(fields.get('publisher').validate('main', '203.0.113.2'), true);
 	assert.equal(fields.get('publisher').validate('main', '192.168.1.2'), true);
-	assert.match(fields.get('publisher').description, /PS5 的固定局域网 IP/);
+	assert.match(fields.get('publisher').description, /固定 IP/);
 	assert.deepEqual(fields.get('ps5_redirect').choices, ['1', '0']);
 	assert.equal(fields.get('ps5_redirect').default, '1');
 	delete values.publisher;
@@ -151,29 +257,34 @@ async function test() {
 	const header = dashboard.children[0];
 	const video = header.children[1].children[0];
 	const diagnosis = dashboard.children[1].children[0];
-	const ingest = dashboard.children[2];
-	const playback = dashboard.children[3];
+	const ingest = fields.get('_ingest').renderWidget();
+	const playback = fields.get('_playback').renderWidget();
+	const ps5Hint = fields.get('_ps5_hint').renderWidget();
+	const [serverRow, serverNote] = ingest.children;
+	const [playRow, playNote] = playback.children;
+	const [address, copy] = playRow.children;
 	const chat = dashboard.lastElementChild;
-	assert.equal(ingest.hidden, true);
-	assert.equal(playback.hidden, true);
+	assert.equal(dashboard.children.includes(ingest), false);
+	assert.equal(dashboard.children.includes(playback), false);
+	assert.equal(serverRow.hidden, true);
+	assert.equal(playRow.hidden, true);
 	const input = 'rtmp://192.168.1.1:11935/app';
 	const link = 'http://192.168.1.1:18080/live/test.flv';
 	status = {state: 'waiting', enabled: true, ingest: input, address: link, clients: 0, reuse_link: true};
 	await poller();
 	assert.match(video.textContent, /等待.*RTMP/);
-	assert.equal(ingest.children[1].hidden, false);
-	assert.equal(ingest.children[2].hidden, false);
-	assert.match(ingest.children[0].textContent, /请勿在 PS5 上选择 Twitch 开播/);
+	assert.equal(serverRow.hidden, false);
+	assert.equal(serverRow.children[0].value, input);
+	assert.match(serverNote.textContent, /请勿在 PS5 上选择 Twitch 开播/);
 	status = {...status, ps5_redirect: true};
 	await poller();
 	assert.equal(video.textContent, '等待 PS5 播送');
-	assert.equal(ingest.hidden, false);
-	assert.equal(ingest.children[1].hidden, true);
-	assert.equal(ingest.children[2].hidden, true);
-	assert.match(ingest.children[0].textContent, /已开启 PS5 原生播送接收/);
-	assert.match(ingest.children[0].textContent, /Twitch/);
-	assert.match(playback.children[0].textContent, /预留.*收到视频后/);
-	assert.equal(playback.children[1].value, link);
+	assert.equal(serverRow.hidden, true);
+	assert.equal(serverRow.children[0].value, '');
+	assert.match(ps5Hint.textContent, /播送 → Twitch/);
+	assert.match(playNote.textContent, /开播后用 VLC/);
+	assert.equal(address.value, link);
+	assert.equal(copy.textContent, '复制链接');
 	await header.lastElementChild.click();
 	const report = () => diagnosis.children.map(node => node.textContent).join(' ');
 	assert.match(report(), /11935.*0 个.*PS5 仍可能在对外直播/);
@@ -192,32 +303,161 @@ async function test() {
 		chat: 'ready', count: 1, filtered: 0, enabled: true};
 	await poller();
 	assert.equal(video.textContent, '已收到视频');
-	assert.equal(ingest.hidden, false);
-	assert.equal(ingest.children[1].hidden, false);
-	assert.doesNotMatch(ingest.children[0].textContent, /Twitch/);
-	assert.doesNotMatch(playback.children[0].textContent, /预留/);
-	assert.equal(ingest.children[1].value, status.ingest);
-	assert.equal(playback.hidden, false);
-	assert.equal(playback.children[1].value, status.address);
-	assert.match(playback.children[0].textContent, /整个所选局域网\s+2\/8 个播放连接/);
+	assert.equal(serverRow.hidden, false);
+	assert.equal(serverRow.children[0].value, status.ingest);
+	assert.equal(playRow.hidden, false);
+	assert.equal(address.value, status.address);
+	assert.match(playNote.textContent, /链接停播后失效。\n当前整个所选局域网可看，已连接 2\/8/);
+	assert.match(header.children[1].children[1].textContent, /^弹幕已连接/);
 	status = {...status, ps5_redirect: true, ps5_chat: true, irc: 'ready', irc_clients: 1};
 	await poller();
 	assert.match(header.children[1].children[1].textContent, /PS5 弹幕已连接/);
-	assert.equal(ingest.hidden, true);
-	assert.equal(playback.hidden, false);
+	assert.equal(ps5Hint.hidden, true);
+	assert.equal(serverRow.hidden, true);
+	assert.equal(playRow.hidden, false);
 	assert.equal(chat.hidden, false);
 	assert.match(chat.lastElementChild.children[0].children[0].textContent, /<plain>$/);
 	status = {state: 'stopped', chat: 'off'};
 	await poller();
-	assert.equal(ingest.hidden, true);
-	assert.equal(playback.hidden, true);
-	assert.equal(playback.children[1].value, '');
+	assert.equal(serverRow.hidden, true);
+	assert.equal(playRow.hidden, true);
+	assert.equal(address.value, '');
 	assert.equal(chat.hidden, true);
 	assert.equal(chat.lastElementChild.textContent, '');
 	assert.equal(calls.filter(c => c === 'comments').length, 1);
-	await page.render([status, {}, false]);
+	const ro = await page.render([{...status, address:link}, {}, false]);
+	const readonlyLink = ro.lastElementChild.children[1];
+	assert.equal(readonlyLink.hidden, false);
+	assert.equal(readonlyLink.children[1].children[0].children[0].value, link);
+	await poller();
+	assert.equal(readonlyLink.hidden, true);
+	assert.equal(readonlyLink.children[1].children[0].children[0].value, '');
 	assert.equal(page.handleSave, null);
 	assert.equal(calls.some(c => c === 'control' || c === 'account'), false);
+	await panelTest();
 	console.log('LuCI contract passed for settings, authorization, local display and read-only mode');
+}
+
+async function panelTest() {
+	const preview = {ok: true, host: '192.168.1.1', states: {ext: 'live'}, pair: 'off',
+		revision: 'first', rows: [{source: 'ext', at: 1, text: '测试正文'}]};
+	bindings.location = bindings.window.location = {protocol: 'https:', hostname: preview.host, port: '8443'};
+	bindings.document.addEventListener = () => {};
+	bindings.L.url = (...parts) => '/' + parts.join('/');
+	let read = true, control = true, loads = 0;
+	const actions = [];
+	const host = {state: 'streaming', enabled: true, session: 'test'};
+	bindings.rpc.declare = ({object,method}) => async (key, input) => {
+		if (object === 'session') return key === 'ubus' ? control : read;
+		if (object !== 'livepanel') return host;
+		if (method === 'status') return preview;
+		if (key === 'preview') return structuredClone(preview);
+		const data = JSON.parse(input);
+		actions.push([key, data]);
+		if (key === 'display_qr') return {ok: true, qr: []};
+		if (key === 'pair') {
+			preview.pair = 'pending';
+			preview.revision = 'code';
+			preview.viewer = data.peer;
+			preview.remain = 120;
+			return {ok: true, pin:'01234567', revision: 'code'};
+		}
+		return {ok:true};
+	};
+	const view = load('view/livepanel');
+	const page = await view.render(true);
+	function find(node, label) {
+		if (node.textContent === label) return node;
+		for (const child of node.children || []) {
+			if (typeof child !== 'object') continue;
+			const found = find(child, label);
+			if (found) return found;
+		}
+	}
+	const group = (node, cls) => node.attrs.class?.split(' ').includes(cls) ? node
+		: node.children.filter(n => typeof n === 'object').map(n => group(n, cls)).find(Boolean);
+	await poller();
+	assert.equal(find(page, '直播管理').attrs.class, 'lp-tag');
+	assert.equal(group(page, 'lp-tools').open, undefined);
+	assert.equal(group(page, 'lp-pair').hidden, true); // No device has been granted access.
+	assert.equal(group(page, 'lp-address').hidden, false);
+	assert.equal(find(page, '试用示例弹幕').hidden, true);
+	assert.deepEqual(actions, [['display_qr', {url:'https://192.168.1.1:8443/livepanel/'}]]);
+	assert.ok(find(page, '测试正文'));
+	preview.states.video = 'sending';
+	await poller();
+	assert.equal(group(page, 'lp-tools').open, true);
+	assert.equal(find(page, '清空看板并停止临时转推').name, 'button');
+	assert.equal(find(page, '停止转推').hidden, false);
+	preview.states.video = 'off';
+	preview.states.bili = 'live';
+	await poller();
+	assert.equal(find(page, '随本场直播结束').hidden, false);
+	preview.requests = ['192.168.1.2'];
+	await poller();
+	const allow = find(page, '允许并生成配对码');
+	assert.match(allow.attrs['aria-label'], /192\.168\.1\.2/);
+	assert.equal(actions.length, 1);
+	await allow.click();
+	assert.deepEqual(actions.at(-1), ['pair', {peer:'192.168.1.2', revision:'first', requested:true, approved:true}]);
+	assert.equal(group(page, 'lp-pin').textContent, '0123 4567');
+	assert.equal(find(page, '取消配对码').hidden, false);
+	preview.revision = 'other-tab';
+	await poller();
+	assert.equal(group(page, 'lp-pin').textContent, '');
+	assert.ok(find(page, '此页无法再次查看配对码。请取消配对码后重新生成。'));
+	preview.pair = 'paired';
+	preview.remain = 600;
+	await poller();
+	assert.equal(find(page, '断开设备').hidden, false);
+	preview.pair = 'off';
+	preview.rows = [];
+	preview.requests = [];
+	await poller();
+	assert.ok(find(page, '等待下一条弹幕…'));
+	assert.equal(group(page, 'lp-changed').hidden, false);
+	preview.states = {ext: 'off'};
+	await poller();
+	assert.equal(group(page, 'lp-follow').hidden, true);
+	assert.equal(find(page, '试用示例弹幕').disabled, false);
+	assert.equal(find(page, '试用示例弹幕').hidden, false);
+	assert.equal(group(page, 'lp-preview').hidden, true);
+	preview.demo = true;
+	preview.demo_seconds = 265;
+	await poller();
+	assert.equal(group(page, 'lp-tools').hidden, true);
+	assert.equal(find(page, '结束演示').hidden, false);
+	assert.ok(find(page, '示例弹幕（剩余 5 分钟）'));
+	assert.ok(find(page, '我已核对地址，只允许这台设备查看本次演示。'));
+	assert.ok(find(page, '核对设备上的地址。仅允许这台设备查看示例弹幕，演示结束后自动断开。'));
+	preview.demo = false;
+	preview.states = {douyin:'waiting'};
+	await poller();
+	assert.equal(group(page, 'lp-tools').hidden, false);
+	assert.equal(find(page, '试用示例弹幕').hidden, true);
+	assert.equal(group(page, 'lp-preview').hidden, true);
+	read = false;
+	uci.load = async () => { loads++; throw new Error('read access denied'); };
+	const viewer = await view.render(await view.load());
+	assert.equal(loads, 0);
+	read = true;
+	assert.equal(await view.load(), false);
+	assert.equal(loads, 1);
+	await poller();
+	assert.equal(view.handleSave, null);
+	assert.equal(find(viewer, '试用示例弹幕').disabled, true);
+	assert.equal(find(viewer, '生成配对码').disabled, true);
+	control = false;
+	const denied = await load('view/livepanel').render(true);
+	await poller();
+	assert.equal(group(denied, 'lp-tools').hidden, true);
+	bindings.location.protocol = 'http:';
+	const http = load('view/livepanel');
+	assert.equal(await http.load(), false);
+	const plain = await http.render(false);
+	await poller();
+	assert.equal(loads, 1);
+	assert.equal(group(plain, 'lp-tools').hidden, true);
+	assert.equal(find(plain, '生成配对码').disabled, true);
 }
 test().catch(error => { console.error(error); process.exitCode = 1; });

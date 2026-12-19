@@ -1,7 +1,7 @@
 <resources>
     <style name="LiveTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#65EBC5</item>
-        <item name="android:windowBackground">#081521</item>
+        <item name="android:colorAccent">#2B9BFF</item>
+        <item name="android:windowBackground">#090A0D</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowNoTitle">true</item>
     </style>

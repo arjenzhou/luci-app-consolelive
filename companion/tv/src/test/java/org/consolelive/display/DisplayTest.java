@@ -77,7 +77,10 @@ public class DisplayTest {
                 gateway.fingerprint().replace('\n',' '));
         Gateway invalid=new Gateway(new Gateway.Endpoint(endpoint),gateway.local,new byte[32]);
         assertThrows(Exception.class,()->invalid.pair("36371285"));
+        assertThrows(Exception.class,invalid::requestDisplay);
+        gateway.requestDisplay();
         Gateway.ViewSession view=gateway.pair("36371285");
+        assertTrue(view.demo);
         JSONObject answer=view.feed();
         assertTrue(answer.getBoolean("demo"));
         assertFalse(new Messages().current(answer,100).isEmpty());
@@ -101,6 +104,19 @@ public class DisplayTest {
         for(int id:ids)list.put(new JSONObject().put("source","bili").put("id",id).put("text","消息"+id));
         return new JSONObject().put("rows",list).put("demo",false).put("remain",500);
     }
+    @Test public void externalCommentsAreVisibleOnlyInLiveFeeds() throws Exception {
+        JSONObject data=payload(1,2);
+        data.getJSONArray("rows").getJSONObject(0).put("source","ext");
+        data.getJSONArray("rows").getJSONObject(1).put("source","unknown");
+        Messages state=new Messages();
+        List<Messages.Line> lines=state.current(data,0);
+        assertEquals(1,lines.size());
+        assertEquals("直播管理",lines.get(0).source);
+        assertEquals("消息1",lines.get(0).text);
+        assertTrue(state.current(payload(),1).isEmpty());
+        assertTrue(state.current(data,2).isEmpty());
+        assertTrue(new Messages().current(data.put("demo",true),0).isEmpty());
+    }
     @Test public void rowsAreTemporaryBoundedAndNotReplayed() throws Exception {
         Messages state=new Messages();
         List<Messages.Line> rows=state.current(payload(1,2,3,4,5),0);
@@ -121,8 +137,15 @@ public class DisplayTest {
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity activity=controller.get();
         View root=activity.getWindow().getDecorView();
+        assertEquals(View.GONE,find(root,"允许显示").getVisibility());
+        assertEquals(View.GONE,find(root,"申请连接").getVisibility());
+        assertTrue(find(root,"测试独立看板").isEnabled());
+        find(root,"悬浮窗").performClick();
         assertFalse(find(root,"测试悬浮窗").isEnabled());
         assertTrue(find(root,"允许显示").isFocusable());
+        assertEquals(View.VISIBLE,find(root,"允许显示").getVisibility());
+        assertEquals(View.GONE,find(root,"检查路由器").getVisibility());
+        assertEquals(View.GONE,((TextView)ReflectionHelpers.getField(activity,"connectTitle")).getVisibility());
         assertThrows(IllegalStateException.class,()->OverlayService.begin(activity,null,0,0));
         ShadowSettings.setCanDrawOverlays(true);
         controller.pause().resume();
@@ -133,7 +156,7 @@ public class DisplayTest {
         position.performClick();
         assertTrue(position.getText().toString().contains("左上"));
         assertTrue(find(root,"字号").requestFocus());
-        assertTrue(find(root,"检查网关").requestFocus());
+        assertTrue(find(root,"检查路由器").requestFocus());
         controller.pause().stop().destroy();
     }
 
@@ -141,7 +164,8 @@ public class DisplayTest {
     public void handheldStartsUnpaired(){
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
         View root=controller.get().getWindow().getDecorView();
-        assertNotNull(find(root,"测试悬浮窗"));
+        assertNotNull(find(root,"测试独立看板"));
+        assertEquals(View.GONE,find(root,"允许显示").getVisibility());
         assertFalse(find(root,"连接并显示").isEnabled());
         assertFalse(find(root,"停止显示").isEnabled());
         controller.pause().stop().destroy();
@@ -152,6 +176,7 @@ public class DisplayTest {
         ShadowSettings.setCanDrawOverlays(true);
         ActivityController<MainActivity> activity=Robolectric.buildActivity(MainActivity.class).setup();
         View root=activity.get().getWindow().getDecorView();
+        find(root,"悬浮窗").performClick();
         find(root,"测试悬浮窗").performClick();
         assertFalse(find(root,"测试悬浮窗").isEnabled());
         assertTrue(find(root,"停止显示").isEnabled());
@@ -179,9 +204,8 @@ public class DisplayTest {
         ShadowSettings.setCanDrawOverlays(false);
         ActivityController<MainActivity> activity=Robolectric.buildActivity(MainActivity.class).setup();
         View root=activity.get().getWindow().getDecorView();
-        find(root,"独立看板").performClick();
         assertTrue(find(root,"测试独立看板").isEnabled());
-        assertTrue(find(root,"检查网关").isEnabled());
+        assertTrue(find(root,"检查路由器").isEnabled());
         find(root,"测试独立看板").performClick();
         Board board=(Board)find(root,"断开并返回").getParent();
         assertTrue(board.getKeepScreenOn());
@@ -192,6 +216,42 @@ public class DisplayTest {
         assertEquals(0,((TextView)board.getChildAt(1)).getText().length());
         assertNull(board.getParent());
         activity.destroy();
+    }
+
+    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    public void backLeavesTheBoardAndClearsText(){
+        ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).setup();
+        View root=c.get().getWindow().getDecorView();
+        find(root,"测试独立看板").performClick();
+        Board b=(Board)find(root,"断开并返回").getParent();
+        c.get().onBackPressed();
+        assertNull(b.getParent());
+        assertEquals("",((TextView)b.getChildAt(1)).getText().toString());
+        assertFalse(c.get().isFinishing());
+        c.pause().stop().destroy();
+    }
+
+    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    public void changingDisplayModeResetsConsentAndCode(){
+        ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a=c.get();
+        View root=a.getWindow().getDecorView();
+        Gateway g=new Gateway(new Gateway.Endpoint("192.168.88.1"),"192.168.88.8",new byte[32]);
+        ReflectionHelpers.setField(a,"gateway",g);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(800));
+        assertEquals(View.GONE,find(root,"检查路由器").getVisibility());
+        assertEquals(View.GONE,find(root,"申请连接").getVisibility());
+        find(root,"两边的 8 组字符").performClick();
+        assertTrue(find(root,"申请连接").isEnabled());
+        TextView pin=ReflectionHelpers.getField(a,"pin");
+        pin.setText("12345678");
+        find(root,"悬浮窗").performClick();
+        assertEquals("",pin.getText().toString());
+        assertNull(ReflectionHelpers.getField(a,"gateway"));
+        assertEquals(View.GONE,find(root,"申请连接").getVisibility());
+        find(root,"独立看板").performClick();
+        assertFalse(find(root,"连接并显示").isEnabled());
+        c.pause().stop().destroy();
     }
 
     @Test public void canCancelBeforeServiceCreated() {

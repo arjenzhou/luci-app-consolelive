@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.3.0
+PKG_VERSION:=0.3.2
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>
@@ -10,6 +10,12 @@ LUCI_TITLE:=ConsoleLive LAN video relay, local chat and live dashboard
 LUCI_DESCRIPTION:=Receive PS5 native broadcasts or LAN RTMP streams on the router, distribute them via HTTP-FLV, UDP or RTMP/RTMPS, and display authorized chat locally.
 LUCI_DEPENDS:=+luci-base +firewall4 +ffmpeg +libffmpeg-full +ca-bundle +python3 +python3-websockets +qrencode +rpcd +uhttpd
 LUCI_PKGARCH:=all
+# csstidy drops the container queries used by the responsive relay controls.
+LUCI_MINIFY_CSS:=0
+
+define Build/Prepare/luci-app-consolelive
+	chmod 0600 $(PKG_BUILD_DIR)/root/etc/config/consolelive $(PKG_BUILD_DIR)/root/etc/config/livepanel
+endef
 
 define Package/luci-app-consolelive/conffiles
 /etc/config/consolelive

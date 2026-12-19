@@ -107,7 +107,7 @@ public final class OverlayService extends Service {
         PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,OverlayService.class).setAction(STOP),flags);
         Notification card=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.icon)
                 .setContentTitle("ConsoleLive 看板").setContentIntent(open)
-                .setContentText(test?"正在测试悬浮窗":"本场弹幕显示中，点此管理")
+                .setContentText(test?"正在测试悬浮窗":request.session.demo?"正在显示示例弹幕":"本场弹幕显示中，点此管理")
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,"停止显示",stop).build()).build();
         if (Build.VERSION.SDK_INT>=34) startForeground(12,card,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -128,7 +128,7 @@ public final class OverlayService extends Service {
             if (!Settings.canDrawOverlays(this)) throw new SecurityException();
             attach();
             running=true;
-            status=test?"正在测试，切回 HDMI 或串流应用查看":"已配对，正在接收弹幕";
+            status=test?"正在测试，切回 HDMI 或串流应用查看":request.session.demo?"已配对，正在显示示例弹幕":"已配对，正在接收弹幕";
             last=SystemClock.elapsedRealtime();
             until=last+(test?TEST_MS:7200000L);
             if (!test) poll();
@@ -174,7 +174,7 @@ public final class OverlayService extends Service {
             row.setEllipsize(TextUtils.TruncateAt.END);
             row.setPadding(dp(12),dp(6),dp(12),dp(6));
             GradientDrawable card=new GradientDrawable();
-            card.setColor(0xEB071823);
+            card.setColor(0xEB121419);
             card.setCornerRadius(dp(9));
             row.setBackground(card);
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,-2);
@@ -198,7 +198,7 @@ public final class OverlayService extends Service {
             }
             Messages.Line l=lines.get(i);
             SpannableStringBuilder line=new SpannableStringBuilder(l.source);
-            line.setSpan(new ForegroundColorSpan(l.source.equals("B 站")?0xffa5dfff:0xff83ffda),
+            line.setSpan(new ForegroundColorSpan(0xff5ab4ff),
                          0,line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             line.setSpan(new RelativeSizeSpan(.8f),0,line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             label.setText(line.append("  ").append(l.text));

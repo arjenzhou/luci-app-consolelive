@@ -28,6 +28,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.net.Inet4Address;
@@ -35,18 +37,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int FG=0xfff2f8ff, MUTED=0xffa9bfca, MINT=0xff76f1cc;
+    private static final int FG=0xfff3f5f8, MUTED=0xff8e96a4;
     private static final String[] PLACES={"右上","左上","右下","左下"};
     private static final String[] SCALES={"小","中","大"};
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newSingleThreadExecutor();
-    private Button permission, demo, checkHost, pair, stop, corner, scale;
+    private Button permission, demo, checkHost, request, pair, stop, corner, scale;
     private TextView message, identity, state;
     private EditText host, pin;
-    private CheckBox matches, standalone;
+    private CheckBox matches;
+    private RadioButton standalone, overlay;
     private FrameLayout screens;
     private ScrollView page;
-    private TextView purpose;
+    private TextView purpose, connectTitle, connectHint;
     private Board board;
     private Gateway gateway;
     private boolean busy, visible;
@@ -54,11 +57,10 @@ public final class MainActivity extends Activity {
     private final Runnable updateState=this::tick;
     private int dp(int v) { return Math.round(v*getResources().getDisplayMetrics().density); }
 
-    private GradientDrawable shape(int color,int stroke) {
+    private GradientDrawable shape(int color) {
         GradientDrawable d=new GradientDrawable();
-        d.setCornerRadius(dp(11));
+        d.setCornerRadius(dp(8));
         d.setColor(color);
-        if (stroke!=0) d.setStroke(dp(2),stroke);
         return d;
     }
     private void append(LinearLayout group,View item,int top) {
@@ -71,12 +73,10 @@ public final class MainActivity extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         return layout;
     }
-    private LinearLayout card(LinearLayout parent,boolean wide,boolean second) {
+    private LinearLayout section(LinearLayout parent,boolean wide,boolean second) {
         LinearLayout box=column();
-        box.setBackground(shape(0xff102635,0));
-        box.setPadding(dp(18),dp(15),dp(18),dp(18));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0);
-        if(second){ if(wide)params.leftMargin=dp(16); else params.topMargin=dp(16); }
+        if(second){ if(wide)params.setMarginStart(dp(36)); else params.topMargin=dp(24); }
         parent.addView(box,params);
         return box;
     }
@@ -90,32 +90,46 @@ public final class MainActivity extends Activity {
         append(parent,t,margin);
         return t;
     }
-    private Button button(LinearLayout parent,String str,boolean primary,View.OnClickListener handler) {
-        Button b=new Button(this);
-        b.setText(str);
+    private void style(Button b, boolean primary) {
         b.setTextSize(16);
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight(dp(46));
         b.setPadding(dp(9),dp(8),dp(9),dp(8));
         StateListDrawable colors=new StateListDrawable();
-        colors.addState(new int[]{-android.R.attr.state_enabled},shape(0xff203541,0));
-        colors.addState(new int[]{android.R.attr.state_focused},shape(0xffe5fff6,MINT));
-        colors.addState(new int[]{android.R.attr.state_pressed},shape(0xffbafbe6,MINT));
-        colors.addState(new int[]{},shape(primary?MINT:0xff224156,0));
+        colors.addState(new int[]{-android.R.attr.state_enabled},shape(0x08ffffff));
+        colors.addState(new int[]{android.R.attr.state_focused},shape(0xffffffff));
+        colors.addState(new int[]{android.R.attr.state_pressed},shape(0xffffffff));
+        colors.addState(new int[]{android.R.attr.state_checked},shape(0x1f2b9bff));
+        colors.addState(new int[]{},shape(primary?0xff1f8fff:0x11ffffff));
         b.setBackground(colors);
         b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},
                 {android.R.attr.state_focused},{android.R.attr.state_pressed},{}},
-                new int[]{0xff91a5b3,0xff071d22,0xff071d22,primary?0xff071d22:FG}));
+                new int[]{MUTED,0xff090b0e,0xff090b0e,primary?0xff090b0e:FG}));
+    }
+    private Button button(LinearLayout parent,String str,boolean primary,View.OnClickListener handler) {
+        Button b=new Button(this);
+        b.setText(str);
+        style(b,primary);
         b.setOnClickListener(handler);
         append(parent,b,9);
         return b;
+    }
+    private RadioButton mode(RadioGroup group, String name) {
+        RadioButton choice=new RadioButton(this);
+        choice.setText(name);
+        choice.setId(View.generateViewId());
+        choice.setSaveEnabled(false);
+        style(choice,false);
+        group.addView(choice,new RadioGroup.LayoutParams(-1,-2));
+        return choice;
     }
     private EditText entry(LinearLayout parent, boolean code) {
         EditText e=new EditText(this);
         e.setSaveEnabled(false);
         e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        e.setHint(code?"8 位配对码":"路由器局域网 IP，可加 HTTPS 端口");
+        e.setHint(code?"8 位配对码":"路由器地址");
+        e.setTextDirection(View.TEXT_DIRECTION_LTR);
         e.setTextSize(17);
         e.setTextColor(FG);
         e.setHintTextColor(MUTED);
@@ -148,24 +162,24 @@ public final class MainActivity extends Activity {
         int margin=dp(wide?40:20);
         content.setPadding(margin,dp(wide?26:20),margin,dp(28));
         page.addView(content);
-        text(content,"ConsoleLive   /   本地看板",16,MINT,0);
-        text(content,"游戏时看弹幕",28,FG,5);
+        TextView title=text(content,"在电视上看弹幕",26,FG,0);
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.emblem,0,0,0);
+        title.setCompoundDrawablePadding(dp(10));
         state=text(content,"",15,MUTED,5);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout body=column();
         if(wide) body.setOrientation(LinearLayout.HORIZONTAL);
         append(content,body,16);
-        LinearLayout first=card(body,wide,false);
-        text(first,"1   选择显示方式",20,FG,0);
-        standalone=new CheckBox(this);
-        standalone.setText(R.string.screen);
-        standalone.setTextColor(FG);
-        standalone.setSaveEnabled(false);
-        standalone.setTextSize(15);
-        append(first,standalone,5);
-        purpose=text(first,getString(R.string.overlay_hint),14,MUTED,6);
+        LinearLayout first=section(body,wide,false);
+        text(first,"显示方式",20,FG,0);
+        RadioGroup modes=new RadioGroup(this);
+        append(first,modes,8);
+        standalone=mode(modes,getString(R.string.screen));
+        overlay=mode(modes,"悬浮窗，和游戏同屏");
+        modes.check(OverlayService.active()?overlay.getId():standalone.getId());
+        purpose=text(first,getString(standalone.isChecked()?R.string.full_hint:R.string.overlay_hint),14,MUTED,8);
         permission=button(first,"允许显示在其他应用上层",false,v->settings());
-        demo=button(first,"测试悬浮窗 · 45 秒",true,v->show(null));
+        demo=button(first,getString(standalone.isChecked()?R.string.preview:R.string.overlay),false,v->show(null));
         corner=button(first,"",false,v->{position=(position+1)%PLACES.length; labels();});
         scale=button(first,"",false,v->{size=(size+1)%SCALES.length; labels();});
         labels();
@@ -174,32 +188,42 @@ public final class MainActivity extends Activity {
             message.setText("");
             refresh();
         });
-        LinearLayout second=card(body,wide,true);
-        text(second,"2   连接直播看板",20,FG,0);
-        text(second,"在 LuCI 打开「直播看板」并启动演示或授权消息源。在这里核对同一网关的证书。",14,MUTED,6);
+        LinearLayout second=section(body,wide,true);
+        connectTitle=text(second,"连接路由器",20,FG,0);
+        connectHint=text(second,"请先在路由器的「直播看板」试用示例弹幕或接入本场弹幕。",14,MUTED,6);
         host=entry(second,false);
         host.setText(guessGateway());
-        checkHost=button(second,"检查网关",false,v->probe());
-        identity=text(second,"",15,MINT,8);
+        checkHost=button(second,"检查路由器",true,v->probe());
+        identity=text(second,"",15,FG,8);
         identity.setTypeface(Typeface.MONOSPACE);
+        identity.setTextDirection(View.TEXT_DIRECTION_LTR);
         matches=new CheckBox(this);
         matches.setText(R.string.matches);
-        matches.setTextColor(FG);
-        matches.setTextSize(14);
+        style(matches,false);
         matches.setSaveEnabled(false);
-        matches.setOnCheckedChangeListener((v,on)->refresh());
+        matches.setOnCheckedChangeListener((v,on)->{
+            if (!on) {
+                pin.setText("");
+                if (gateway!=null) message.setText(R.string.compare);
+            } else {
+                message.setText("点「申请连接」，或直接输入管理页已生成的配对码。");
+            }
+            refresh();
+        });
         append(second,matches,4);
+        request=button(second,"申请连接",false,v->requestDisplay());
         pin=entry(second,true);
         pair=button(second,"连接并显示",true,v->pair());
-        message=text(second,"",15,0xffffd7a2,9);
+        message=text(second,"",15,FG,9);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        text(content,"只在自己控制的屏幕上使用。不要录屏或再次播出弹幕。配对最长两小时，停止或关屏即清除。",13,MUTED,13);
+        text(content,"仅在自己的设备上查看，最长两小时。请勿录屏或再次播出弹幕。",13,MUTED,13);
         host.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
             public void afterTextChanged(Editable s){resetIdentity();message.setText("");}
         });
-        standalone.setOnCheckedChangeListener((v,full)->{
+        modes.setOnCheckedChangeListener((v,id)->{
+            boolean full=id==standalone.getId();
             resetIdentity();
             purpose.setText(full?R.string.full_hint:R.string.overlay_hint);
             demo.setText(full?R.string.preview:R.string.overlay);
@@ -209,8 +233,8 @@ public final class MainActivity extends Activity {
         screens.addView(page);
         setContentView(screens);
         refresh();
-        if (!Settings.canDrawOverlays(this)) permission.requestFocus();
-        else demo.requestFocus();
+        if (OverlayService.active()) stop.requestFocus();
+        else standalone.requestFocus();
     }
 
     private void labels() {
@@ -237,29 +261,44 @@ public final class MainActivity extends Activity {
         boolean full=standalone.isChecked();
         boolean allowed=full || Settings.canDrawOverlays(this);
         boolean live=OverlayService.active();
-        if (!allowed && gateway != null) {
+        if (!allowed && (gateway != null || busy)) {
+            ++generation;
+            busy=false;
             gateway=null;
             identity.setText("");
             pin.setText("");
             matches.setChecked(false);
         }
-        String note=OverlayService.status;
-        String label=note.isEmpty()?(allowed?"已获悬浮窗权限，请先测试。":"请在系统设置中授权悬浮窗。"):note;
-        if (full) label="独立看板只在此应用内显示。";
+        String label=full?"":allowed?OverlayService.status:"请先在系统设置中允许悬浮窗。";
+        state.setVisibility(label.isEmpty()?View.GONE:View.VISIBLE);
         if(!state.getText().toString().equals(label))state.setText(label);
         permission.setVisibility(!allowed?View.VISIBLE:View.GONE);
         boolean ready=allowed&&!busy&&!live;
+        demo.setVisibility(allowed&&!live?View.VISIBLE:View.GONE);
         demo.setEnabled(ready);
         scale.setEnabled(!live&&!busy);
         standalone.setEnabled(!live&&!busy);
-        corner.setVisibility(full?View.GONE:View.VISIBLE);
-        stop.setVisibility(full?View.GONE:View.VISIBLE);
+        overlay.setEnabled(!live&&!busy);
+        corner.setVisibility(full||!allowed?View.GONE:View.VISIBLE);
+        scale.setVisibility(allowed?View.VISIBLE:View.GONE);
+        stop.setVisibility(live?View.VISIBLE:View.GONE);
         corner.setEnabled(!live&&!busy);
         checkHost.setEnabled(ready);
-        host.setEnabled(!busy&&!live);
-        boolean confirm=ready&&gateway!=null;
+        host.setEnabled(ready);
+        connectTitle.setVisibility(allowed&&!live?View.VISIBLE:View.GONE);
+        connectHint.setVisibility(allowed&&!live&&gateway==null?View.VISIBLE:View.GONE);
+        host.setVisibility(allowed&&!live?View.VISIBLE:View.GONE);
+        checkHost.setVisibility(allowed&&!live&&gateway==null?View.VISIBLE:View.GONE);
+        boolean confirm=allowed&&!live&&gateway!=null;
+        identity.setVisibility(confirm?View.VISIBLE:View.GONE);
         matches.setVisibility(confirm?View.VISIBLE:View.GONE);
-        pin.setEnabled(confirm&&matches.isChecked());
+        matches.setEnabled(confirm&&!busy);
+        boolean confirmed=confirm&&matches.isChecked();
+        request.setVisibility(confirmed?View.VISIBLE:View.GONE);
+        request.setEnabled(confirmed&&!busy);
+        pin.setVisibility(confirmed?View.VISIBLE:View.GONE);
+        pair.setVisibility(confirmed?View.VISIBLE:View.GONE);
+        pin.setEnabled(confirmed&&!busy);
         pair.setEnabled(pin.isEnabled());
         stop.setEnabled(live);
     }
@@ -274,7 +313,7 @@ public final class MainActivity extends Activity {
         busy=true; refresh();
         int attempt=++generation;
         String addr=host.getText().toString().trim();
-        message.setText("正在读取网关证书…");
+        message.setText("正在检查路由器…");
         io.execute(()->{
             try{
                 Gateway candidate=Gateway.probe(addr);
@@ -298,6 +337,28 @@ public final class MainActivity extends Activity {
         busy=false;
         message.setText(hint);
         refresh();
+    }
+    private void requestDisplay() {
+        if (busy || gateway==null || !matches.isChecked() || OverlayService.active()) return;
+        Gateway target=gateway;
+        int attempt=++generation;
+        busy=true;
+        refresh();
+        message.setText("正在申请连接…");
+        io.execute(()->{
+            try {
+                target.requestDisplay();
+                main.post(()->{
+                    if(!visible || generation!=attempt || gateway!=target)return;
+                    busy=false;
+                    refresh();
+                    message.setText("在管理页核对本机地址，点「允许并生成配对码」，再把 8 位数字填在这里。");
+                    pin.requestFocus();
+                });
+            } catch(Exception e) {
+                main.post(()->failed(attempt,"请检查管理页是否已有弹幕，也可以手动填写电视地址生成配对码。"));
+            }
+        });
     }
     private void pair(){
         if (busy || gateway==null || !matches.isChecked() || OverlayService.active()) return;
@@ -362,6 +423,11 @@ public final class MainActivity extends Activity {
             abandon(session);
             message.setText("请先授权悬浮窗，并检查系统是否允许前台服务。");
         }
+    }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (board!=null) dismissBoard();
+        else super.onBackPressed();
     }
     @Override protected void onResume(){super.onResume();visible=true;tick();}
     @Override protected void onPause(){

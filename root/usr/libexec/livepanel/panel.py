@@ -16,6 +16,7 @@ import video
 SAMPLES = ("画面和声音都很清楚", "刚才那个转身太漂亮了！", "再来一局吧", "这段可以慢一点吗？",
            "想看下一关", "耳机里的环境音很有感觉", "今天用的是什么路线？", "手柄的震动反馈怎么样？")
 MAX_LIVE = 4 * 3600
+PAIR_WINDOW = 120
 
 
 def clean(value):
@@ -27,10 +28,11 @@ class Panel:
     def __init__(self, settings, net):
         self.settings, self.net = settings, net
         self.lines = deque(maxlen=30)
-        self.seen = {"bili": deque(maxlen=256), "douyin": deque(maxlen=256), "ext": deque(maxlen=256)}
+        self.seen = {name: deque(maxlen=256) for name in ("bili", "douyin", "ext", "account")}
+        self.bridges = {}
         self.cursor = 0
         self.states = dict(bili="off", douyin="off", video="off")
-        self.demo_until = self.sample_due = self.sample_count = self.ext_until = 0
+        self.demo_until = self.sample_due = self.sample_count = 0
         self.pending = self.bili = self.dy = self.video = None
         self.bili_limit = self.dy_limit = 0
         self.project = None
@@ -47,12 +49,15 @@ class Panel:
     def revoke(self):
         self.pin, self.viewer, self.viewer_ip = None, None, None
         self.pair_deadline = self.tries = 0
+        self.requests = {}
+        # Reject stale approvals from an older source, network or admin tab.
+        self.revision = secrets.token_hex(12)
 
     def grant(self, peer):
         self.revoke()
         self.viewer_ip = peer
         self.pin = "%08d" % secrets.randbelow(100000000)
-        self.pair_deadline = time.monotonic() + 120
+        self.pair_deadline = time.monotonic() + PAIR_WINDOW
         return {"pin": self.pin}
 
     def pair(self, peer, code):
@@ -72,6 +77,13 @@ class Panel:
     def display(self, peer, data):
         action = data.get("action")
         if action == "identify":
+            return {"ip": peer}
+        if action == "request":
+            # Only an explicit request shares this connection's address with
+            # the admin. Never trust a client-provided address or grant access.
+            check(set(data) == {"action"} and self.active() and not self.viewer_ip, "denied")
+            check(peer in self.requests or len(self.requests) < 4, "denied")
+            self.requests[peer] = time.monotonic() + PAIR_WINDOW
             return {"ip": peer}
         if action == "pair":
             return self.pair(peer, data.get("code"))
@@ -105,7 +117,7 @@ class Panel:
             self.seen[source].clear()
 
     def active(self):
-        return bool(self.demo_until or self.bili or self.dy or self.ext_until > time.monotonic())
+        return bool(self.demo_until or self.bili or self.dy or self.bridges)
 
     def end_linked(self):
         # Never operate on the host service or launch another session.
@@ -142,6 +154,38 @@ class Panel:
             self.revoke()
         self.unlink_when_idle()
 
+    def stop_bridge(self, origin):
+        self.bridges.pop(origin, None)
+        self.clear(origin)
+        if not self.active():
+            self.revoke()
+        self.unlink_when_idle()
+
+    def bridge(self, data):
+        origin = data.get("origin", "ext")
+        series = data.get("series", "")
+        check(origin in ("ext", "account") and isinstance(series, str) and len(series) <= 64)
+        op = data.get("op")
+        previous = self.bridges.get(origin)
+        if op == "end":
+            if previous and previous[0] == series:
+                self.stop_bridge(origin)
+            return {}
+        check(op in ("comment", "heartbeat") and not self.demo_until)
+        if op == "comment":
+            text = data.get("text")
+            check(isinstance(text, str) and 0 < len(text) <= 300)
+        # A missed end notification must not let a viewer follow a new session.
+        if not previous or previous[0] != series:
+            if previous:
+                self.stop_bridge(origin)
+            self.revoke()
+        self.bridges[origin] = (series, time.monotonic() + 90)
+        if op == "comment":
+            mid = data.get("id")
+            self.publish(origin, text, str(mid)[:128] if mid else "")
+        return {}
+
     def stop_video(self, status="off"):
         current, self.video = self.video, None
         if current:
@@ -154,6 +198,8 @@ class Panel:
         self.stop_demo()
         self.stop_bili()
         self.stop_dy()
+        for origin in list(self.bridges):
+            self.stop_bridge(origin)
         self.stop_video()
         self.clear()
         self.revoke()
@@ -173,6 +219,9 @@ class Panel:
             self.end_linked()
         if self.viewer_ip and now >= self.pair_deadline:
             self.revoke()
+        for peer, until in list(self.requests.items()):
+            if now >= until:
+                del self.requests[peer]
         if self.demo_until:
             if now >= self.demo_until:
                 self.stop_demo()
@@ -184,25 +233,32 @@ class Panel:
             self.stop_bili("expired")
         if self.dy and now >= min(self.dy.until, self.dy_limit):
             self.stop_dy("timeout")
-        if self.ext_until and now >= self.ext_until:
-            self.ext_until = 0
+        for origin, (_, until) in list(self.bridges.items()):
+            if now >= until:
+                self.stop_bridge(origin)
         while self.lines and now - self.lines[0][0] >= self.settings.retention:
             self.lines.popleft()
 
+    def remaining(self):
+        deadline = min(self.pair_deadline, self.demo_until) if self.demo_until else self.pair_deadline
+        return max(0, int(deadline - time.monotonic()))
+
     def feed(self):
         sources = [s for s in ("bili", "douyin") if self.states[s] == "live"]
-        if self.ext_until > time.monotonic():
+        if self.bridges:
             sources.append("ext")
-        return {"rows": [row for _, row in self.lines],
+        return {"rows": [dict(row, source="ext") if row["source"] == "account" else row
+                         for _, row in self.lines],
                 "size": self.settings.size, "demo": bool(self.demo_until),
                 "sources": sources,
-                "remain": max(0, int(self.pair_deadline - time.monotonic())) if self.viewer else 0}
+                "remain": self.remaining() if self.viewer else 0}
 
     def status(self):
-        return {"states": self.states.copy(), "host": self.net.host if self.net else "",
+        return {"states": dict(self.states, ext="live" if self.bridges else "off"), "host": self.net.host if self.net else "",
                 "subnet": str(self.net.subnet) if self.net else "", "count": len(self.lines),
                 "demo": bool(self.demo_until), "pair": "paired" if self.viewer else "pending" if self.pin else "off",
-                "remain": max(0, int(self.pair_deadline - time.monotonic())),
+                "remain": self.remaining(),
+                "demo_seconds": max(0, int(self.demo_until - time.monotonic())),
                 "linked": bool(self.follow), "link_ended": self.link_ended,
                 "bytes_out": self.video.bytes_out if self.video else 0,
                 "seconds": int(time.monotonic() - self.video.started) if self.video and self.video.started else 0}
@@ -292,8 +348,11 @@ class Panel:
             return {"fingerprint": display_fingerprint()}
         if action == "preview":
             return {**self.feed(), **self.status(),
+                    "requests": list(self.requests), "revision": self.revision,
                     "viewer": self.viewer_ip or ""}
         if action in ("stop", "revoke", "clear", "bili_stop", "dy_stop", "video_stop", "demo_stop"):
+            if action == "revoke" and "revision" in data:
+                check(data["revision"] == self.revision, "changed")
             {"stop": self.stop, "revoke": self.revoke, "clear": self.clear, "bili_stop": self.stop_bili,
              "dy_stop": self.stop_dy, "video_stop": self.stop_video, "demo_stop": self.stop_demo}[action]()
             return {}
@@ -312,7 +371,7 @@ class Panel:
             self.track(asyncio.create_task(binding.watch(self)))
             return {}
         if action == "demo":
-            check(not (self.bili or self.pending or self.dy or self.video), "busy")
+            check(not (self.bili or self.pending or self.dy or self.video or self.bridges), "busy")
             self.stop_demo()
             self.states.update(bili="off", douyin="off", video="off")
             self.link_ended = False
@@ -325,7 +384,13 @@ class Panel:
         if action == "pair":
             check(self.active(), "no_source")
             check(data.get("approved") is True, "permission")
-            return self.grant(self.net.peer(data.get("peer")))
+            peer = self.net.peer(data.get("peer"))
+            if "revision" in data or data.get("requested"):
+                check(data.get("revision") == self.revision and not self.viewer_ip, "changed")
+            if data.get("requested"):
+                check(peer in self.requests, "changed")
+            grant = self.grant(peer)
+            return {**grant, "revision": self.revision}
         if action == "bili_finish":
             check(self.pending, "expired")
             code = self.pending.callback(data.get("callback"))
@@ -363,22 +428,7 @@ class Panel:
             if packet["channel"] == "admin":
                 return await self.admin(packet.get("action"), data)
             if packet["channel"] == "bridge":
-                op = data.get("op")
-                if op == "heartbeat":
-                    self.ext_until = time.monotonic() + 90
-                    return {}
-                if op == "comment":
-                    text = data.get("text")
-                    check(isinstance(text, str) and 0 < len(text) <= 300)
-                    mid = data.get("id")
-                    self.ext_until = time.monotonic() + 90
-                    self.publish("ext", text, str(mid)[:128] if mid else "")
-                    return {}
-                if op == "end":
-                    self.ext_until = 0
-                    self.clear("ext")
-                    return {}
-                raise Refused("invalid")
+                return self.bridge(data)
             check(self.net and packet.get("host") == self.net.host, "denied")
             peer = self.net.peer(packet.get("ip"))
             if packet["channel"] == "display":

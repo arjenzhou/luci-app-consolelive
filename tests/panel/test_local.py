@@ -43,9 +43,14 @@ class Local(IsolatedAsyncioTestCase):
                                    SERVER_ADDR=NET.host, CONTENT_LENGTH=str(len(raw)),
                                    CONTENT_TYPE="application/json")
                         packet = client.request(channel, env, io.BytesIO(raw))
-                        return await asyncio.to_thread(client.talk, packet)
+                        return await asyncio.to_thread(client.dispatch, packet)
                     self.assertTrue((await api("control", {"action": "demo"}))["ok"])
-                    pin = await api("control", {"action": "pair", "input":json.dumps({"peer":TV,"approved":True})})
+                    self.assertEqual(await api("display", {"action": "request"}), {"ok": True, "ip": TV})
+                    self.assertNotIn("requests", await api("status", {}))
+                    preview = await api("control", {"action": "preview"})
+                    self.assertEqual(preview["requests"], [TV])
+                    approval = {"peer": TV, "approved": True, "requested": True, "revision": preview["revision"]}
+                    pin = await api("control", {"action": "pair", "input": json.dumps(approval)})
                     view = await api("display", {"action":"pair","code":pin["pin"]})
                     self.assertTrue(view["demo"])
                     self.assertNotIn("token", await api("status", {}))

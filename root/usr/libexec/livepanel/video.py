@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import sys
 import time
 from urllib.parse import urlsplit
@@ -63,6 +64,37 @@ async def pump(reader, writer, timeout):
             return
         writer.write(block)
         await asyncio.wait_for(writer.drain(), 12)
+
+
+async def tunnel(listener, host, port):
+    """Accept one local AVIO connection. Authenticate the actual media socket.
+
+    Some FFmpeg TLS backends accept verifyhost without checking the hostname.
+    Never send a handshake or a stream key until both TLS checks succeed.
+    """
+    conn, _ = await asyncio.get_running_loop().sock_accept(listener)
+    local = remote = None
+    jobs = []
+    try:
+        source, local = await asyncio.open_connection(sock=conn)
+        context = ssl.create_default_context(cafile=CA)
+        target, remote = await asyncio.wait_for(asyncio.open_connection(
+            host, port, ssl=context, server_hostname=host), 15)
+        jobs = [asyncio.create_task(pump(source, remote, 30)),
+                asyncio.create_task(pump(target, local, None))]
+        done, _ = await asyncio.wait(jobs, return_when=asyncio.FIRST_COMPLETED)
+        for job in done:
+            job.result()
+    finally:
+        for job in jobs:
+            job.cancel()
+        if remote:
+            remote.close()
+        if local:
+            local.close()
+        else:
+            conn.close()
+        await asyncio.gather(*jobs, return_exceptions=True)
 
 
 async def terminate(proc):
@@ -131,6 +163,27 @@ class Relay:
                     self.notify("sending")
 
     async def transfer(self):
+        dest = urlsplit(self.url)
+        if dest.scheme != "rtmps":
+            return await self.copy(None)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            sock.listen(1)
+            sock.setblocking(False)
+            task = asyncio.create_task(tunnel(sock, dest.hostname, dest.port or 443))
+            try:
+                result = await self.copy(sock.getsockname()[1])
+                if result == "ended":
+                    # Let the last buffered media bytes reach the TLS socket.
+                    await asyncio.wait_for(task, 3)
+                elif task.done():
+                    task.result()
+                return result
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def copy(self, tls_port):
         incoming, outgoing = self.connection
         port = free_port()
         args = [BINARY, "-I", "-B", WORKER]
@@ -147,7 +200,7 @@ class Relay:
         local = None
         jobs = []
         try:
-            proc.stdin.write(json.dumps({"port": port, "url": self.url, "ca": CA}).encode() + b"\n")
+            proc.stdin.write(json.dumps({"port": port, "url": self.url, "tls_port": tls_port}).encode() + b"\n")
             await proc.stdin.drain()
             proc.stdin.close()
             self.url = ""
@@ -160,7 +213,7 @@ class Relay:
                     await asyncio.sleep(.04)
             check(local is not None, "ffmpeg")
             jobs = [asyncio.create_task(pump(incoming, local, 25)),
-                    asyncio.create_task(pump(output, outgoing, 300)),
+                    asyncio.create_task(pump(output, outgoing, None)),
                     asyncio.create_task(self.progress(proc))]
             done, _ = await asyncio.wait(jobs, return_when=asyncio.FIRST_COMPLETED)
             for job in done:
