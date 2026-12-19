@@ -1,0 +1,164 @@
+#!/bin/sh
+# Return operational data and the filtered feed only to authorized LuCI users.
+work=/var/run/consolelive
+case "$1:$2" in
+	list:) echo '{"status":{},"comments":{},"studio":{},"diagnose":{},"control":{"action":"string","profile":"string","revision":"string","value":"string"},"account":{"action":"string","profile":"string","revision":"string","value":"string"}}'; exit 0 ;;
+	call:account)
+		if [ -f /usr/libexec/consolelive_accounts.py ] && [ -f /usr/libexec/consolelive_ctl.py ]; then
+			exec /usr/bin/python3 -B /usr/libexec/consolelive_ctl.py accounts
+		fi
+		echo '{"ok":false,"error":"missing"}'
+		exit 0 ;;
+	call:control)
+		if [ -S "$work/control.sock" ] && [ -f /usr/libexec/consolelive_ctl.py ]; then
+			exec /usr/bin/python3 -B /usr/libexec/consolelive_ctl.py
+		fi
+		echo '{"ok":false,"error":"unavailable"}'
+		exit 0 ;;
+	call:status|call:comments|call:studio|call:diagnose) read -r input ;;
+	*) exit 1 ;;
+esac
+
+alive() {
+	local pid
+	[ -s "$1" ] && read -r pid < "$1" || return 1
+	case "$pid" in ''|*[!0-9]*|0|1) return 1 ;; esac
+	kill -0 "$pid" 2>/dev/null
+}
+
+case "$2" in
+	studio)
+		if alive "$work/worker" && [ -S "$work/control.sock" ] && [ -s "$work/studio" ] &&
+			cat "$work/studio" 2>/dev/null; then exit 0; fi
+		echo '{"active":false}'
+		exit 0 ;;
+	diagnose)
+		# Read local state only. Never hit a platform, send probes, dump
+		# environment variables or report command lines / URLs.
+		. /usr/share/libubox/jshn.sh
+		json_init
+		mode=$(uci -q get consolelive.main.mode)
+		case "$mode" in rtmp|http|studio|lan) ;; *) mode= ;; esac
+		json_add_string mode "$mode"
+		if [ "$(uci -q get consolelive.main.enabled)" = 1 ]; then json_add_boolean enabled 1
+		else json_add_boolean enabled 0; fi
+		if [ "$(uci -q get consolelive.main.ps5_redirect)" = 1 ]; then json_add_boolean ps5_redirect 1
+		else json_add_boolean ps5_redirect 0; fi
+		if [ "$(uci -q get consolelive.main.ps5_chat)" = 1 ]; then json_add_boolean ps5_chat 1
+		else json_add_boolean ps5_chat 0; fi
+		for bin in ffmpeg python3 qrencode; do
+			if command -v "$bin" >/dev/null; then json_add_boolean "$bin" 1
+			else json_add_boolean "$bin" 0; fi
+		done
+		publisher=$(uci -q get consolelive.main.publisher)
+		if [ -n "$publisher" ] && [ "$(uci -q get consolelive.main.approved)" = 1 ]; then json_add_boolean configured 1
+		else json_add_boolean configured 0; fi
+		if awk -v addr="$publisher" '$1==addr && $3=="0x2" {found=1} END {exit !found}' /proc/net/arp 2>/dev/null; then
+			json_add_boolean neighbor 1
+		else json_add_boolean neighbor 0; fi
+		port=$(awk '$2 ~ /:2E9F$/ {if ($4=="01") connected=1; if ($4=="0A") listening=1}
+			END {print connected ? "connected" : listening ? "listening" : "closed"}' /proc/net/tcp 2>/dev/null)
+		json_add_string port "$port"
+		packets=$(nft list chain ip consolelive protect 2>/dev/null | awk '/tcp dport 11935 .*counter/ {
+			for (i=1;i<NF;i++) if ($i=="packets") print $(i+1)}')
+		if [ -n "$packets" ]; then json_add_int matched "$packets"; fi
+		available=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)
+		json_add_int memory "${available:-0}"
+		count=0
+		for record in "$work"/owned-*.json; do
+			[ ! -s "$record" ] || count=$((count+1))
+		done
+		json_add_int owned "$count"
+		json_dump
+		exit 0 ;;
+esac
+
+state=stopped
+chat=off
+now=$(date +%s)
+if alive "$work/worker"; then
+	state=waiting
+	if [ -s "$work/progress" ] && read -r session < "$work/session" 2>/dev/null; then
+		updated=$(date -r "$work/progress" +%s 2>/dev/null || echo 0)
+		state=streaming
+		[ "$updated" -le "$now" ] && [ "$((now - updated))" -le 20 ] || state=stalled
+	elif [ -s "$work/last_error" ] && read -r last < "$work/last_error" 2>/dev/null && [ "$((now - last))" -lt 15 ]; then
+		state=retry
+	fi
+fi
+if alive "$work/chat_pid" && [ -s "$work/chat" ]; then
+	read -r chat count filtered epoch feed < "$work/chat" 2>/dev/null
+fi
+if [ "$2" = comments ]; then
+	if [ "$chat" = ready ] && [ "$state" = streaming ] && [ -n "$session" ] && [ "$session" = "$epoch" ] &&
+		[ -s "$work/comments" ] && cat "$work/comments" 2>/dev/null; then
+		exit 0
+	fi
+	echo '{"rows":[]}'
+	exit 0
+fi
+
+. /usr/share/libubox/jshn.sh
+json_init
+installed=0
+[ ! -f /usr/libexec/consolelive-chat.py ] || installed=1
+json_add_boolean installed "$installed"
+if [ -f /usr/libexec/consolelive_accounts.py ]; then json_add_boolean accounts_installed 1
+else json_add_boolean accounts_installed 0; fi
+if [ "$(uci -q get consolelive.main.enabled)" = 1 ]; then json_add_boolean enabled 1
+else json_add_boolean enabled 0; fi
+if [ "$(uci -q get consolelive.main.ps5_redirect)" = 1 ]; then json_add_boolean ps5_redirect 1
+else json_add_boolean ps5_redirect 0; fi
+if [ "$(uci -q get consolelive.main.ps5_chat)" = 1 ]; then json_add_boolean ps5_chat 1
+else json_add_boolean ps5_chat 0; fi
+http_installed=0
+[ ! -f /usr/libexec/consolelive-http.py ] || http_installed=1
+json_add_boolean http_installed "$http_installed"
+studio_installed=0
+[ ! -f /usr/libexec/consolelive_studio.py ] || studio_installed=1
+json_add_boolean studio_installed "$studio_installed"
+if [ -S "$work/control.sock" ]; then json_add_boolean studio 1
+else json_add_boolean studio 0; fi
+if [ "$state" != stopped ] && [ -s "$work/ingest" ] && read -r ingest < "$work/ingest" 2>/dev/null; then
+	json_add_string ingest "$ingest"
+fi
+if [ "$state" = streaming ] || [ "$state" = stalled ]; then
+	metrics=$(awk -F= '
+		$1=="fps" {fps=$2}
+		$1=="bitrate" {rate=$2+0}
+		$1=="out_time_us" {duration=int($2/1000000)}
+		END {printf "%d %d %d",fps,rate,duration}' "$work/progress" 2>/dev/null)
+	set -- $metrics
+	json_add_int fps "${1:-0}"
+	json_add_int bitrate "${2:-0}"
+	json_add_int duration "${3:-0}"
+	json_add_string session "$session"
+fi
+if [ "$state" != stopped ] && [ -s "$work/http" ] && read -r address clients scope limit < "$work/http" 2>/dev/null; then
+	json_add_string address "$address"
+	json_add_int clients "$clients"
+	json_add_string http_scope "${scope:-device}"
+	json_add_int http_limit "${limit:-4}"
+	if [ -s "$work/preview-id" ]; then json_add_boolean reuse_link 1; fi
+fi
+if [ -n "$feed" ]; then
+	if [ "$epoch" != - ] && { [ "$state" != streaming ] || [ "$session" != "$epoch" ]; }; then
+		chat=waiting
+		count=0 filtered=0
+	fi
+	json_add_string feed "$feed"
+	json_add_int count "${count:-0}"
+	json_add_int filtered "${filtered:-0}"
+elif [ "$state" != stopped ] && { [ "$(uci -q get consolelive.main.bili_chat)" = 1 ] || [ "$(uci -q get consolelive.main.ext_chat)" = 1 ]; }; then
+	chat=unavailable
+fi
+if [ "$(uci -q get consolelive.main.ps5_chat)" = 1 ]; then
+	irc_state=off
+	irc_clients=0
+	if [ -s "$work/irc" ]; then read -r irc_state irc_clients < "$work/irc" 2>/dev/null || :; fi
+	json_add_string irc "${irc_state:-off}"
+	json_add_int irc_clients "${irc_clients:-0}"
+fi
+json_add_string state "$state"
+json_add_string chat "$chat"
+json_dump

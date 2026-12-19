@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ConsoleLive 直播看板</title>
+<link rel="stylesheet" href="screen.css">
+<script defer src="screen.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 88 52" aria-hidden="true">
+      <path class="brand-arc" d="M 11.5 8.5 C 4.2 17.8 4.2 34.2 11.5 43.5" stroke-width="2.9" stroke-linecap="round" opacity="0.7"/>
+      <path class="brand-arc" d="M 18.6 14.0 C 13.4 20.6 13.4 31.4 18.6 38.0" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="brand-arc" d="M 76.5 8.5 C 83.8 17.8 83.8 34.2 76.5 43.5" stroke-width="2.9" stroke-linecap="round" opacity="0.7"/>
+      <path class="brand-arc" d="M 69.4 14.0 C 74.6 20.6 74.6 31.4 69.4 38.0" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="brand-pad" d="M 32.0 14.2 C 35.6 14.2 37.6 16.2 44 16.2 C 50.4 16.2 52.4 14.2 56.0 14.2 C 61.1 14.2 64.1 18.0 65.2 23.4 L 66.8 32.4 C 67.6 37.0 64.6 40.4 60.8 40.4 C 58.3 40.4 56.6 38.9 54.6 36.6 L 52.1 33.7 C 50.9 32.3 49.4 31.8 44 31.8 C 38.6 31.8 37.1 32.3 35.9 33.7 L 33.4 36.6 C 31.4 38.9 29.7 40.4 27.2 40.4 C 23.4 40.4 20.4 37.0 21.2 32.4 L 22.8 23.4 C 23.9 18.0 26.9 14.2 32.0 14.2 Z" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-prefix">Console</span><span class="brand-suffix">Live</span>
+  </div>
+  <div id="signal" role="status">等待配对</div>
+  <time id="clock" aria-label="本地时间"></time>
+</header>
+<main>
+  <section id="pair">
+    <div class="intro">
+      <p class="kicker">局域网只读显示</p>
+      <h1>连接直播看板</h1>
+      <p id="hint">正在确认设备地址…</p>
+      <p id="ip" hidden></p>
+    </div>
+    <form id="form" autocomplete="off">
+      <label for="code">输入管理页上的 8 位配对码</label>
+      <input id="code" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="8 位数字" disabled>
+      <button id="submit" type="submit" disabled>连接看板</button>
+      <p id="notice" role="alert"></p>
+    </form>
+  </section>
+  <section id="board" hidden>
+    <div id="empty">等待新弹幕</div>
+    <div id="feed" aria-label="最近的弹幕" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <p id="feedback" role="status"></p>
+    <footer>
+      <span id="expiry"></span>
+      <div class="tools">
+        <button type="button" id="smaller" aria-label="减小字号">A−</button>
+        <button type="button" id="larger" aria-label="增大字号">A+</button>
+        <button type="button" id="dark">纯黑</button>
+        <button type="button" id="float" hidden aria-pressed="false">弹幕小窗</button>
+        <button type="button" id="read" hidden aria-pressed="false" title="仅用本机中文语音读出新弹幕，请戴耳机">本机朗读</button>
+        <button type="button" id="full">全屏</button>
+        <button type="button" id="leave">断开</button>
+      </div>
+    </footer>
+  </section>
+</main>
+</body>
+</html>

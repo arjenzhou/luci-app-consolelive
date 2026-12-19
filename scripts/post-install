@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+
+# Stop old workers before removing their runtime credentials or network rules.
+/etc/init.d/consolelive stop || :
+/etc/init.d/livepanel stop || :
+for table in consolelive_chat consolelive; do
+	if nft list table ip "$table" >/dev/null 2>&1; then
+		nft delete table ip "$table"
+	fi
+done
+work=/var/run/consolelive
+rm -f "$work"/twitch-oauth.json "$work"/twitch "$work"/twitch.sock "$work"/sources \
+	"$work"/comments "$work"/comments.new "$work"/chat "$work"/chat_pid
+
+# Never carry an old source, comment setting or third-party grant into a new session.
+if ! uci -q get consolelive.main.approved >/dev/null; then
+	uci set consolelive.main.enabled=0
+	uci set consolelive.main.approved=0
+	uci set consolelive.main.bili_chat=0
+fi
+for field in ps5 chat source room bili_method douyin_method socket socket_key chat_output \
+	route_irc show_names twitch_auth client_id token sender_id broadcaster_id; do
+	if uci -q get "consolelive.main.$field" >/dev/null; then
+		uci delete "consolelive.main.$field"
+	fi
+done
+uci commit consolelive
+chmod 600 /etc/config/consolelive
+[ ! -f /etc/config/livepanel ] || chmod 600 /etc/config/livepanel
+/etc/init.d/consolelive enable
+/etc/init.d/consolelive start
+/etc/init.d/livepanel enable || :
+/etc/init.d/livepanel start || :
+rm -f /tmp/luci-indexcache*
+/etc/init.d/rpcd reload

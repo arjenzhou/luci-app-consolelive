@@ -1,0 +1,234 @@
+#!/bin/sh
+. /lib/functions.sh
+. /lib/functions/network.sh
+
+fail() {
+	echo "ConsoleLive: $1" >&2
+	exit 1
+}
+
+config_load consolelive
+config_get publisher main publisher
+config_get_bool approved main approved 0
+[ "$approved" = 1 ] && [ -n "$publisher" ] || fail "confirm authorized input and destinations first"
+config_get interface main interface lan
+url=
+network_get_device device "$interface" && network_get_ipaddr router "$interface" || fail "LAN unavailable"
+case "$device" in ''|*[!a-zA-Z0-9_.-]*) fail "invalid device";; esac
+network_get_subnet subnet "$interface" || fail "LAN subnet unavailable"
+# A retained destination must not become active when the mode is missing.
+config_get mode main mode
+config_get_bool preview main preview 0
+config_get_bool reuse_link main reuse_link 0
+ps5_redirect=0
+config_get_bool ps5_redirect main ps5_redirect 0
+ps5_chat=0
+bili_chat=0
+ext_chat=0
+config_get_bool bili_chat main bili_chat 0
+config_get_bool ext_chat main ext_chat 0
+config_get_bool ps5_chat main ps5_chat 0
+[ "$ps5_redirect" = 1 ] && [ "$ps5_chat" = 1 ] && { [ "$bili_chat" = 1 ] || [ "$ext_chat" = 1 ]; } || ps5_chat=0
+redirect_chat=
+block_chat=
+protect_chat=
+if [ "$ps5_chat" = 1 ]; then
+	# PS5 播送界面的评论连接走明文 TCP 6667。转到本机只用于显示已授权的
+	# 本地弹幕，不转发、不保存主机在握手中发送的认证信息。
+	redirect_chat="iifname \"$device\" ip saddr $publisher tcp dport 6667 redirect to :6667"
+	block_chat="iifname \"$device\" ip saddr $publisher tcp dport 6667 reject with tcp reset"
+	protect_chat="ip daddr $router tcp dport 6667 iifname \"$device\" ip saddr $publisher counter accept
+		ip daddr $router tcp dport 6667 drop"
+fi
+http_rules=
+http_scope=device
+http_limit=4
+pc=
+output="$mode"
+if [ "$mode" = studio ]; then
+	[ -f /usr/libexec/consolelive_studio.py ] || fail "missing media component"
+	[ "$preview" != 1 ] || output=http
+fi
+case "$output" in
+	studio) ;;
+	lan)
+		config_get pc main pc
+		[ -n "$pc" ] || fail "missing receiver"
+		url="udp://$pc:12340?pkt_size=1316"
+		;;
+	http)
+		[ -f /usr/libexec/consolelive-http.py ] || fail "missing media component"
+		config_get http_scope main http_scope device
+		if [ "$http_scope" = subnet ]; then
+			config_get http_limit main http_limit 8
+		else
+			config_get pc main pc
+		fi
+		;;
+	rtmp)
+		# Keep saved platform destinations out of the local playback path.
+		[ -f /usr/libexec/consolelive_publish.py ] || fail "missing media component"
+		config_get url main url
+		config_get key main key
+		case "$url" in rtmp://?*|rtmps://?*) ;; *) fail "invalid target";; esac
+		case "$key:$url" in :*) ;; *:*\?*) fail "invalid target";; *) url="${url%/}/${key#/}" ;; esac
+		;;
+	*) fail "invalid mode" ;;
+esac
+
+# Pass the destination over stdin, away from the validator process list.
+viewers=$(printf '%s' "$url" | python3 -B /usr/libexec/consolelive_ingest.py \
+	"$router" "$subnet" "$publisher" "$pc" "$output" "$http_scope" "$http_limit") ||
+	fail "invalid local network or destination"
+if [ "$output" = http ]; then
+	[ -n "$viewers" ] || fail "missing playback scope"
+	# The firewall and HTTP handler use the very same validated host or LAN prefix.
+	http_rules="ip daddr $router tcp dport 18080 iifname \"$device\" ip saddr $viewers ct status != dnat accept
+		ip daddr $router tcp dport 18080 drop"
+fi
+
+umask 077
+work=/var/run/consolelive
+mkdir -p "$work" || fail "runtime directory"
+chmod 700 "$work" || fail "cannot secure runtime directory"
+# Do not keep the entire FFmpeg progress log in tmpfs. Commit a snapshot
+# only when output advances. FFmpeg 6 stream copy can omit frame/fps.
+progress_snapshot() {
+	local field value frame='' last='' fps='' bitrate='' duration='' size='' marker previous_size=''
+	while IFS='=' read -r field value; do
+		case "$field" in
+			frame) frame="$value" ;;
+			fps) fps="$value" ;;
+			bitrate) bitrate="$value" ;;
+			out_time_us) duration="$value" ;;
+			total_size) size="$value" ;;
+			progress)
+				marker=
+				case "$size" in
+					''|*[!0-9]*) ;;
+					*)
+						if [ -n "$previous_size" ] && [ "$size" -gt "$previous_size" ]; then
+							marker="bytes:$size"
+						fi
+						previous_size=$size
+						;;
+				esac
+				case "$duration" in ''|*[!0-9]*|0) ;; *) marker="time:$duration" ;; esac
+				case "$frame" in ''|*[!0-9]*|0) ;; *) marker="frame:$frame" ;; esac
+				[ -n "$marker" ] && [ "$last" != "$marker" ] || continue
+				printf 'frame=%s\nfps=%s\nbitrate=%s\nout_time_us=%s\n' \
+					"$frame" "$fps" "$bitrate" "$duration" > "$work/progress.new" &&
+					mv -f "$work/progress.new" "$work/progress" || return 1
+				last="$marker"
+				;;
+		esac
+	done
+}
+
+clear_session() {
+	rm -f "$work/session"
+	if [ -n "$reader" ]; then
+		kill "$reader" 2>/dev/null
+		wait "$reader" 2>/dev/null
+		reader=
+	fi
+	rm -f "$work/http" "$work/progress" "$work/progress.new" "$work/updates"
+}
+reader=
+child=
+clear_session
+rm -f "$work/last_error" "$work/studio" "$work/control.sock" "$work/preview-id"
+cleanup() {
+	trap - TERM INT EXIT
+	rm -f "$work/worker" "$work/session" "$work/ingest"
+	if [ -n "$child" ]; then
+		kill "$child" 2>/dev/null
+		wait "$child" 2>/dev/null
+	fi
+	clear_session
+	rm -f "$work/last_error" "$work/studio" "$work/control.sock" "$work/preview-id"
+	nft delete table ip consolelive 2>/dev/null || :
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+if [ "$output" = http ] && [ "$reuse_link" = 1 ]; then
+	cat /proc/sys/kernel/random/uuid > "$work/preview-id" || fail "preview ID"
+fi
+if [ "$ps5_redirect" = 1 ]; then
+	# PS5 原生播送连接 Twitch 的媒体端口是 TCP 1935。把它转到本机 11935，
+	# 并阻断同来源直连 1935 的转发流量，避免残留连接或重连窗口漏往 Twitch。
+	nft -f - <<RULES || fail "nft setup failed"
+table ip consolelive {}
+delete table ip consolelive
+table ip consolelive {
+	chain redirect_ps5 {
+		type nat hook prerouting priority -105; policy accept;
+		iifname "$device" ip saddr $publisher tcp dport 1935 redirect to :11935
+		$redirect_chat
+	}
+	chain block_forward {
+		type filter hook forward priority -5; policy accept;
+		iifname "$device" ip saddr $publisher tcp dport 1935 reject with tcp reset
+		$block_chat
+	}
+	chain protect {
+		type filter hook input priority -5; policy accept;
+		ip daddr $router tcp dport 11935 iifname "$device" ip saddr $publisher counter accept
+		ip daddr $router tcp dport 11935 drop
+		$protect_chat
+		$http_rules
+	}
+}
+RULES
+else
+	nft -f - <<RULES || fail "nft setup failed"
+table ip consolelive {}
+delete table ip consolelive
+table ip consolelive {
+	chain protect {
+		type filter hook input priority -5; policy accept;
+		ip daddr $router tcp dport 11935 iifname "$device" ip saddr $publisher ct status != dnat counter accept
+		ip daddr $router tcp dport 11935 drop
+		$http_rules
+	}
+}
+RULES
+fi
+
+printf 'rtmp://%s:11935/app\n' "$router" > "$work/ingest" || fail "input address"
+echo $$ > "$work/worker"
+if [ "$mode" = studio ]; then
+	python3 -B /usr/libexec/consolelive-http.py "$router" "$viewers" "$work" studio "$http_limit" "$$" &
+	child=$!
+	wait "$child"
+	result=$?
+	child=
+	exit "$result"
+fi
+while :; do
+	# FFmpeg accepts a single publisher per listen session.
+	if [ "$mode" = http ]; then
+		# The FLV reader tracks each session from its first AVC keyframe.
+		python3 -B /usr/libexec/consolelive-http.py "$router" "$viewers" "$work" http "$http_limit" "$$" &
+	elif [ "$mode" = rtmp ]; then
+		printf '%s' "$url" | python3 -B /usr/libexec/consolelive-http.py "$router" "" "$work" rtmp "$http_limit" "$$" &
+	else
+		cat /proc/sys/kernel/random/uuid > "$work/session" || fail "session ID"
+		mkfifo "$work/updates" || fail "cannot create progress pipe"
+		progress_snapshot < "$work/updates" &
+		reader=$!
+		python3 -IBS /usr/libexec/consolelive_child.py "$$" -stats_period 5 -progress "$work/updates" -nostdin -hide_banner -loglevel quiet -listen 1 -rw_timeout 45000000 \
+			-analyzeduration 750000 -probesize 65536 -f flv -i "rtmp://$router:11935/app" \
+			-map 0:v:0 -map '0:a?' -map_metadata -1 -c copy -f mpegts "$url" &
+	fi
+	child=$!
+	failed=0
+	if ! wait "$child"; then
+		failed=1
+		date +%s > "$work/last_error"
+		echo "ConsoleLive: stream ended with an error" >&2
+	fi
+	child=
+	clear_session
+	[ "$failed" = 0 ] || sleep 2
+done

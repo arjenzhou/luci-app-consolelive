@@ -1,0 +1,284 @@
+package org.consolelive.display;
+
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONObject;
+
+public final class OverlayService extends Service {
+    private static final String CHANNEL="panel";
+    private static final String RUN="org.consolelive.display.SHOW";
+    private static final String STOP="org.consolelive.display.STOP";
+    // The setting names a physical screen corner, independent of reading direction.
+    @android.annotation.SuppressLint("RtlHardcoded")
+    static final int[] CORNERS={Gravity.TOP|Gravity.RIGHT,Gravity.TOP|Gravity.LEFT,
+            Gravity.BOTTOM|Gravity.RIGHT,Gravity.BOTTOM|Gravity.LEFT};
+    static final int[] SIZES={15,18,22};
+    static final long TEST_MS=45000;
+    static final long MAX_NO_FEED=6500;
+    private static final AtomicReference<Request> pending = new AtomicReference<>();
+    static volatile boolean running=false;
+    static volatile String status="";
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final Messages history=new Messages();
+    private Request request;
+    private WindowManager windows;
+    private LinearLayout panel;
+    private TextView[] labels;
+    private long until;
+    private long last;
+    private boolean finished;
+    private boolean connected;
+
+    private static final class Request {
+        final Gateway.ViewSession session;
+        final int corner, size;
+        Request(Gateway.ViewSession session,int corner,int size) {
+            this.session=session;
+            this.corner=corner;
+            this.size=size;
+        }
+    }
+
+    static boolean active() { return running || pending.get() != null; }
+
+    static void begin(Context ctx, Gateway.ViewSession session, int corner, int size) {
+        if (running || !Settings.canDrawOverlays(ctx) || corner<0 || corner>=CORNERS.length
+                || size<0 || size>=SIZES.length) throw new IllegalStateException();
+        Request next=new Request(session,corner,size);
+        if (!pending.compareAndSet(null,next)) throw new IllegalStateException();
+        try {
+            // Credentials never cross the Android intent/binder boundary.
+            if (ctx.startForegroundService(new Intent(ctx,OverlayService.class).setAction(RUN)) == null)
+                throw new IllegalStateException();
+        } catch (RuntimeException e) {
+            pending.compareAndSet(next,null);
+            throw e;
+        }
+    }
+
+    static void stop(Context ctx) {
+        Request skipped = pending.getAndSet(null);
+        if (skipped != null && skipped.session != null)
+            new Thread(skipped.session::leave, "cancel-pending-view").start();
+        ctx.stopService(new Intent(ctx,OverlayService.class));
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    private void foreground(boolean test) {
+        NotificationManager nm=getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL,"直播看板", NotificationManager.IMPORTANCE_LOW));
+        int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),flags);
+        PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,OverlayService.class).setAction(STOP),flags);
+        Notification card=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.icon)
+                .setContentTitle("ConsoleLive 看板").setContentIntent(open)
+                .setContentText(test?"正在测试悬浮窗":"本场弹幕显示中，点此管理")
+                .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setOngoing(true)
+                .addAction(new Notification.Action.Builder(null,"停止显示",stop).build()).build();
+        if (Build.VERSION.SDK_INT>=34) startForeground(12,card,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else startForeground(12,card);
+    }
+
+    @Override public int onStartCommand(Intent intent,int flags,int id) {
+        if (intent==null || !RUN.equals(intent.getAction())) {
+            finish("悬浮窗已关闭");
+            return START_NOT_STICKY;
+        }
+        if (request!=null || finished) return START_NOT_STICKY;
+        request=pending.getAndSet(null);
+        if (request==null) { stopSelf(); return START_NOT_STICKY; }
+        boolean test=request.session==null;
+        try {
+            foreground(test);
+            if (!Settings.canDrawOverlays(this)) throw new SecurityException();
+            attach();
+            running=true;
+            status=test?"正在测试，切回 HDMI 或串流应用查看":"已配对，正在接收弹幕";
+            last=SystemClock.elapsedRealtime();
+            until=last+(test?TEST_MS:7200000L);
+            if (!test) poll();
+            else main.postDelayed(() -> finish("测试结束。若游戏画面有文字，就可以配对了。"), TEST_MS);
+            check();
+        } catch (RuntimeException e) {
+            finish("无法显示悬浮窗。请核对系统权限和设备限制。");
+        }
+        return START_NOT_STICKY;
+    }
+
+    private int dp(float v) { return Math.round(v*getResources().getDisplayMetrics().density); }
+
+    static WindowManager.LayoutParams layout(int width,int corner,int padding) {
+        int flags=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_SECURE;
+        WindowManager.LayoutParams args=new WindowManager.LayoutParams(width,
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                flags, PixelFormat.TRANSLUCENT);
+        args.gravity=CORNERS[corner];
+        args.x=padding;
+        args.y=padding;
+        args.alpha=0.79f;
+        args.setTitle("ConsoleLive");
+        return args;
+    }
+
+    private void attach() {
+        windows=getSystemService(WindowManager.class);
+        panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setVisibility(View.INVISIBLE);
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        labels=new TextView[3];
+        for(int i=0;i<labels.length;i++){
+            TextView row=new TextView(this);
+            row.setTextColor(Color.WHITE);
+            row.setTextSize(SIZES[request.size]);
+            row.setTypeface(Typeface.DEFAULT_BOLD);
+            row.setShadowLayer(dp(2),0,dp(1),Color.BLACK);
+            row.setMaxLines(2);
+            row.setEllipsize(TextUtils.TruncateAt.END);
+            row.setPadding(dp(12),dp(6),dp(12),dp(6));
+            GradientDrawable card=new GradientDrawable();
+            card.setColor(0xEB071823);
+            card.setCornerRadius(dp(9));
+            row.setBackground(card);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,-2);
+            params.gravity=CORNERS[request.corner]&Gravity.HORIZONTAL_GRAVITY_MASK;
+            params.bottomMargin=dp(4);
+            labels[i]=row;
+            panel.addView(row,params);
+        }
+        int width=Math.min(dp(340), (int)(getResources().getDisplayMetrics().widthPixels*.52));
+        windows.addView(panel, layout(width,request.corner,dp(22)));
+    }
+
+    private void draw(List<Messages.Line> lines) {
+        if (finished) return;
+        for (int i=0;i<labels.length;i++) {
+            TextView label=labels[i];
+            if (i>=lines.size()) {
+                label.setText("");
+                label.setVisibility(View.GONE);
+                continue;
+            }
+            Messages.Line l=lines.get(i);
+            SpannableStringBuilder line=new SpannableStringBuilder(l.source);
+            line.setSpan(new ForegroundColorSpan(l.source.equals("B 站")?0xffa5dfff:0xff83ffda),
+                         0,line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            line.setSpan(new RelativeSizeSpan(.8f),0,line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            label.setText(line.append("  ").append(l.text));
+            label.setVisibility(View.VISIBLE);
+        }
+        panel.setVisibility(lines.isEmpty()?View.INVISIBLE:View.VISIBLE);
+    }
+
+    private void check() {
+        if (finished) return;
+        long now=SystemClock.elapsedRealtime();
+        if (!Settings.canDrawOverlays(this) || !getSystemService(PowerManager.class).isInteractive()
+                || getSystemService(KeyguardManager.class).isKeyguardLocked()) {
+            finish("屏幕或权限变化，已关闭悬浮窗");
+        } else if (now>=until) {
+            finish(request.session==null?"测试结束。若游戏画面有文字，就可以配对了。":"本场配对已结束");
+        } else if (request.session==null) {
+            draw(Collections.singletonList(new Messages.Line("本地测试",
+                    "能看到这条文字吗？  "+((until-now+999)/1000)+" 秒")));
+        } else if (now-last>=MAX_NO_FEED) {
+            finish("连接超时，已清屏");
+        }
+        if (!finished) main.postDelayed(this::check,500);
+    }
+
+    private void poll() {
+        if (finished) return;
+        Gateway.ViewSession live=request.session;
+        worker.execute(()->{
+            try {
+                JSONObject data=live.feed();
+                long sampled=SystemClock.elapsedRealtime();
+                List<Messages.Line> lines=history.current(data,sampled);
+                main.post(()->{
+                    if (finished) return;
+                    if (sampled-last>=MAX_NO_FEED || SystemClock.elapsedRealtime()>=until) {
+                        finish("连接已过期，已清屏");
+                        return;
+                    }
+                    last=sampled;
+                    if (!connected && lines.isEmpty())
+                        draw(Collections.singletonList(new Messages.Line("看板","已配对，正在等待弹幕")));
+                    else draw(lines);
+                    connected=true;
+                    main.postDelayed(this::poll,1600);
+                });
+            } catch(Exception lost) {
+                main.post(()->finish("连接中断或配对结束，已清屏"));
+            }
+        });
+    }
+
+    private void finish(String reason) {
+        if (finished) return;
+        status=reason;
+        finished=true;
+        clear();
+        stopSelf();
+    }
+
+    private void clear() {
+        main.removeCallbacksAndMessages(null);
+        if(panel!=null) {
+            panel.setVisibility(View.INVISIBLE);
+            panel.removeAllViews();
+            try { windows.removeViewImmediate(panel); } catch(RuntimeException ignored) {}
+            panel=null;
+            labels=null;
+        }
+    }
+
+    @Override public void onDestroy() {
+        if(!finished) status="悬浮窗已关闭";
+        finished=true;
+        running=false;
+        clear();
+        if(request!=null && request.session!=null) worker.execute(request.session::leave);
+        request=null;
+        worker.shutdown();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        super.onDestroy();
+    }
+}

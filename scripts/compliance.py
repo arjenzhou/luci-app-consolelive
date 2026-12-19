@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Offline regression checks. A passing scan never creates a review approval."""
+import argparse
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = ("root", "htdocs")
+MAX_SIZE = 1024 * 1024
+# Match implementation and service indicators in every submitted text file,
+# including documentation and commit messages. Do not print matched content.
+INDICATORS = {
+    "traffic interception": r"\bdnat\s+(?:ip\s+)?to\s+[:0-9$]|\bredirect\s+to\s+(?!:(?:11935|6667)\b)[:0-9$]|\b(?:t[-_]?proxy|nf[-_]?queue)\b",
+    "non-public collection": r"web-room/v\d+/dM/gethistory|webcast[_-]?chat[_-]?message|douyinlive(?:-proto|/v\d)|webcast/+im/+fetch",
+    "unofficial platform streaming": (
+        r"api\.live\.bilibili\.com/+room/+v\d+/+Room/+(?:start|stop)Live"
+        r"|api\.live\.bilibili\.com/+xlive/+(?:app|web)-blink"
+        r"|passport\.bilibili\.com/+x/+passport-login/+"
+        r"|live\.douyin\.com/+webcast/+room/+(?:create|start)"
+        r"|webcast\.amemv\.com/+webcast/+"
+    ),
+    "private sdk symbol": r"\bDYLive(?:SDK|Broadcast|DouyinLogin|Launcher|AppInfoService)\b",
+    "chat publication": r"helix/+chat/+messages|user:write[:_]chat",
+    "session material": r"(?<!\w)(?:SESSDATA|sessionid_ss|sessionid|bili_jct)\s*=\s*[\w%+-]{6,}",
+    "local workspace path": r"(?:/+srv/+projects/+|/+home/+[a-z0-9_.-]+/+|/+Users/+[a-z0-9_.-]+/+)",
+    "embedded credential": r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[0-9a-zA-Z_]{24,}",
+}
+INDICATORS = {label: re.compile(pattern, re.I) for label, pattern in INDICATORS.items()}
+BLOCKED = re.compile(r"(^|/)(?:\.git|\.aws|dist|__pycache__|\.env(?:\..*)?|node_modules)(?:$|/)"
+                     r"|\.(?:apk(?:\.sha256)?|pem|key|jks|p12|pfx|pcap(?:ng)?|har|log|py[co]|zip|tar|gz|so|jar|aar)$", re.I)
+OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+
+
+class Denied(Exception):
+    pass
+
+
+def check_text(label, data):
+    if len(data) > MAX_SIZE or b"\0" in data:
+        raise Denied(f"{label}: binary or oversize data")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Denied(f"{label}: expected UTF-8 text") from None
+    for category, pattern in INDICATORS.items():
+        if pattern.search(text):
+            raise Denied(f"{label}: {category}")
+
+
+def check_path(name):
+    path = PurePosixPath(name)
+    if (not name or name != path.as_posix() or path.is_absolute() or ".." in path.parts
+            or not name.isprintable() or "\\" in name or BLOCKED.search(name)):
+        raise Denied("unreviewable path, artifact, credential file or capture")
+    check_text("path", name.encode())
+
+
+def package_files(base=ROOT):
+    manifest = {}
+    for name in (base / "scripts/package-files").read_text().splitlines():
+        check_path(name)
+        origin, rest = name.split("/", 1)
+        if origin not in SOURCES:
+            raise Denied("package manifest conflict")
+        dest = "www/" + rest if origin == "htdocs" else rest
+        if dest in manifest:
+            raise Denied("package manifest conflict")
+        manifest[dest] = base / name
+    actual = {file for origin in SOURCES for file in (base / origin).rglob("*")
+              if file.is_symlink() or (file.is_file() and "__pycache__" not in file.parts)}
+    if not manifest or actual != set(manifest.values()):
+        raise Denied("package files differ from the explicit manifest")
+    return manifest
+
+
+def working():
+    for folder, subdirs, files in os.walk(ROOT):
+        base = Path(folder)
+        for entry in subdirs.copy():
+            if base == ROOT and entry in (".git", "dist"):
+                subdirs.remove(entry)
+                continue
+            if (base / entry).is_symlink():
+                raise Denied("unexpected source symlink")
+            if entry == "__pycache__":
+                subdirs.remove(entry)
+        for name in files:
+            path = base / name
+            relative = path.relative_to(ROOT).as_posix()
+            check_path(relative)
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_SIZE:
+                raise Denied(f"{relative}: unexpected file type or size")
+            check_text(relative, path.read_bytes())
+    package_files()
+
+
+def installed(folder):
+    expected = package_files()
+    actual = {}
+    for path in folder.rglob("*"):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise Denied("unexpected installed file type")
+        if path.is_file():
+            actual[path.relative_to(folder).as_posix()] = path
+    if actual.keys() != expected.keys():
+        raise Denied("unexpected or missing installed files")
+    for name, source in expected.items():
+        data = actual[name].read_bytes()
+        check_text(name, data)
+        if data != source.read_bytes():
+            raise Denied(f"{name}: package does not match reviewed source")
+        mode = stat.S_IMODE(actual[name].stat().st_mode)
+        wanted = 0o600 if name in ("etc/config/consolelive", "etc/config/livepanel") else (
+            0o755 if (name in ("etc/init.d/consolelive", "etc/init.d/livepanel",
+                               "usr/libexec/consolelive", "usr/libexec/rpcd/consolelive",
+                               "usr/libexec/rpcd/livepanel")
+                      or name.startswith("www/cgi-bin/")) else 0o644)
+        if mode != wanted:
+            raise Denied(f"{name}: unexpected permissions")
+
+
+def metadata(lines):
+    """APK scripts are stored in the signed metadata, outside the file tree."""
+    expected = {"post-install": "post-install", "post-upgrade": "post-install",
+                "pre-deinstall": "pre-deinstall"}
+    scripts = {}
+    active = None
+    in_scripts = False
+    for line in lines:
+        if line.strip() == "scripts:":
+            in_scripts = True
+            continue
+        if not in_scripts:
+            continue
+        if not line.startswith(" "):
+            break
+        if line.startswith("    ") and active:
+            scripts[active] += line[4:]
+            continue
+        match = re.fullmatch(r"  ([a-z-]+): \|\s*", line)
+        if not match or match[1] in scripts:
+            raise Denied("unexpected APK metadata")
+        active = match[1]
+        scripts[active] = ""
+    if scripts.keys() != expected.keys():
+        raise Denied("unexpected APK scripts")
+    for name, src in expected.items():
+        script = (ROOT / "scripts" / src).read_bytes()
+        check_text(src, script)
+        if scripts[name].rstrip("\n").encode() != script.rstrip(b"\n"):
+            raise Denied(f"unexpected APK script {name}")
+
+
+def git(*args):
+    return subprocess.run(["git", "--no-replace-objects", *args], check=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+
+
+def check_history(tips):
+    if not tips:
+        return
+    if git("rev-parse", "--is-shallow-repository").strip() != b"false":
+        raise Denied("review requires a complete history")
+    approvals = Path(os.fsdecode(git("rev-parse", "--git-path", "consolelive-reviewed").strip()))
+    if approvals.is_symlink() or not approvals.is_file():
+        raise Denied("no independent review record for this repository")
+    approved = set(approvals.read_text(encoding="ascii").splitlines())
+    for tip in tips:
+        if git("cat-file", "-t", tip).strip() != b"commit":
+            raise Denied("only commit references are accepted")
+    checked = set()
+    for commit in git("rev-list", *sorted(tips)).decode("ascii").splitlines():
+        if not OID.fullmatch(commit) or commit not in approved:
+            raise Denied(f"unreviewed commit {commit[:12]}")
+        check_text(commit[:12], git("cat-file", "commit", commit))
+        for entry in git("ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
+            if not entry:
+                continue
+            meta, name = entry.split(b"\t", 1)
+            mode, kind, oid = meta.decode("ascii").split()
+            if mode not in ("100644", "100755") or kind != "blob":
+                raise Denied("links and submodules require separate review")
+            check_path(name.decode("utf-8"))
+            if oid in checked:
+                continue
+            if int(git("cat-file", "-s", oid)) > MAX_SIZE:
+                raise Denied("oversize blob")
+            check_text(oid[:12], git("cat-file", "blob", oid))
+            checked.add(oid)
+
+
+def hook(kind, records):
+    tips = set()
+    for record in records:
+        if kind == "pre-push":
+            _, new, ref, _ = record.split()
+        else:
+            _, new, ref = record.split()
+        if (not ref.startswith(("refs/heads/", "refs/tags/")) or not OID.fullmatch(new)
+                or not int(new, 16)):
+            raise Denied("unexpected reference or deletion")
+        check_text("reference", ref.encode())
+        tips.add(new)
+    check_history(tips)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--metadata", action="store_true")
+    mode.add_argument("--installed", type=Path)
+    mode.add_argument("--hook", choices=["pre-push", "pre-receive"])
+    args = parser.parse_args()
+    if args.hook:
+        hook(args.hook, sys.stdin)
+    elif args.metadata:
+        metadata(sys.stdin)
+    elif args.installed:
+        installed(args.installed)
+    else:
+        working()
+    print("ConsoleLive checks passed")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Denied as exc:
+        sys.exit(f"ConsoleLive rejected: {exc}")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        sys.exit("ConsoleLive rejected: could not verify all inputs")

@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'org.consolelive.display'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'org.consolelive.display'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes { release { minifyEnabled false } }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            if (System.getenv("DISPLAY_FIXTURE"))
+                systemProperty 'displayFixture', System.getenv("DISPLAY_FIXTURE")
+            if (System.getenv("ROBOLECTRIC_SDK_DIR")) {
+                systemProperty 'robolectric.offline', 'true'
+                systemProperty 'robolectric.dependency.dir', System.getenv("ROBOLECTRIC_SDK_DIR")
+            }
+        }
+    }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

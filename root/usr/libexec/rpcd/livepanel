@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$1:$2" in
+	list:) echo '{"status":{},"control":{"action":"string","input":"string"}}' ;;
+	call:status|call:control) exec /usr/bin/python3 -I -B /usr/libexec/livepanel/client.py "$2" ;;
+	*) exit 1 ;;
+esac

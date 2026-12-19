@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+/etc/init.d/consolelive stop || :
+/etc/init.d/consolelive disable || :
+/etc/init.d/livepanel stop || :
+/etc/init.d/livepanel disable || :
+rm -f /var/run/consolelive/oauth-*.json /var/run/consolelive/douyin-web.json /var/run/consolelive/*.lock
+rm -f /tmp/luci-indexcache*

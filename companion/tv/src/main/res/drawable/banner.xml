@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="90dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#102635" android:pathData="M0,0H320V180H0Z"/>
+    <path android:fillColor="#163D47" android:pathData="M0,146L196,0H320V35L124,180H0Z"/>
+    <group android:scaleX=".78" android:scaleY=".78" android:translateX="35" android:translateY="-12">
+    <path android:strokeColor="#6CF3CA" android:strokeWidth="8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M127,125H117Q102,125 102,110V58Q102,45 117,45H203Q218,45 218,58V110Q218,125 203,125H156L127,149Z M138,77V94M160,64V107M182,77V94"/>
+    </group>
+    <!-- Geometric wordmark for TV launchers that display only the banner. -->
+    <path android:strokeColor="#EEFAFF" android:strokeWidth="3.4" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M88,129Q74,123 74,139Q74,155 88,148 M100,135A6,7 0,1 1,99.9 135 M113,135V149M113,140Q114,135 119,135Q124,135 124,141V149 M141,136Q131,132 131,139Q131,142 136,142Q142,142 142,146Q141,152 131,148 M155,135A6,7 0,1 1,154.9 135 M168,128V149 M187,147Q175,154 175,142Q175,135 182,135Q188,135 188,142H175"/>
+    <path android:strokeColor="#6CF3CA" android:strokeWidth="3.4" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M197,128V149H208 M215,135V149 M215,129V129.4 M222,135L228,149L234,135 M252,147Q240,154 240,142Q240,135 247,135Q253,135 253,142H240"/>
+</vector>

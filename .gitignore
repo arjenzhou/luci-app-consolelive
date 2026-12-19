@@ -1,0 +1,17 @@
+/dist/
+__pycache__/
+*.py[cod]
+*.apk
+*.apk.sha256
+*.pem
+*.key
+*.p12
+*.jks
+.env
+.env.*
+*.log
+*.pcap
+*.pcapng
+*.har
+*.apk-new
+.DS_Store
