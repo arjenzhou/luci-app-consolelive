@@ -1,0 +1,142 @@
+# ConsoleLive
+
+[简体中文](README.md) | English
+
+**No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt 25.12 router (OBS and other LAN streaming software are supported too), distribute the stream unchanged to LAN devices, or relay it to third-party platforms you are authorized to stream to.
+
+## What It Does
+
+- **Zero-mod PS5 broadcast capture**: tap **Broadcast** and choose Twitch on the PS5 as usual. The router automatically routes the video and audio to local processing, and **Twitch never receives your audio or video**.
+- **Watch from multiple LAN devices**: generate one LAN playback link for computers, phones, tablets, and TVs (up to 32 concurrent viewers). The stream is copied without transcoding, so router CPU usage stays low.
+- **Stream without a platform stream key**: add the LAN playback link as a video source in the platform's official desktop streaming software or OBS, then go live as usual.
+- **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of official chat from third-party open platforms.
+- **Secondary-screen and TV chat dashboard**: built-in live dashboard page and Android TV client source (`companion/tv/`). Pair a secondary browser or TV with a one-time 8-digit code and view chat in large text.
+- **Native PS5 on-screen chat**: during a PS5 native broadcast, authorized official Bilibili chat can be sent to the PS5's built-in broadcast chat overlay. It is answered locally on the LAN only, requires no console modification, and never sends content to a Twitch chat room.
+
+## How It Works
+
+```text
+PS5 Broadcast → Twitch (TCP 1935) ──[router redirects to local host + blocks direct 1935 egress]──┐
+                                                                                                 ▼
+OBS / hardware encoder (rtmp://<router-ip>:11935/app) ──────────────────────► router :11935 (copy, no transcode)
+                                                                                                 │
+                  ┌──────────────────────────────┬───────────────────────────────────────────────┤
+                  ▼                              ▼                                               ▼
+      LAN multi-device viewing (HTTP-FLV)   PC player (UDP)                 authorized third-party platforms (RTMP/RTMPS)
+```
+
+## Quick Start
+
+### 1. Prerequisites
+
+- A router running **OpenWrt 25.12** with access to official package repositories. During installation, `apk` resolves package dependencies such as `ffmpeg`, `libffmpeg-full`, `python3`, `python3-websockets`, and `qrencode` automatically.
+- Assign a **fixed LAN IP** to the **PS5 or streaming device** in your router's DHCP settings so rules do not break when the address changes after a reboot.
+
+### 2. Install the Package
+
+Upload the release files (`install.sh`, `.apk`, `.sha256`, and `keys/consolelive.pem`) to the same directory on the router, then run one command to verify the checksum and signature, resolve dependencies, and install:
+
+```sh
+sh ./install.sh
+```
+
+> **Manual equivalent**:
+> ```sh
+> sha256sum -c luci-app-consolelive-*.apk.sha256
+> cp keys/consolelive.pem /etc/apk/keys/consolelive.pem
+> apk update && apk add ./luci-app-consolelive-*.apk
+> ```
+> Install the public key by copying it to `/etc/apk/keys/`. **Do not** replace the system key directory with `apk --keys-dir` while online, otherwise OpenWrt repository packages cannot be verified and dependencies will not resolve. If the router is fully offline and dependencies are already installed, run `sh ./install.sh --offline`.
+
+After installation, open **Services → ConsoleLive** in LuCI to access **Live Management** and **Live Dashboard** (see the [dashboard guide](docs/panel.md), in Chinese).
+
+### 3. Configure and Go Live in LuCI
+
+1. Open **Services → ConsoleLive → Live Management → Video Relay**.
+2. Under **Input Video**, keep the default **PS5 Native Broadcast (recommended)**, select the network, and enter the **PS5's fixed LAN IP**.
+   - For OBS or other streaming software, switch the video source to **Custom RTMP Push**, then copy the `rtmp://<router-ip>:11935/app` address shown at the top of the page into the software (stream key: `consolelive`; **do not use your platform key**).
+3. Choose an output mode:
+   - **LAN Viewing**: the simplest option for local viewing or feeding the official desktop streaming software. To let multiple devices share one link, change **Viewing Scope** to **Entire Selected LAN**.
+   - **Push Directly to One Platform**: enter the RTMP/RTMPS address and stream key issued by the platform.
+   - **Multi-platform or Temporary Address**: manage up to 8 destinations, temporary single-session addresses, and authorized open-platform broadcasts.
+   - **Send to VLC on a PC**: unicast to `udp://@:12340` on the specified computer.
+4. Enable **Enable Relay**, check the authorization confirmation, and click **Save & Apply**.
+5. On the PS5, select **Broadcast → Twitch** (or start your streaming software). Once the page shows **Video received**, you can watch or relay the stream. Stop broadcasting from the PS5 Control Center when finished.
+
+## Watching the LAN Playback Link
+
+With **LAN Viewing** selected, copy the `http://<router-ip>:18080/live/....flv` link shown at the top of the page. This is an **HTTP-FLV live stream** and cannot be played directly in a browser. Open it as a network stream/URL in one of these players:
+
+- **macOS**: [IINA](https://iina.io/), `mpv`, VLC. If playback keeps loading on macOS, check **System Settings → Privacy & Security → Local Network** and allow the player.
+- **Windows / Linux**: PotPlayer, `mpv`, VLC, `ffplay`
+- **Mobile / tablet / TV**: VLC for Mobile, `mpv-android`
+- **Streaming software**: add a **Media Source / Network Video Source** in the official desktop streaming software or OBS and enter the link.
+
+> The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link next broadcast** in the settings if you want to copy it in advance. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
+
+## FAQ
+
+**Will the image quality degrade? Can the router handle it?**  
+The stream is copied without transcoding, so quality is not compressed further and router CPU usage stays low. Image quality depends on the PS5 broadcast settings or encoder bitrate; more concurrent viewers increase LAN outbound bandwidth (for example, a 6 Mb/s stream watched by 3 devices uses about 18 Mb/s).
+
+**Could the stream accidentally be sent to Twitch?**  
+As long as the video source is **PS5 Native Broadcast** and the configured IP matches the PS5's current IP, the router redirects TCP 1935 connections to the local host and blocks direct TCP 1935 forwarding from the PS5. Do not start Twitch broadcasting on the PS5 if you switch to **Custom RTMP Push** or if the **PS5 gets a new IP**.
+
+**Does a transparent proxy on the router interfere?**  
+If a transparent proxy plugin captures the PS5's outbound TCP 1935 traffic first, ConsoleLive may not receive the video. Configure the proxy rules to bypass the PS5 device or TCP 1935, then click **Diagnostics** in the top-right corner to check the 11935 counter.
+
+**Why does the picture take a second or two to appear?**  
+Newly joined players and relay targets wait for the next video keyframe before outputting. This usually takes 1–3 seconds and is expected.
+
+## Advanced Documentation
+
+- [Multi-platform streaming and temporary addresses](docs/studio.md) (Chinese)
+- [Open-platform account authorization and local chat](docs/accounts.md) (Chinese)
+- [Secondary-screen and TV live dashboard](docs/panel.md) (Chinese)
+- [Companion HTTPS callback service and mobile host integration](companion/README.md)
+- [Platform integration notes and acceptance checks](docs/platform-research.md) (Chinese)
+- [Compliance and privacy review record](docs/compliance.md) (Chinese)
+
+## Development and Source Builds
+
+<details>
+<summary>Repository layout, local build, and offline test commands</summary>
+
+```text
+.
+├── Makefile          # Standard OpenWrt / LuCI package definition (luci-app-consolelive)
+├── LICENSE           # Apache-2.0 license
+├── build.sh          # Local apk-tools 3 packaging and signature verification
+├── htdocs/           # LuCI frontend, dashboard pages, and CGI (/www)
+├── root/             # Router backend services, init scripts, and rpcd (/)
+├── companion/        # Companion HTTPS callback service, mobile host protocol, and Android TV client
+├── docs/             # Usage and compliance documentation
+├── scripts/          # Package manifest, APK lifecycle hooks, and compliance checks
+└── tests/            # Offline unit tests, LuCI contract tests, and isolated network loopback tests
+```
+
+The build host needs Linux, Python 3, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables, and apk-tools 3 (set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository):
+
+```sh
+python3 -B scripts/compliance.py
+python3 -B tests/compliance.py
+python3 -B tests/install.py
+python3 -B tests/playback.py
+node tests/luci.js
+python3 -B tests/accounts.py
+python3 -B tests/studio.py
+python3 -B tests/chat.py
+python3 -B tests/irc.py
+python3 -B -m unittest discover -s tests/panel -p 'test_primary.py'
+sh tests/relay.sh
+./build.sh
+python3 -B tests/lan.py
+```
+
+</details>
+
+## Usage Notice and License
+
+This project only provides LAN audio/video reception, relay, and local display tools. It does not grant any broadcast permission on third-party platforms or rights to redistribute third-party content. Users must obtain the necessary authorizations and comply with applicable laws, regulations, and platform rules.
+
+Licensed under the [Apache License 2.0](LICENSE).
