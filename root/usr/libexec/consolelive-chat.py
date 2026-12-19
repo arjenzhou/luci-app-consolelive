@@ -15,7 +15,8 @@ import sys
 import time
 import unicodedata
 
-from consolelive_irc import LocalIrc
+from consolelive_ingest import check_network
+from consolelive_irc import LocalIrc, clean_text
 from consolelive_platforms import atomic
 from consolelive_sources import SourceError, official_bili
 
@@ -209,12 +210,15 @@ class Bridge:
 
     @property
     def state(self):
+        if not (self.bili_enabled or self.ext_enabled):
+            return "off"
         return "ready" if self.ext_until else self.account_state
 
     def reset(self, session):
         for source in list(self.origins):
             self._end(source)
         self.session = session
+        self.ps5_sent = False
         self.account_state = "connecting" if session and self.bili_enabled else "waiting"
         self.account_due = 0.0
         self.ext_until = 0.0
@@ -249,10 +253,30 @@ class Bridge:
             self._send("account", "heartbeat")
             self.account_due = now + 30
 
+    def _to_console(self, text):
+        if self.irc and self.irc.publish(text):
+            self.ps5_sent = True
+
     def _fanout(self, text, event_id="", source="account"):
-        if self.irc:
-            self.irc.publish(text)
+        self._to_console(text)
         self._send(source, "comment", id=event_id, text=text)
+
+    def from_panel(self, data):
+        # Never feed the dashboard's own messages back through its mirror.
+        if (not self.session or not self.irc or not isinstance(data, dict)
+                or data.get("source") not in ("bili", "douyin")
+                or data.get("session") != hashlib.sha256(self.session.encode()).hexdigest()
+                or publisher(self.work) != self.session):
+            return
+        text = data.get("text")
+        if not isinstance(text, str) or not 0 < len(text) <= 160:
+            return
+        text = clean_text(text)
+        normalized = folded(text)
+        if not text or any(word in normalized for word in self.feed.blocked):
+            return
+        self._to_console(text)
+        self.report()
 
     def ingest_external(self, data):
         op = data.get("op")
@@ -289,7 +313,8 @@ class Bridge:
         return True, {"ok": True, "accepted": accepted is not None}
 
     def report(self):
-        data = (self.state, self.feed.count, self.feed.filtered, self.session or "-", self.feed_id)
+        data = (self.state, self.feed.count, self.feed.filtered, self.session or "-", self.feed_id,
+                int(self.ps5_sent))
         if self.previous == data:
             return
         if self.session and self.state == "ready" and self.feed.rows:
@@ -369,6 +394,33 @@ class Bridge:
             self.reset(None)
 
 
+class PanelInput(asyncio.DatagramProtocol):
+    """Private, one-way display input. No TCP listener or user credentials."""
+
+    def __init__(self, bridge):
+        self.bridge = bridge
+
+    def datagram_received(self, raw, addr):
+        if len(raw) > 2048:
+            return
+        try:
+            self.bridge.from_panel(json.loads(raw))
+        except (ValueError, OSError, RecursionError):
+            pass
+
+    async def start(self, path):
+        path.unlink(missing_ok=True)
+        transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: self, family=socket.AF_UNIX, local_addr=str(path))
+        try:
+            path.chmod(0o600)
+        except OSError:
+            transport.close()
+            path.unlink(missing_ok=True)
+            raise
+        return transport
+
+
 async def main():
     os.umask(0o077)
     work = Path(sys.argv[1])
@@ -382,19 +434,25 @@ async def main():
     irc = None
     irc_task = None
     ext_server = None
+    panel_input = None
+    panel_path = work / "ps5.sock"
+    bridge = None
     try:
         atomic(work / "chat_pid", f"{os.getpid()}\n")
-        if (option("ps5_chat") == "1" and (bili_on or ext_on)
-                and option("ps5_redirect") == "1"):
+        if (option("ps5_chat") == "1" and option("ps5_redirect") == "1"
+                and option("enabled") == "1" and option("approved") == "1"):
             def change(state, clients):
                 try:
                     atomic(work / "irc", f"{state} {clients}\n")
+                    if not clients and bridge and bridge.ps5_sent:
+                        bridge.ps5_sent = False
+                        bridge.report()
                 except OSError:
                     pass
-            irc = LocalIrc(change)
+            peer = option("publisher")
             address = os.environ.get("CONSOLELIVE_ADDRESS", "")
-            if not re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}", address):
-                address = "0.0.0.0"
+            check_network(address, os.environ.get("CONSOLELIVE_NETWORK", ""), peer)
+            irc = LocalIrc(change, peer=peer)
 
             async def serve_irc():
                 while True:
@@ -406,14 +464,22 @@ async def main():
                         print("ConsoleLive chat:", type(error).__name__, file=sys.stderr)
                         await asyncio.sleep(5)
 
-            irc_task = asyncio.create_task(serve_irc())
         bridge = Bridge(work, irc, bili_enabled=bili_on, ext_enabled=ext_on)
+        if irc:
+            try:
+                panel_input = await PanelInput(bridge).start(panel_path)
+            except OSError as error:
+                print("ConsoleLive dashboard input:", type(error).__name__, file=sys.stderr)
+            irc_task = asyncio.create_task(serve_irc())
         if ext_on and KEY_RE.fullmatch(ext_key):
             ext_server = await ExternalIngest(ext_key, bridge.ingest_external).start()
         elif ext_on and not bili_on:
             bridge.notify("config")
         await bridge.run()
     finally:
+        if panel_input:
+            panel_input.close()
+            panel_path.unlink(missing_ok=True)
         if ext_server:
             await ext_server.close()
         if irc_task:

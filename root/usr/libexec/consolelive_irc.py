@@ -82,10 +82,11 @@ class Client:
 class LocalIrc:
     """Minimal IRCv3 server for the PS5 system broadcast comment overlay."""
 
-    def __init__(self, on_change=None):
+    def __init__(self, on_change=None, *, peer=None):
         self.server = None
         self.clients = set()
         self.on_change = on_change
+        self.peer = peer
 
     def count(self):
         return sum(1 for client in self.clients if client.joined and not client.closed)
@@ -117,6 +118,10 @@ class LocalIrc:
         self.notify()
 
     async def _accept(self, reader, writer):
+        address = writer.get_extra_info("peername")
+        if self.peer is not None and (not address or address[0] != self.peer):
+            writer.close()
+            return
         client = Client(reader, writer)
         self.clients.add(client)
         self.notify()

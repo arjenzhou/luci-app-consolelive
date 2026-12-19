@@ -87,7 +87,7 @@ if alive "$work/worker"; then
 	fi
 fi
 if alive "$work/chat_pid" && [ -s "$work/chat" ]; then
-	read -r chat count filtered epoch feed < "$work/chat" 2>/dev/null
+	read -r chat count filtered epoch feed ps5_sent < "$work/chat" 2>/dev/null
 fi
 if [ "$2" = comments ]; then
 	if [ "$chat" = ready ] && [ "$state" = streaming ] && [ -n "$session" ] && [ "$session" = "$epoch" ] &&
@@ -109,8 +109,14 @@ if [ "$(uci -q get consolelive.main.enabled)" = 1 ]; then json_add_boolean enabl
 else json_add_boolean enabled 0; fi
 if [ "$(uci -q get consolelive.main.ps5_redirect)" = 1 ]; then json_add_boolean ps5_redirect 1
 else json_add_boolean ps5_redirect 0; fi
-if [ "$(uci -q get consolelive.main.ps5_chat)" = 1 ]; then json_add_boolean ps5_chat 1
-else json_add_boolean ps5_chat 0; fi
+ps5_chat=0
+[ "$(uci -q get consolelive.main.ps5_chat)" != 1 ] || ps5_chat=1
+json_add_boolean ps5_chat "$ps5_chat"
+chat_sources=0
+if [ "$(uci -q get consolelive.main.bili_chat)" = 1 ] || [ "$(uci -q get consolelive.main.ext_chat)" = 1 ]; then
+	chat_sources=1
+fi
+json_add_boolean chat_sources "$chat_sources"
 http_installed=0
 [ ! -f /usr/libexec/consolelive-http.py ] || http_installed=1
 json_add_boolean http_installed "$http_installed"
@@ -149,15 +155,27 @@ if [ -n "$feed" ]; then
 	json_add_string feed "$feed"
 	json_add_int count "${count:-0}"
 	json_add_int filtered "${filtered:-0}"
-elif [ "$state" != stopped ] && { [ "$(uci -q get consolelive.main.bili_chat)" = 1 ] || [ "$(uci -q get consolelive.main.ext_chat)" = 1 ]; }; then
+elif [ "$state" != stopped ] && [ "$chat_sources" = 1 ]; then
 	chat=unavailable
 fi
-if [ "$(uci -q get consolelive.main.ps5_chat)" = 1 ]; then
+if [ "$ps5_chat" = 1 ]; then
 	irc_state=off
 	irc_clients=0
-	if [ -s "$work/irc" ]; then read -r irc_state irc_clients < "$work/irc" 2>/dev/null || :; fi
+	if [ "$state" != stopped ] && [ -n "$feed" ] && [ -s "$work/irc" ]; then
+		read -r irc_state irc_clients < "$work/irc" 2>/dev/null || :
+		if [ "$irc_state" = ready ] && ! nft get element ip consolelive ps5_chat_ports '{ 6667 }' >/dev/null 2>&1; then
+			irc_state=rules
+			irc_clients=0
+		fi
+	fi
 	json_add_string irc "${irc_state:-off}"
 	json_add_int irc_clients "${irc_clients:-0}"
+	if [ "$irc_state" = ready ] && [ "${irc_clients:-0}" -gt 0 ] && [ "$state" = streaming ] &&
+		[ "$session" = "$epoch" ] && [ "$ps5_sent" = 1 ]; then
+		json_add_boolean ps5_sent 1
+	else
+		json_add_boolean ps5_sent 0
+	fi
 fi
 json_add_string state "$state"
 json_add_string chat "$chat"

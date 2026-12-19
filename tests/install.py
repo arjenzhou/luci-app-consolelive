@@ -64,6 +64,7 @@ uci() {
         (self.work / "twitch-oauth.json").touch()
         (self.work / "comments").touch()
         (self.work / "irc").touch()
+        (self.work / "ps5.sock").touch()
         (self.work / "owned-target.json").touch()
         self.execute()
         values = {f.name: f.read_text() for f in self.state.iterdir()}
@@ -91,6 +92,57 @@ uci() {
 
 
 class MediaStartup(unittest.TestCase):
+    def test_ps5_chat_does_not_depend_on_a_primary_source_or_restart_video(self):
+        script = (ROOT / "root/etc/init.d/consolelive").read_text()
+        script = script.replace(". /lib/functions/network.sh", ":")
+        script = script.replace("/usr/libexec/", "./root/usr/libexec/")
+        stubs = """
+start_accounts() { :; }
+config_load() { :; }
+config_get_bool() {
+    case "$1" in
+        enabled) enabled=1 ;;
+        approved) approved=1 ;;
+        ps5_redirect) ps5_redirect=$PS5 ;;
+        ps5_chat) ps5_chat=$DISPLAY_CHAT ;;
+        chat) chat=0 ;;
+        ext_chat) ext_chat=0 ;;
+    esac
+}
+config_get() {
+    case "$1" in
+        publisher) publisher=192.168.50.66 ;;
+        interface) interface=lan ;;
+        mode) mode=http ;;
+        value) case "$3" in ps5_chat) value=$DISPLAY_CHAT ;; *) value= ;; esac ;;
+    esac
+}
+network_get_device() { device=br-lan; }
+network_get_ipaddr() { router=192.168.50.1; }
+network_get_subnet() { subnet=192.168.50.1/24; }
+procd_open_instance() { instance=$1; }
+procd_set_param() {
+    if [ "$1" = env ]; then printf '%s %s %s\n' "$instance" "$2" "$4"; fi
+}
+procd_close_instance() { :; }
+nft() { return 1; }
+start_service
+"""
+        with tempfile.TemporaryDirectory() as work:
+            script = script.replace("/var/run/consolelive", work)
+
+            def instances(ps5, chat):
+                return subprocess.check_output(
+                    ["sh", "-c", script + stubs], cwd=ROOT, text=True, timeout=3,
+                    env={"PS5": ps5, "DISPLAY_CHAT": chat}).splitlines()
+
+            media, = instances("1", "0")
+            active, comments = instances("1", "1")
+            self.assertEqual(media, active)
+            self.assertTrue(comments.startswith("comments CONSOLELIVE_CONFIG="))
+            self.assertIn("CONSOLELIVE_NETWORK=192.168.50.1/24", comments)
+            self.assertEqual(len(instances("0", "1")), 1)
+
     def test_output_must_be_explicit_before_starting_media(self):
         # Stop at the first network lookup, before procd or runtime files.
         init = (ROOT / "root/etc/init.d/consolelive").read_text()
@@ -119,6 +171,44 @@ start_service
 
 
 class Rpc(unittest.TestCase):
+    def test_console_reports_delivery_only_for_a_joined_current_session(self):
+        script = RPC.read_text().replace(". /usr/share/libubox/jshn.sh", ":")
+        stubs = """
+json_init() { :; }
+json_add_string() { printf '%s=%s\n' "$1" "$2"; }
+json_add_int() { json_add_string "$@"; }
+json_add_boolean() { json_add_string "$@"; }
+json_dump() { :; }
+uci() {
+    case "$3" in
+        consolelive.main.enabled|consolelive.main.ps5_redirect|consolelive.main.ps5_chat) echo 1 ;;
+        *) echo 0 ;;
+    esac
+}
+nft() { [ "$*" = "get element ip consolelive ps5_chat_ports { 6667 }" ] && [ "$RULE" = 1 ]; }
+"""
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name)
+            for path in ("worker", "chat_pid"):
+                (work / path).write_text(str(os.getpid()) + "\n")
+            (work / "session").write_text("current\n")
+            (work / "progress").write_text("frame=5\n")
+            for rule, epoch, clients, sent, expected in (
+                ("1", "current", 1, 1, "1"), ("1", "previous", 1, 1, "0"),
+                ("1", "current", 0, 1, "0"), ("1", "current", 1, 0, "0"),
+                ("0", "current", 1, 1, "0")
+            ):
+                (work / "irc").write_text(f"ready {clients}\n")
+                (work / "chat").write_text(f"off 0 0 {epoch} feed {sent}\n")
+                result = subprocess.check_output(
+                    ["sh", "-c", stubs + script.replace("/var/run/consolelive", name),
+                     "rpc", "call", "status"], env={"RULE": rule}, input="{}\n", text=True, timeout=3)
+                data = dict(line.split("=", 1) for line in result.splitlines())
+                self.assertEqual(data["chat_sources"], "0")
+                self.assertEqual(data["ps5_sent"], expected)
+                self.assertEqual(data["irc"], "ready" if rule == "1" else "rules")
+                self.assertEqual(data["irc_clients"], str(clients) if rule == "1" else "0")
+
     def test_diagnostics_do_not_invent_an_output(self):
         script = RPC.read_text().replace(". /usr/share/libubox/jshn.sh", ":")
         stubs = """

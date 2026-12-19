@@ -43,6 +43,17 @@ class LocalIrcChecks(unittest.IsolatedAsyncioTestCase):
         self.port = self.irc.server.sockets[0].getsockname()[1]
         self.addAsyncCleanup(self.irc.close)
 
+    async def test_only_the_configured_console_can_join(self):
+        self.irc.peer = "127.0.0.2"
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+        try:
+            self.assertEqual(await asyncio.wait_for(reader.read(), 2), b"")
+            self.assertEqual(self.irc.count(), 0)
+            self.assertEqual(self.irc.publish("not for this client"), 0)
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
     async def test_ps5_handshake_and_message_push(self):
         reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
         try:

@@ -10,7 +10,7 @@ import unicodedata
 import bilibili
 from common import check, Refused, display_fingerprint
 import douyin
-from primary import Follow
+from primary import ConsoleOutput, Follow
 import video
 
 SAMPLES = ("画面和声音都很清楚", "刚才那个转身太漂亮了！", "再来一局吧", "这段可以慢一点吗？",
@@ -38,6 +38,8 @@ class Panel:
         self.project = None
         self.follow = None
         self.link_ended = False
+        self.console = None
+        self.console_interrupted = False
         self.workers = set()
         self.lock = asyncio.Lock()
         self.revoke()
@@ -112,6 +114,20 @@ class Panel:
             # Keep the original text for older clients. Only built-in samples have a locale key.
             row["sample"] = sample
         self.lines.append((time.monotonic(), row))
+        # "account" and "ext" are already sent by the primary chat service.
+        # Never forward them, previous rows, or the built-in demo.
+        if self.console and source in ("bili", "douyin"):
+            if self.console.sources != self.direct_sources() or not self.console.send(source, text):
+                self.stop_console(interrupted=True)
+
+    def direct_sources(self):
+        return tuple(name for name in ("bili", "douyin") if self.states[name] == "live")
+
+    def stop_console(self, interrupted=False):
+        if self.console:
+            self.console.close()
+        self.console = None
+        self.console_interrupted = interrupted
 
     def clear(self, source=None):
         self.lines = deque((item for item in self.lines if source and item[1]["source"] != source),
@@ -139,6 +155,8 @@ class Panel:
             self.unlink_when_idle()
 
     def stop_bili(self, status="off"):
+        if self.console and "bili" in self.console.sources:
+            self.stop_console()
         self.pending = None
         if self.bili and self.bili != asyncio.current_task():
             self.bili.cancel()
@@ -150,6 +168,8 @@ class Panel:
         self.unlink_when_idle()
 
     def stop_dy(self, status="off"):
+        if self.console and "douyin" in self.console.sources:
+            self.stop_console()
         self.dy = None
         self.states["douyin"] = status
         self.clear("douyin")
@@ -198,6 +218,7 @@ class Panel:
     def stop(self):
         self.follow = None
         self.link_ended = False
+        self.stop_console()
         self.stop_demo()
         self.stop_bili()
         self.stop_dy()
@@ -218,6 +239,8 @@ class Panel:
 
     def tick(self):
         now = time.monotonic()
+        if self.console and (now >= self.console.valid_until or self.direct_sources() != self.console.sources):
+            self.stop_console(interrupted=True)
         if self.follow and now >= self.follow.valid_until:
             self.end_linked()
         if self.viewer_ip and now >= self.pair_deadline:
@@ -352,8 +375,28 @@ class Panel:
             return {"fingerprint": display_fingerprint()}
         if action == "preview":
             return {**self.feed(), **self.status(),
+                    "ps5_forwarding": bool(self.console), "ps5_interrupted": self.console_interrupted,
                     "requests": list(self.requests), "revision": self.revision,
                     "viewer": self.viewer_ip or ""}
+        if action == "ps5_stop":
+            self.stop_console()
+            return {}
+        if action == "ps5_start":
+            check(data.get("approved") is True, "permission")
+            check(self.net and not self.demo_until and not self.console, "busy")
+            sources = self.direct_sources()
+            check(sources and data.get("revision") == self.revision
+                  and data.get("sources") == list(sources), "ps5_changed")
+            binding = await ConsoleOutput.start(data.get("session"), sources)
+            self.tick()
+            if data["revision"] != self.revision or sources != self.direct_sources():
+                binding.close()
+                raise Refused("ps5_changed")
+            self.console = binding
+            self.console_interrupted = False
+            binding.watcher = asyncio.create_task(binding.watch(self))
+            self.track(binding.watcher)
+            return {}
         if action in ("stop", "revoke", "clear", "bili_stop", "dy_stop", "video_stop", "demo_stop"):
             if action == "revoke" and "revision" in data:
                 check(data["revision"] == self.revision, "changed")

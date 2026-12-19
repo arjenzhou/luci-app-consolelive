@@ -10,9 +10,8 @@
 - **Watch from multiple LAN devices**: generate one LAN playback link for computers, phones, tablets, and TVs (up to 32 concurrent viewers). The stream is copied without transcoding, so router CPU usage stays low.
 - **Stream from a PC** using a platform-approved desktop app that accepts an HTTP-FLV network source. Start the broadcast in that app with an eligible account.
 - **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of authorized Bilibili chat and messages from a local service.
-- **Chat on a second screen**. Try a five-minute demo without starting a stream. Scan the QR code on a phone or open the viewer URL on a TV, request access, then enter the eight-digit code after the administrator approves your device. The dashboard also displays chat already connected in Live Management. [Setup guide in Chinese](docs/panel.md)
+- **Read chat on PS5**. Check the PS5 chat connection in Live Dashboard. If you can already see chat during Remote Play, there is no need to pair another device. A separate screen is optional. [Setup guide in Chinese](docs/panel.md)
 - **Local extension protocols**: loopback-only external broadcast broker and external chat injection endpoints with independent bearer keys, for connecting authorized local streaming or chat tools on the router.
-- **Native PS5 on-screen chat**: during a PS5 native broadcast, authorized official Bilibili chat can be sent to the PS5's built-in broadcast chat overlay. It is answered locally on the LAN only, requires no console modification, and never sends content to a Twitch chat room.
 
 ## How It Works
 
@@ -78,10 +77,18 @@ Under **Watch on your LAN → HTTP-FLV playback link**, select **Copy link**. Op
 
 To send directly to one computer, open **Watch on your LAN → Advanced settings**, enable **Send directly to one computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link. Existing UDP configurations stay active after an upgrade.
 
-## Try chat on a second screen
+## Read chat on your PS5
 
-1. In LuCI over HTTPS, open **Services → ConsoleLive → Live Dashboard → Dashboard settings**. Enable the dashboard, choose the trusted LAN and select **Save & Apply**.
-2. Select **Try sample chat**. The five-minute demo works without a platform account or a live broadcast.
+1. Connect an authorized source in **Live Management → Chat display**, then select **Save & Apply**.
+2. Open **Live Dashboard** over HTTPS. Check the console address and select **Enable PS5 chat**. Chat from Live Management works with the dashboard service disabled and no paired device.
+3. Once you have checked the media path and started broadcasting on the PS5, open **Control Center → Broadcast card → Display Chat**.
+
+**Chat sent to PS5** confirms that the router sent a message. Check your console or Remote Play client to see whether it displays the overlay. The router does not post to Twitch chat or render chat into the HTTP-FLV or UDP video.
+
+## Optional second screen
+
+1. In **Live Dashboard → Extra sources and second screen settings**, select **Enable dashboard service**, choose the trusted LAN and select **Save & Apply**.
+2. Expand **Read chat on a separate phone or TV (optional)**. Select **Try sample chat** for a five-minute demo without a platform account or a live broadcast.
 3. On the same LAN, scan the QR code with your phone or open the dashboard URL in your TV browser. Select **Request connection**.
 4. Check that the address on the management page matches your device, then select **Allow and generate code**. Enter the 8 digits on the device and select **Connect to dashboard**.
 5. Select **End demo** to disconnect. For live chat, set up an authorized source in **Live Management → Chat display** and pair again. Real messages retain their original text.
@@ -106,7 +113,7 @@ Newly joined players and relay targets wait for the next video keyframe before o
 
 - [Multi-platform streaming and temporary addresses](docs/studio.md) (Chinese)
 - [Open-platform account authorization and local chat](docs/accounts.md) (Chinese)
-- [Secondary-screen and TV live dashboard](docs/panel.md) (Chinese)
+- [PS5 chat and optional second screen](docs/panel.md) (Chinese)
 - [Companion HTTPS callback service and mobile host integration](companion/README.md)
 - [Platform integration notes and acceptance checks](docs/platform-research.md) (Chinese)
 - [Interface review and verification scope](docs/interaction-review.md) (Chinese)

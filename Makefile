@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.3.3
+PKG_VERSION:=0.3.4
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>
@@ -35,7 +35,7 @@ define Package/luci-app-consolelive/postinst
 	done
 	work=/var/run/consolelive
 	rm -f "$$work"/twitch-oauth.json "$$work"/twitch "$$work"/twitch.sock "$$work"/sources \
-		"$$work"/comments "$$work"/comments.new "$$work"/chat "$$work"/chat_pid "$$work"/irc
+		"$$work"/comments "$$work"/comments.new "$$work"/chat "$$work"/chat_pid "$$work"/irc "$$work"/ps5.sock
 	if ! uci -q get consolelive.main.approved >/dev/null; then
 		uci set consolelive.main.enabled=0
 		uci set consolelive.main.approved=0

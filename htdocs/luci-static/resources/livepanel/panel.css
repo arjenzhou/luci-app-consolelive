@@ -42,6 +42,18 @@
 .lp-badge.lp-wait::before { background: var(--lp-standby); }
 .lp-badge.lp-on { color: var(--lp-fg); }
 .lp-badge.lp-on::before { background: var(--lp-ready); }
+.lp-badge.lp-error::before { background: var(--lp-red); }
+.lp-badge::before { flex-shrink: 0; }
+.lp-console { display: flex; flex-direction: column; gap: 11px; padding-block: 4px 10px; }
+.lp-console .lp-row { justify-content: space-between; gap: 6px 14px; }
+.lp-dashboard .lp-console h3 { font-size: 20px; padding-inline-start: 12px; border-inline-start: 2px solid var(--lp-signal); }
+.lp-dashboard .lp-console .lp-url { color: var(--lp-fg); padding-block: 8px; }
+.lp-console .lp-direct { gap: 8px 14px; }
+.lp-root .lp-secondary { border-top: 1px solid var(--lp-border); padding-block-start: 6px; }
+.lp-secondary > summary .lp-badge { margin-inline-start: 14px; font-weight: 400; }
+.lp-dashboard .lp-settings .cbi-value-description { color: var(--lp-muted); }
+.lp-dashboard .lp-console a.lp-button { display: inline-flex; align-items: center; text-decoration: none; }
+.lp-dashboard .lp-console a.lp-button:focus-visible { outline: 2px solid var(--lp-signal); outline-offset: 2px; }
 .lp-dashboard .lp-button {
   cursor: pointer; box-shadow: none; text-shadow: none; background: var(--lp-light); margin: 0;
   border: 0; color: var(--lp-fg); font-size: 14px; font-weight: 500;
@@ -59,7 +71,7 @@
 }
 .lp-intro { gap: 6px; }
 .lp-pair, .lp-task { padding: 4px 0; }
-.lp-task > a { align-self: flex-start; }
+.lp-task > :is(a, button) { align-self: flex-start; }
 .lp-dashboard .lp-intro h3 { font-size: 20px; }
 .lp-preview { padding: 0 0 12px; border-bottom: 1px solid var(--lp-border); min-width: 0; }
 .lp-address { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
@@ -137,6 +149,8 @@
   .lp-head { padding: 8px 0 12px; gap: 10px; }
   .lp-dashboard h2 { font-size: 18px; flex-wrap: wrap; }
   .lp-head .cl-emblem { width: 32px; height: 19px; }
+  .lp-console .lp-actions .lp-url { min-height: 44px; display: inline-flex; align-items: center; }
+  .lp-secondary > summary .lp-badge { display: flex; margin-inline-start: 16px; margin-block-start: 3px; }
   .lp-dashboard .lp-button, .lp-root .lp-fold summary { min-height: 44px; }
   .lp-root .lp-fold summary { padding-block: 11px; }
   .lp-field input { font-size: 16px !important; }

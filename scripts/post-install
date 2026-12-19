@@ -12,7 +12,7 @@ for table in consolelive_chat consolelive; do
 done
 work=/var/run/consolelive
 rm -f "$work"/twitch-oauth.json "$work"/twitch "$work"/twitch.sock "$work"/sources \
-	"$work"/comments "$work"/comments.new "$work"/chat "$work"/chat_pid "$work"/irc
+	"$work"/comments "$work"/comments.new "$work"/chat "$work"/chat_pid "$work"/irc "$work"/ps5.sock
 
 # Never carry an old source, comment setting or third-party grant into a new session.
 if ! uci -q get consolelive.main.approved >/dev/null; then

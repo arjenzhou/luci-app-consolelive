@@ -49,14 +49,14 @@ def network():
         run("ip", "address", "add", host + "/32", "dev", "lo")
     run("ip", "route", "change", "table", "local", "local", ROUTER, "dev", "lo",
         "scope", "host", "src", PUBLISHER)
-    # Allow only conversations with the two ports under test. Count any other
+    # Allow only conversations with the ports under test. Count any other
     # traffic, including attempts to contact the retained dummy output below.
     run("nft", "-f", "-", data=b"""
 table inet test_lan {
     chain check {
         type filter hook output priority 0; policy drop;
         ip daddr 192.168.77.1 tcp dport { 11935, 18080 } accept
-        ip saddr 192.168.77.1 tcp sport { 11935, 18080 } accept
+        ip saddr 192.168.77.1 tcp sport { 6667, 11935, 18080 } accept
         ip daddr 192.168.77.17 tcp dport 1935 accept
         meta nfproto ipv4 counter drop
     }
@@ -126,7 +126,7 @@ config_get_bool() {{
         preview) preview=0 ;;
         reuse_link) reuse_link=1 ;;
         ps5_redirect) ps5_redirect={redirect} ;;
-        bili_chat) bili_chat={chat} ;;
+        bili_chat) bili_chat=0 ;;
         ps5_chat) ps5_chat={chat} ;;
     esac
 }}
@@ -184,9 +184,18 @@ def blocked(peer, port):
         pass
 
 
-def request(stack, peer, path, expected):
-    client = HTTPConnection(ROUTER, 18080, timeout=5, source_address=(peer, 0))
+def request(stack, peer, path, expected, console=None):
+    client = HTTPConnection(ROUTER, 18080, timeout=5, source_address=(PS5 if console else peer, 0))
     stack.callback(client.close)
+    if console:
+        # Only sockets opened on the simulated LAN traverse the selected
+        # interface. Return to the router namespace before touching its rules.
+        with open("/proc/self/ns/net") as router, open(f"/proc/{console}/ns/net") as lan:
+            os.setns(lan.fileno())
+            try:
+                client.connect()
+            finally:
+                os.setns(router.fileno())
     client.request("GET", path)
     response = stack.enter_context(client.getresponse())
     assert response.status == expected, (response.status, expected)
@@ -221,7 +230,7 @@ def video_frames(stream):
         pos = end + 4
 
 
-def broadcast(path, frequency):
+def broadcast(path, frequency, console=None):
     stream = sample(frequency)
     assert b"private-marker" in stream
     frames = list(video_frames(stream))
@@ -231,20 +240,25 @@ def broadcast(path, frequency):
     first, split, *_ = [pos for pos, frame in frames if frame.startswith(b"\x17\x01")]
     assert first == frames[0][0]
     with ExitStack() as stack:
-        request(stack, VIEWERS[0], path, 503)
-        request(stack, VIEWERS[0], "/live/not-the-link.flv", 404)
+        request(stack, VIEWERS[0], path, 503, console)
+        request(stack, VIEWERS[0], "/live/not-the-link.flv", 404, console)
+        ns = ["nsenter", "-t", str(console), "-n"] if console else []
+        endpoint = "203.0.113.7:1935" if console else f"{ROUTER}:11935"
         sender = stack.enter_context(sp.Popen(
-            [*FF, "-analyzeduration", "100000", "-probesize", "32768", "-f", "flv", "-i", "pipe:0",
-             "-c", "copy", "-flush_packets", "1", "-f", "flv", f"rtmp://{ROUTER}:11935/app/consolelive"],
+            [*ns, *FF, "-analyzeduration", "100000", "-probesize", "32768", "-f", "flv", "-i", "pipe:0",
+             "-c", "copy", "-flush_packets", "1", "-f", "flv", f"rtmp://{endpoint}/app/consolelive"],
             stdin=sp.PIPE))
         sender.stdin.write(stream[:split])
         sender.stdin.flush()
         wait_for(lambda: (RUNTIME / "progress").exists(), "first keyframe")
         session = (RUNTIME / "session").read_text()
-        viewers = [request(stack, peer, path, 200) for peer in VIEWERS[:8]]
+        viewers = [request(stack, peer, path, 200, console) for peer in VIEWERS[:8]]
         # The response can arrive just before the status file is replaced.
         wait_for(lambda: status()[1:] == ["8", "subnet", "8"], "viewer count")
-        request(stack, VIEWERS[8], path, 503)
+        request(stack, VIEWERS[8], path, 503, console)
+        if console:
+            toggle_chat(ns)
+            assert (RUNTIME / "session").read_text() == session
         with ThreadPoolExecutor(max_workers=len(viewers)) as clients:
             reads = [clients.submit(viewer.read) for viewer in viewers]
             sender.stdin.write(stream[split:])
@@ -263,6 +277,72 @@ def broadcast(path, frequency):
         assert not (RUNTIME / "progress").exists()
         print(f"8 viewers received the same {len(media)} bytes of decodable video and audio")
         return session, hashes
+
+
+def toggle_chat(ns):
+    init = Path("tree/etc/init.d/consolelive").read_text()
+    worker = (RUNTIME / "worker").read_text()
+    check_port = ("nft", "get", "element", "ip", "consolelive", "ps5_chat_ports", "{ 6667 }")
+    run(*check_port)
+    for enabled in (0, 1, 1):
+        run("busybox", "ash", "-c", init + f"\nsync_ps5_chat {enabled}")
+        present = sp.run(check_port, capture_output=True, timeout=3).returncode == 0
+        assert present == bool(enabled), "PS5 chat rule did not follow the saved setting"
+        assert (RUNTIME / "worker").read_text() == worker
+    console_chat(ns)
+    print("PS5 chat toggled and received during playback with eight connected viewers")
+
+
+def console_chat(ns):
+    # Use the installed worker with no Live Management source and no viewer.
+    # The mock has only non-sensitive, local console settings.
+    uci = Path("uci")
+    uci.write_text(f"""#!/bin/sh
+case "$3" in
+    consolelive.main.publisher) echo {PS5} ;;
+    consolelive.main.enabled|consolelive.main.approved|consolelive.main.ps5_redirect|consolelive.main.ps5_chat) echo 1 ;;
+    *) exit 1 ;;
+esac
+""")
+    uci.chmod(0o700)
+    env = dict(os.environ, PATH=str(Path.cwd()) + ":" + os.environ["PATH"],
+               CONSOLELIVE_NETWORK=ROUTER + "/28", CONSOLELIVE_ADDRESS=ROUTER)
+    probe = r"""
+import socket
+with socket.create_connection(("203.0.113.7", 6667), timeout=3) as sock:
+    sock.sendall(b"NICK console\r\nJOIN #local\r\n")
+    with sock.makefile("rb") as stream:
+        for line in stream:
+            if b" PRIVMSG " in line:
+                print(line.decode().strip(), flush=True)
+                break
+"""
+    sys.path.insert(0, str(Path("tree/usr/libexec/livepanel").resolve()))
+    import primary
+    primary.PS5_SOCKET = str(RUNTIME / "ps5.sock")
+    with sp.Popen([sys.executable, "-B", "tree/usr/libexec/consolelive-chat.py", RUNTIME], env=env) as chat:
+        try:
+            ready_file = RUNTIME / "irc"
+            wait_for(lambda: ready_file.exists() and ready_file.read_text() == "ready 0\n",
+                     "packaged PS5 chat listener")
+            with sp.Popen([*ns, sys.executable, "-c", probe], stdout=sp.PIPE) as console:
+                wait_for(lambda: ready_file.read_text() == "ready 1\n", "simulated console join")
+                identity = primary.fingerprint((RUNTIME / "session").read_text().strip())
+                assert identity
+                output = primary.ConsoleOutput(identity, ["bili"])
+                try:
+                    assert output.send("bili", "local test")
+                finally:
+                    output.close()
+                line, _ = console.communicate(timeout=4)
+                assert b" PRIVMSG #local :local test" in line
+                wait_for(lambda: ready_file.read_text() == "ready 0\n", "simulated console leave")
+                assert (RUNTIME / "chat").read_text().split()[-1] == "0"
+                assert not (RUNTIME / "comments").exists()
+        finally:
+            chat.terminate()
+            chat.wait(timeout=5)
+    assert not (RUNTIME / "ps5.sock").exists()
 
 
 def check():
@@ -286,16 +366,15 @@ def check():
         rules = run("nft", "list", "chain", "ip", "consolelive", "redirect_ps5").decode()
         assert 'iifname "veth0"' in rules and "ip saddr " + PS5 in rules
         assert "tcp dport 1935" in rules and "redirect to :11935" in rules
-        assert "tcp dport 6667" in rules and "redirect to :6667" in rules
+        assert "tcp dport @ps5_chat_ports" in rules and "redirect to :6667" in rules
         fwd = run("nft", "list", "chain", "ip", "consolelive", "block_forward").decode()
         assert 'iifname "veth0"' in fwd and "ip saddr " + PS5 in fwd
         assert "tcp dport 1935" in fwd and "reject with tcp reset" in fwd
-        assert "tcp dport 6667" in fwd and "reject with tcp reset" in fwd
+        assert "tcp dport @ps5_chat_ports" in fwd and "reject with tcp reset" in fwd
         protect = run("nft", "list", "chain", "ip", "consolelive", "protect").decode()
-        assert "tcp dport 6667" in protect and "drop" in protect
-        probe = ("import socket; s=socket.create_connection(('203.0.113.7', 1935), timeout=2);"
-                 " print(s.getsockname()[1]); s.close()")
-        assert int(run("nsenter", "-t", str(pid), "-n", "python3", "-c", probe)) > 0
+        assert "tcp dport @ps5_chat_ports" in protect and "drop" in protect
+        broadcast(urlsplit(status()[0]).path, 680, console=pid)
+        assert run("nft", "list", "chain", "ip", "consolelive", "redirect_ps5").decode() == rules
         wait_for(ready, "listener after PS5 redirect probe")
     rules = json.loads(run("nft", "-j", "list", "chain", "inet", "test_lan", "check"))["nftables"]
     counts = [expr["counter"]["packets"] for item in rules

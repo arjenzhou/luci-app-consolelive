@@ -18,6 +18,17 @@ settings_digest() {
 	section_digest main "$@"
 }
 
+sync_ps5_chat() {
+	# On first start the media worker will create the set with the saved value.
+	nft list set ip consolelive ps5_chat_ports >/dev/null 2>&1 || return 0
+	{
+		echo 'flush set ip consolelive ps5_chat_ports'
+		if [ "$1" = 1 ]; then
+			echo 'add element ip consolelive ps5_chat_ports { 6667 }'
+		fi
+	} | nft -f - || logger -t ConsoleLive "could not update PS5 chat rules"
+}
+
 account_target() {
 	local kind
 	config_get kind "$1" kind
@@ -106,10 +117,17 @@ start_service() {
 	procd_set_param respawn 3600 5 3
 	procd_close_instance
 
-	local ext_chat
+	local ext_chat ps5_redirect ps5_chat
 	config_get_bool chat main bili_chat 0
 	config_get_bool ext_chat main ext_chat 0
-	{ [ "$chat" = 1 ] || [ "$ext_chat" = 1 ]; } && [ -f /usr/libexec/consolelive-chat.py ] || return 0
+	config_get_bool ps5_redirect main ps5_redirect 0
+	config_get_bool ps5_chat main ps5_chat 0
+	if [ "$ps5_redirect" = 1 ]; then
+		sync_ps5_chat "$ps5_chat"
+	else
+		ps5_chat=0
+	fi
+	{ [ "$chat" = 1 ] || [ "$ext_chat" = 1 ] || [ "$ps5_chat" = 1 ]; } && [ -f /usr/libexec/consolelive-chat.py ] || return 0
 	config_get bili_profile main bili_profile
 	chat_digest=$(settings_digest interface publisher enabled approved ps5_redirect ps5_chat bili_chat ext_chat ext_chat_key bili_profile blocked)
 	case "$bili_profile" in
@@ -119,8 +137,9 @@ start_service() {
 	procd_open_instance comments
 	procd_set_param command /usr/bin/python3 -B /usr/libexec/consolelive-chat.py /var/run/consolelive
 	procd_set_param file /usr/libexec/consolelive-chat.py /usr/libexec/consolelive_sources.py \
-		/usr/libexec/consolelive_platforms.py /usr/libexec/consolelive_irc.py
-	procd_set_param env "CONSOLELIVE_CONFIG=$chat_digest" "CONSOLELIVE_ADDRESS=$router"
+		/usr/libexec/consolelive_platforms.py /usr/libexec/consolelive_irc.py \
+		/usr/libexec/consolelive_ingest.py /usr/libexec/consolelive_flv.py
+	procd_set_param env "CONSOLELIVE_CONFIG=$chat_digest" "CONSOLELIVE_ADDRESS=$router" "CONSOLELIVE_NETWORK=$subnet"
 	procd_set_param netdev "$device"
 	procd_set_param term_timeout 6
 	procd_set_param stderr 1
@@ -140,6 +159,6 @@ service_stopped() {
 	local work=/var/run/consolelive
 	rm -f "$work/worker" "$work/session" "$work/chat" "$work/comments" "$work/chat_pid" \
 		"$work/studio" "$work/control.sock" "$work/ingest" "$work/http" "$work/progress" \
-		"$work/accounts.sock" "$work/preview-id" "$work/irc"
+		"$work/accounts.sock" "$work/preview-id" "$work/irc" "$work/ps5.sock"
 	nft delete table ip consolelive 2>/dev/null || :
 }

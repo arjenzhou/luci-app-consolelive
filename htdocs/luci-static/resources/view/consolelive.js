@@ -173,13 +173,22 @@ function dashboard(statusOnly) {
 			readonlyLink.hidden = !r.address;
 			ingest.node.hidden = !server;
 		}
-		const details = [r.chat === 'waiting' && r.state === 'streaming'
-			? _('Waiting for a chat source') : sourceStates[r.chat]];
+		const details = [];
+		const consoleChat = r.ps5_redirect && r.ps5_chat && r.enabled;
+		if (r.chat === 'waiting') {
+			if (r.state === 'streaming') details.push(_('Waiting for a chat source'));
+		} else if (r.chat !== 'off' || !consoleChat) {
+			details.push(sourceStates[r.chat]);
+		}
 		if (r.chat === 'ready')
 			details.push(_('Messages received %d, filtered %d').format((r.count || 0) + (r.filtered || 0), r.filtered || 0));
-		if (r.ps5_chat && r.enabled) {
-			if (r.irc === 'ready') details.push(r.irc_clients > 0 ? _('PS5 chat connected') : _('Waiting for the PS5 to connect to chat'));
+		if (consoleChat) {
+			if (r.irc === 'error' || r.irc === 'rules') source.dataset.state = 'error';
+			else if (r.chat === 'off') source.dataset.state = r.ps5_sent ? 'ready' : 'waiting';
+			if (r.irc === 'ready') details.push(r.irc_clients > 0
+				? (r.ps5_sent ? _('Chat sent to PS5') : _('PS5 chat connected')) : _('Waiting for the PS5 to connect to chat'));
 			else if (r.irc === 'error') details.push(_('Could not open the PS5 chat port'));
+			else if (r.irc === 'rules') details.push(_('Check the PS5 chat settings in Live Management. This page will retry automatically.'));
 			else details.push(_('PS5 chat bridge stopped'));
 		}
 		source.textContent = details.filter(Boolean).join('  ');
@@ -418,15 +427,15 @@ return view.extend({
 		extChatKey.retain = true;
 		extChatKey.validate = (id, v) => extChat.formvalue(id) !== '1' ||
 			/^[A-Za-z0-9._~-]{32,256}$/.test(v || '') || _('Enter 32 to 256 characters using letters, digits or . _ ~ -');
-		const ps5Chat = chat(form.Flag, 'ps5_chat', _('Also show chat on the PS5'),
-			_('Chat stays local. No messages are posted to Twitch.'));
-		ps5Chat.depends({ ps5_redirect: '1', bili_chat: '1' });
-		ps5Chat.depends({ ps5_redirect: '1', ext_chat: '1' });
+		const ps5Chat = chat(form.Flag, 'ps5_chat', _('Show chat on PS5'),
+			_('On PS5, open Control Center, select the broadcast card and turn on Display Chat.'));
+		ps5Chat.depends('ps5_redirect', '1');
 		ps5Chat.default = '0';
 		ps5Chat.rmempty = false;
 		o = chat(form.Value, 'blocked', _('Blocked words'), _('Separate words with commas. Messages containing any of these words will be discarded.'));
 		o.depends('bili_chat', '1');
 		o.depends('ext_chat', '1');
+		o.depends({ ps5_redirect: '1', ps5_chat: '1' });
 		o.datatype = 'maxlength(512)';
 		o.retain = true;
 		const fields = accounts.settings(this, s);

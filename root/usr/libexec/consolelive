@@ -22,24 +22,11 @@ config_get_bool preview main preview 0
 config_get_bool reuse_link main reuse_link 0
 ps5_redirect=0
 config_get_bool ps5_redirect main ps5_redirect 0
-ps5_chat=0
-bili_chat=0
-ext_chat=0
-config_get_bool bili_chat main bili_chat 0
-config_get_bool ext_chat main ext_chat 0
 config_get_bool ps5_chat main ps5_chat 0
-[ "$ps5_redirect" = 1 ] && [ "$ps5_chat" = 1 ] && { [ "$bili_chat" = 1 ] || [ "$ext_chat" = 1 ]; } || ps5_chat=0
-redirect_chat=
-block_chat=
-protect_chat=
-if [ "$ps5_chat" = 1 ]; then
-	# Display authorized chat locally on the PS5 over TCP 6667. Never
-	# forward or store credentials sent during the console handshake.
-	redirect_chat="iifname \"$device\" ip saddr $publisher tcp dport 6667 redirect to :6667"
-	block_chat="iifname \"$device\" ip saddr $publisher tcp dport 6667 reject with tcp reset"
-	protect_chat="ip daddr $router tcp dport 6667 iifname \"$device\" ip saddr $publisher counter accept
-		ip daddr $router tcp dport 6667 drop"
-fi
+# The media worker owns the table. Reloading chat changes only this set,
+# keeping all three comment rules in sync without interrupting the video.
+chat_ports=
+[ "$ps5_chat" != 1 ] || chat_ports='elements = { 6667 };'
 http_rules=
 http_scope=device
 http_limit=4
@@ -161,21 +148,23 @@ if [ "$ps5_redirect" = 1 ]; then
 table ip consolelive {}
 delete table ip consolelive
 table ip consolelive {
+	set ps5_chat_ports { type inet_service; $chat_ports }
 	chain redirect_ps5 {
 		type nat hook prerouting priority -105; policy accept;
 		iifname "$device" ip saddr $publisher tcp dport 1935 redirect to :11935
-		$redirect_chat
+		iifname "$device" ip saddr $publisher tcp dport @ps5_chat_ports redirect to :6667
 	}
 	chain block_forward {
 		type filter hook forward priority -5; policy accept;
 		iifname "$device" ip saddr $publisher tcp dport 1935 reject with tcp reset
-		$block_chat
+		iifname "$device" ip saddr $publisher tcp dport @ps5_chat_ports reject with tcp reset
 	}
 	chain protect {
 		type filter hook input priority -5; policy accept;
 		ip daddr $router tcp dport 11935 iifname "$device" ip saddr $publisher counter accept
 		ip daddr $router tcp dport 11935 drop
-		$protect_chat
+		ip daddr $router tcp dport @ps5_chat_ports iifname "$device" ip saddr $publisher counter accept
+		ip daddr $router tcp dport @ps5_chat_ports drop
 		$http_rules
 	}
 }

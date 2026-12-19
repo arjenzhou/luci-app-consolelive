@@ -9,6 +9,9 @@
 'require consolelive.studio as studio';
 
 const hostStatus = rpc.declare({ object:'consolelive', method:'status', expect:{ '':{} } });
+const getPublisher = rpc.declare({
+	object:'uci', method:'get', params:['config','section','option'], expect:{ value:'' }, reject:true
+});
 const getStatus = rpc.declare({ object:'livepanel', method:'status', expect:{ '':{} } });
 const canAccess = rpc.declare({
 	object:'session', method:'access', params:['scope','object','function'], expect:{ access:false }
@@ -19,7 +22,9 @@ const act = rpc.declare({
 const errors = {
 	certificate:_('Cannot read the default HTTPS certificate. Use a trusted browser to verify the first 32 characters of the SHA-256 certificate fingerprint. Only enter the pairing code if they match.'),
 	main_offline:_('The main broadcast has ended or changed. Verify the current session and try again.'),
-	stopped:_('Dashboard service stopped. Check Dashboard settings below.'),
+	ps5_offline:_('The PS5 chat connection changed. Check the broadcast and try again.'),
+	ps5_changed:_('Chat sources changed. Check the sources for this broadcast before sending to PS5.'),
+	stopped:_('The dashboard service is stopped. Check the settings for extra sources and second screens.'),
 	changed:_('The device request or chat sources changed. Request a new connection on the device and check its address.'),
 	permission:_('Check your permissions for this broadcast and the scope of platform authorization.'),
 	network:_('No private IPv4 address available on the selected network. Check network settings.'),
@@ -86,18 +91,17 @@ function disclosure(label, children, cls) {
 	]);
 }
 
-function dashboard(write, enabled) {
+function dashboard(write, enabled, settings, canConfigure) {
 	const secure = window.location.protocol === 'https:';
 	const canAct = write && secure;
 	const banner = txt('span', _('Connecting'), 'lp-badge');
 	banner.setAttribute('role', 'status');
+	banner.hidden = true;
 	const head = box('lp-head', [
-		E('h2', {}, [setup.emblem(), setup.wordmark(), txt('span', _('Live Dashboard'), 'lp-title')]),
-		banner
+		E('h2', {}, [setup.emblem(), setup.wordmark(), txt('span', _('Live Dashboard'), 'lp-title')])
 	]);
-	const title = txt('h3', _('View chat on your phone or TV'));
 	const hint = txt('p', '');
-	const mode = box('lp-intro', [title, hint]);
+	const mode = box('lp-intro', [hint]);
 	const notice = E('div', {class:'lp-notice', role:'alert', tabindex:'-1'});
 	const actions = [];
 	const protectedInputs = [];
@@ -160,9 +164,172 @@ function dashboard(write, enabled) {
 			await refresh();
 		}
 	}
-	const demo = action(_('Try sample chat'), 'lp-main', () => call('demo'));
+
+	// Native PS5 comments belong to the relay. They never require a second
+	// screen, a PIN, or a running livepanel service.
+	const ps5State = txt('span', _('Connecting'), 'lp-badge');
+	ps5State.setAttribute('role', 'status');
+	const ps5Hint = txt('p', '');
+	const ps5Next = E('a', {class:'lp-url'});
+	const ps5Toggle = button('', '', changeConsole);
+	const ps5Note = txt('p', '', 'lp-muted');
+	const direct = action('', '', () => {
+		if (status.ps5_forwarding) return call('ps5_stop');
+		if (!current || !directSources.length) return;
+		return call('ps5_start', {session:current, sources:directSources, revision:status.revision, approved:true});
+	});
+	const consoleActions = box('lp-actions', [ps5Toggle, ps5Next, httpsPage]);
+	const directRow = box('lp-actions lp-direct', [ps5Note, direct]);
+	const consoleTask = E('section', {class:'lp-console', 'aria-labelledby':'lp-console-title'}, [
+		box('lp-row', [E('h3', {id:'lp-console-title'}, _('Show chat on PS5')), ps5State]),
+		ps5Hint, directRow, consoleActions
+	]);
+	let hostSnapshot = {}, target = '', directSources = [];
+	const pending = _('You have pending changes in LuCI. Apply or revert them before changing PS5 chat.');
+	async function publisher() {
+		const address = await getPublisher('consolelive', 'main', 'publisher').catch(() => '');
+		return typeof address === 'string' && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(address) ? address : '';
+	}
+	async function changeConsole() {
+		if (!canConfigure || !canAct || busy || ps5Toggle.hidden || !target) return;
+		const before = hostSnapshot, device = target;
+		const value = before.ps5_chat ? '0' : '1';
+		busy = true;
+		const id = ++serial;
+		ps5Toggle.disabled = true;
+		actions.forEach(el => el.disabled = true);
+		message('');
+		try {
+			// UCI apply covers the entire LuCI session. Never apply another form's edits.
+			const [host, address, changes] = await Promise.all([hostStatus(), publisher(), uci.changes()]);
+			if (id !== serial || document.hidden) return;
+			if (!changes || Object.keys(changes).length) return message(pending);
+			if (address !== device || !host.enabled || !host.ps5_redirect ||
+			    host.ps5_chat !== before.ps5_chat || host.session !== before.session)
+				return message(_('The PS5 or broadcast changed. Check the current device and try again.'));
+			await uci.callSet('consolelive', 'main', {ps5_chat:value});
+			const staged = await uci.changes();
+			const edits = staged.consolelive || [];
+			if (Object.keys(staged).length !== 1 || edits.length !== 1 ||
+			    edits[0][0] !== 'set' || edits[0][1] !== 'main' || edits[0][2] !== 'ps5_chat' || edits[0][3] !== value)
+				return message(pending);
+			await uci.apply();
+		} catch {
+			if (id === serial) message(_('Could not apply PS5 chat settings. Check permissions and pending changes in LuCI.'));
+		} finally {
+			busy = false;
+			await refresh();
+		}
+	}
+
+	function updateConsole(host, address) {
+		hostSnapshot = host;
+		target = address;
+		const native = host.enabled && host.ps5_redirect;
+		const on = native && host.ps5_chat;
+		const configured = host.chat_sources === true;
+		const joined = on && host.irc === 'ready' && host.irc_clients > 0;
+		const active = joined && !!current;
+		const forwarding = !!status.ps5_forwarding && active;
+		const sources = status.states || {};
+		directSources = ['bili','douyin'].filter(key => sources[key] === 'live');
+		const standalone = canAct && status.ok && !status.demo && directSources.length > 0;
+		const ready = host.chat === 'ready' || forwarding;
+		let label = _('Off'), tone = '', next = '', tab = 'chat';
+		let advice = _('On PS5, open Control Center, select the broadcast card and turn on Display Chat.');
+		if (!secure) {
+			label = _('HTTPS required');
+			advice = _('Use a trusted HTTPS connection to manage PS5 chat.');
+		} else if (typeof host.enabled !== 'boolean') {
+			label = _('Status unavailable');
+			advice = _('Cannot read Live Management status. Retrying automatically.');
+		} else if (!native) {
+			next = _('Set up PS5 broadcast');
+			tab = 'media';
+			advice = host.enabled ? _('The current source is a streaming app. Select PS5 broadcast to use the console chat overlay.')
+				: _('Set up the PS5 video source first. You only need to start the broadcast on the console.');
+		} else if (host.state === 'stopped' || host.installed === false) {
+			label = _('Relay unavailable');
+			tone = 'lp-error';
+			tab = 'media';
+			next = _('Check video relay');
+			advice = _('Check the PS5 address and relay settings in Live Management.');
+		} else if (!on) {
+			if (!configured && !standalone) {
+				next = _('Choose chat sources');
+				advice = _('Choose a chat source, then enable PS5 chat. No phone or TV pairing is needed.');
+			} else {
+				advice = configured
+					? _('New messages go to your PS5 (%s). Nothing is posted to Twitch chat.').format(target)
+					: _('Enable PS5 chat, then choose to send this broadcast’s chat when the console connects.');
+			}
+		} else if (host.irc !== 'ready') {
+			label = _('PS5 chat unavailable');
+			tone = 'lp-error';
+			advice = host.irc === 'error' ? _('Could not open the PS5 chat port')
+				: _('Check the PS5 chat settings in Live Management. This page will retry automatically.');
+			next = _('Check chat settings');
+		} else if (!configured && !standalone) {
+			label = _('Waiting for a chat source');
+			tone = 'lp-wait';
+			next = _('Choose chat sources');
+			advice = _('Select an authorized source to send new messages to PS5.');
+		} else if (!current) {
+			label = host.state === 'stalled' ? _('Video stalled') : _('Waiting for PS5 broadcast');
+			tone = 'lp-wait';
+			advice = host.state === 'stalled' ? _('Chat delivery pauses until the PS5 video resumes.')
+				: _('Start broadcasting on PS5. In Control Center, open the broadcast card and turn on Display Chat.');
+		} else if (!joined) {
+			label = _('Waiting for PS5 chat');
+			tone = 'lp-wait';
+		} else if (!ready) {
+			label = _('PS5 chat connected');
+			tone = 'lp-wait';
+			advice = standalone ? '' : _('No chat source is connected. Check its authorization or connection.');
+			if (!standalone) next = _('Check chat settings');
+		} else {
+			label = host.ps5_sent ? _('Chat sent to PS5') : _('PS5 chat connected');
+			tone = 'lp-on';
+			advice = host.ps5_sent ? _('If you can see chat during Remote Play, no second screen is needed. Otherwise, check Display Chat on your PS5.')
+				: _('Waiting for the next message…');
+		}
+		if (ps5State.textContent !== label) ps5State.textContent = label;
+		ps5State.className = 'lp-badge ' + tone;
+		ps5Next.textContent = next;
+		ps5Next.href = manage + '#' + tab;
+		ps5Next.hidden = !canAct || !next;
+		httpsPage.hidden = secure;
+		ps5Toggle.hidden = !canAct || !canConfigure || !native || !target ||
+			(!on && (!configured && !standalone || host.state === 'stopped' || host.installed === false));
+		ps5Toggle.disabled = busy || ps5Toggle.hidden;
+		ps5Toggle.textContent = on ? _('Turn off PS5 chat') : _('Enable PS5 chat');
+		ps5Toggle.className = 'cbi-button lp-button' + (on ? '' : ' lp-main');
+		ps5Toggle.title = target ? _('PS5 LAN IP address') + ' ' + target : '';
+		if (secure && !canConfigure && !active && typeof host.enabled === 'boolean')
+			advice = _('Only an administrator can change PS5 chat settings.');
+		else if (canConfigure && native && !target) {
+			ps5Next.hidden = false;
+			ps5Next.textContent = _('Set up PS5 broadcast');
+			ps5Next.href = manage + '#media';
+			advice = _('Check the PS5 address and relay settings in Live Management.');
+		}
+		ps5Hint.textContent = advice;
+		ps5Hint.hidden = !advice;
+		ps5Next.className = ps5Toggle.hidden ? 'lp-button lp-main' : 'lp-url';
+		consoleActions.hidden = ps5Next.hidden && ps5Toggle.hidden && httpsPage.hidden;
+		directRow.hidden = !standalone || !active;
+		const sourceNames = directSources.length === 2 ? _('Bilibili and Douyin') : names[directSources[0]] || '';
+		ps5Note.textContent = forwarding ? _('Also sending %s chat for this broadcast.').format(sourceNames)
+			: (status.ps5_interrupted ? _('Sending stopped. Check the current sources before restarting.') : '');
+		ps5Note.hidden = !ps5Note.textContent;
+		direct.textContent = forwarding ? _('Stop sending dashboard chat') : _('Send %s chat to PS5 for this broadcast').format(sourceNames);
+		direct.className = 'cbi-button lp-button' + (forwarding ? '' : ' lp-main');
+		direct.disabled = busy || directRow.hidden;
+	}
+
+	const demo = action(_('Try sample chat'), '', () => call('demo'));
 	const endDemo = action(_('End demo'), '', () => call('demo_stop'));
-	const start = box('lp-actions', [demo, chatPage, httpsPage]);
+	const start = box('lp-actions', [demo, chatPage]);
 	const clear = action(_('Clear chat'), '', () => call('clear'));
 	const latest = box('lp-scroll', []);
 	const previewHeading = txt('h3', _('Recent chat'));
@@ -403,8 +570,12 @@ function dashboard(write, enabled) {
 	const stop = action(_('Stop all'), 'lp-stop', () => call('stop', {}, wipe));
 	const stopNote = txt('small', _('Chat from Live Management will resume automatically. To stop syncing, disable the source in Live Management.'));
 	const stopAll = box('lp-actions', [stop, stopNote]);
-	const tools = disclosure(_('More tools'), [biliPanel, dyPanel, videoPanel, stopAll, watchPage], 'lp-tools');
-	const task = box('lp-task', [mode, start]);
+	const tools = disclosure(_('More tools'), [biliPanel, dyPanel, hostRow, videoPanel, stopAll, watchPage], 'lp-tools');
+	const showSettings = button(_('Open settings'), '', () => {
+		settings.open = true;
+		settings.querySelector('summary')?.focus();
+	});
+	const task = box('lp-task', [mode, start, showSettings]);
 
 	function wipe() {
 		for (const field of protectedInputs) field.value = '';
@@ -445,7 +616,7 @@ function dashboard(write, enabled) {
 		const url = !pairForm.hidden ? origin + '/livepanel/' : '';
 		if (displayURL.input.value !== url) displayURL.input.value = url;
 		gateway.textContent = (status.host || '') + port;
-		showAddress(url);
+		showAddress(secondary.open ? url : '');
 		showRequests(pairForm.hidden ? [] : status.requests || []);
 		if (!granted || !ready) paired.textContent = expiry.textContent = '';
 		else {
@@ -474,7 +645,10 @@ function dashboard(write, enabled) {
 			const show = s[id] && !['off', 'ended'].includes(s[id]);
 			state.hidden = !show;
 			state.textContent = show ? labels[s[id]] || _('Connection failed. Check settings and try again.') : '';
-			if (show && before[id] !== s[id]) tools.open = group.open = true;
+			if (show && before[id] !== s[id]) {
+				group.open = true;
+				if (s[id] !== 'live' && s[id] !== 'connecting') tools.open = true;
+			}
 		}
 		if (s.bili !== 'pending') {
 			link.removeAttribute('href');
@@ -518,7 +692,7 @@ function dashboard(write, enabled) {
 		return sending;
 	}
 
-	function update(data, host = {}) {
+	function update(data, host = {}, address = '') {
 		const previous = status;
 		status = data || {};
 		const s = status.states || {};
@@ -534,20 +708,26 @@ function dashboard(write, enabled) {
 		for (const el of actions) el.disabled = busy || !available;
 		if (!ok || (previous.host && previous.host !== status.host)) wipe();
 		const sending = updateTools(previous, available);
+		updateConsole(host, address);
+		if (ready && ((status.pair !== previous.pair && ['pending', 'paired'].includes(status.pair)) ||
+		    (!previous.demo && status.demo)))
+			secondary.open = true;
 		const summary = !ok ? (write && status.error === 'stopped' && !enabled ? _('Disabled') : _('Service unavailable'))
-			: !status.host ? _('Network unavailable') : status.demo ? _('Demo active') : live ? _('Chat ready')
+			: !status.host ? _('Network unavailable') : status.requests?.length ? _('Device requesting access')
+			: status.pair === 'paired' ? _('Connected') : status.pair === 'pending' ? _('Waiting for a connection')
+			: status.demo ? _('Demo active') : live ? _('Chat ready')
 			: connecting ? _('Connecting') : pending ? _('Waiting for authorization') : _('Waiting for chat');
 		if (banner.textContent !== summary) banner.textContent = summary;
+		updateBanner();
 		banner.className = 'lp-badge ' + (ok && live ? 'lp-on' : ok && status.host ? 'lp-wait' : '');
 		mode.hidden = !!ready;
-		title.textContent = _('View chat on your phone or TV');
 		hint.textContent = _('Chat from Live Management appears automatically. Try the 5-minute demo without going live.');
 		if (!secure) hint.textContent = _('Pairing needs a trusted HTTPS connection. Check the router certificate.');
 		else if (!write) hint.textContent = (sending ? _('Temporary video relay — %s.').format(labels[s.video]) + ' ' : '') +
 			_('This account can only view status. Pairing a device requires administrator permissions.');
 		else if (!ok && status.error === 'stopped' && !enabled)
-			hint.textContent = _('Select Enable Live Dashboard, then Save & Apply. Try it without going live.');
-		else if (!ok) hint.textContent = _('Cannot reach the dashboard service. Check Dashboard settings. This page will retry automatically.');
+			hint.textContent = _('To use a second screen, enable the dashboard service and select Save & Apply.');
+		else if (!ok) hint.textContent = _('Cannot reach the dashboard service. Check its settings. This page will retry automatically.');
 		else if (!status.host) hint.textContent = errors.network;
 		else if (pending) hint.textContent = _('Complete Bilibili authorization below. You can pair a device once connected.');
 		else if (connecting) hint.textContent = s.douyin === 'waiting'
@@ -561,9 +741,9 @@ function dashboard(write, enabled) {
 		endDemo.hidden = !available || !status.demo;
 		demo.disabled = demo.disabled || demo.hidden;
 		chatPage.hidden = !available || !!running || host.chat === 'ready';
-		httpsPage.hidden = secure;
-		start.hidden = demo.hidden && chatPage.hidden && httpsPage.hidden;
-		task.hidden = mode.hidden && start.hidden;
+		start.hidden = demo.hidden && chatPage.hidden;
+		showSettings.hidden = !canAct || (ok && !!status.host);
+		task.hidden = mode.hidden && start.hidden && showSettings.hidden;
 		updatePair(previous, ready);
 		const rows = (status.rows || []).slice(status.demo ? -1 : -5);
 		preview.hidden = !ready;
@@ -588,14 +768,28 @@ function dashboard(write, enabled) {
 	async function refresh() {
 		if (busy || document.hidden) return;
 		const id = ++serial;
-		const [value, host] = await Promise.all([
+		const [value, host, address] = await Promise.all([
 			(canAct ? act('preview', '{}') : getStatus()).catch(() => ({})),
-			(canAct ? hostStatus() : Promise.resolve({})).catch(() => ({}))
+			secure ? hostStatus().catch(() => ({})) : {},
+			canConfigure ? publisher() : ''
 		]);
-		if (id === serial && !document.hidden) update(value, host || {});
+		if (id === serial && !document.hidden) update(value, host || {}, address);
 	}
-	const page = box('lp-dashboard', [head, task, notice, result, preview, pairChanged, pairForm, hostRow, tools]);
-	for (const node of [task, preview, result, pairForm, pairChanged, hostRow, tools]) node.hidden = true;
+	const secondary = E('details', {class:'lp-fold lp-secondary'}, [
+		E('summary', {}, [txt('span', _('Read chat on a separate phone or TV (optional)')), banner]),
+		box('lp-stack', [task, result, preview, pairChanged, pairForm])
+	]);
+	function updateBanner() {
+		banner.hidden = !secondary.open && !status.requests?.length &&
+			!status.demo && !['pending', 'paired'].includes(status.pair);
+	}
+	secondary.addEventListener('toggle', () => {
+		updateBanner();
+		if (!secondary.open) showAddress('');
+		else if (!pairForm.hidden) showAddress(displayURL.input.value);
+	});
+	const page = box('lp-dashboard', [head, consoleTask, notice, secondary, tools, settings]);
+	for (const node of [consoleActions, directRow, task, preview, result, pairForm, pairChanged, hostRow, tools]) node.hidden = true;
 	window.addEventListener('pagehide', () => { ++serial; wipe(); });
 	document.addEventListener('visibilitychange', () => {
 		if (document.hidden) {
@@ -629,10 +823,10 @@ return view.extend({
 
 	async render(settings) {
 		const enabled = settings && uci.get('livepanel', 'main', 'enabled') === '1';
-		const assemble = (write, node) => box('lp-root', [
+		const assemble = (write, node, canConfigure = false) => box('lp-root', [
 			E('link', {rel:'stylesheet',href:L.resource('consolelive/consolelive.css')}),
 			E('link', {rel:'stylesheet',href:L.resource('livepanel/panel.css')}),
-			dashboard(write, enabled), node
+			dashboard(write, enabled, node, canConfigure)
 		]);
 		const readonly = () => {
 			this.handleSave = this.handleSaveApply = this.handleReset = null;
@@ -642,7 +836,8 @@ return view.extend({
 		const m = new form.Map('livepanel');
 		const s = m.section(form.NamedSection, 'main', 'panel');
 		s.addremove = false;
-		let o = s.option(form.Flag, 'enabled', _('Enable Live Dashboard'));
+		let o = s.option(form.Flag, 'enabled', _('Enable dashboard service'),
+			_('For extra chat sources, temporary relays and second screens. PS5 chat from Live Management works without this service.'));
 		o.rmempty = false;
 		o = s.option(widgets.NetworkSelect, 'network', _('Allowed LAN'), _('Only devices you approve on the same LAN can connect.'));
 		o.nocreate = true;
@@ -677,9 +872,8 @@ return view.extend({
 		if (m.readonly) return readonly();
 		const content = enabled
 			? [txt('p', _('Applying changes disconnects the display and stops the current dashboard session and temporary relay.')), node] : [node];
-		const section = disclosure(_('Dashboard settings'), content, 'lp-settings cl-page');
-		section.open = !enabled;
+		const section = disclosure(_('Extra sources and second screen settings'), content, 'lp-settings cl-page');
 		section.addEventListener('validation-failure', () => { section.open = true; });
-		return assemble(true, section);
+		return assemble(true, section, await canAccess('uci', 'consolelive', 'write').catch(() => false) === true);
 	}
 });

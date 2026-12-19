@@ -13,7 +13,9 @@
 
 这是此项目的核心场景之一。用户在 PS5 上点原生「播送」并选择 Twitch 后，路由器把配置的 PS5 地址发往 TCP 1935 的媒体连接转到本机 11935 接收，同时阻断同来源直连 1935 的转发流量，再把本场音视频交给局域网播放器或本场明确选择且已授权的目标。主机无需修改网络或播送目标。Twitch 不接收音视频，包括启动、重连和故障期间。
 
-[索尼的 PS5 播送说明](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)描述了关联账号和选择串流服务的流程。[Twitch 的主机播送说明](https://help.twitch.tv/s/article/streaming-from-a-game-console?language=en_US)说明了选择 Twitch 后画面和声音的去向。PS5 的系统播送界面没有面向普通账号的自定义 RTMP 地址选项。主机不改的方案依赖 PS5 的 Twitch 媒体连接走 TCP 1935 明文 RTMP；路由器按来源 IP 重定向该端口，不处理 TLS 或 Twitch 凭据。可选启用 PS5 本地弹幕显示后，同一来源发往 TCP 6667 的播送评论连接也会转到本机：本机按 IRCv3 文本协议应答握手并推送已授权的官方弹幕正文，使主机将本地弹幕显示在播送界面；握手时主机发送的认证信息会被忽略，不保存、不记录也不转发，本机不连接或写入 Twitch 聊天室。该功能依赖主机固件仍使用明文 TCP 6667，升级到 TLS 或 WSS 后会失效。主机仍可能访问 Twitch 的账号或开播接口，但音视频媒体走本地接收端口。需按下列条件核对实际去向。
+[索尼的 PS5 播送说明](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)描述了关联账号和选择串流服务的流程。[Twitch 的主机播送说明](https://help.twitch.tv/s/article/streaming-from-a-game-console?language=en_US)说明了选择 Twitch 后画面和声音的去向。PS5 的系统播送界面没有面向普通账号的自定义 RTMP 地址选项。主机不改的方案依赖 PS5 的 Twitch 媒体连接走 TCP 1935 明文 RTMP；路由器按来源 IP 重定向该端口，不处理 TLS 或 Twitch 凭据。可选启用 PS5 本地弹幕显示后，同一来源发往 TCP 6667 的播送评论连接也会转到本机：本机按 IRCv3 文本协议应答握手并向主机连接推送获准的本场弹幕正文，是否在播送界面显示需实机确认；握手时主机发送的认证信息会被忽略，不保存、不记录也不转发，本机不连接或写入 Twitch 聊天室。该功能依赖主机固件仍使用明文 TCP 6667，升级到 TLS 或 WSS 后会失效。主机仍可能访问 Twitch 的账号或开播接口，但音视频媒体走本地接收端口。需按下列条件核对实际去向。
+
+2026 年 12 月 20 日另核对了[PS5 播送功能卡](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)和[Remote Play 使用限制](https://www.playstation.com/zh-hans-cn/support/games/ps4-remote-play-connection-troubleshooting/)。前者提供「显示聊天」，后者将同时播送的限制列在遥控 PS4 主机的场景。两份说明均未保证每个 PS5 串流客户端都能显示主机聊天层。实机验收时分别核对主机本地画面和串流端能否看到同一条获准的新消息，记录固件和客户端版本，避免记录聊天正文或身份。无需为此配对副屏。
 
 本地可以独立研究自有 PlayStation 的视频输入，不要求先获得索尼合作资质。涉及其他服务的步骤仍要单独核实，例如 [Twitch 的标准推流地址](https://dev.twitch.tv/docs/video-broadcast/)包含开播授权密钥。本机不接管这类认证会话，只按配置的来源地址接收被转到本机 11935 的媒体连接。项目例外范围见[合规记录](compliance.md#playstation-输入的本地开发范围)。
 

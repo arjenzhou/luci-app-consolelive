@@ -293,10 +293,14 @@ function layout(section, accounts, select) {
 						take('ext_chat', 'ext_chat_key'))
 				])
 			]);
-			const shared = fields(_('Display and filters'), [...take('ps5_chat', 'blocked'),
+			const consoleOutput = E('div', {class:'cl-fields cl-chat-shared cl-ps5'}, [
+				...take('ps5_chat'),
+				E('a', {class:'cl-ps5-link', href:L.url('admin', 'services', 'consolelive', 'panel')}, _('Check PS5 chat on the Live Dashboard'))
+			]);
+			const shared = fields(_('Chat filters'), [...take('blocked'),
 				E('p', { class: 'cl-local-note' }, _('These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends.'))]);
 			shared.classList.add('cl-chat-shared');
-			nodes.append(sources, shared);
+			nodes.append(consoleOutput, sources, shared);
 		}
 		return nodes;
 	};

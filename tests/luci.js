@@ -33,7 +33,7 @@ function element(name, attrs = {}, content = []) {
 		prepend(...nodes) { this.children.unshift(...nodes); },
 		replaceChildren(...nodes) { this.children = nodes; },
 		querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
-		addEventListener(event, handler) { if (['click', 'input'].includes(event)) this[event] = handler; },
+		addEventListener(event, handler) { if (['click', 'input', 'toggle'].includes(event)) this[event] = handler; },
 		getContext() { return null; }
 	};
 }
@@ -84,7 +84,7 @@ class Form {
 
 const bindings = {
 	_: text => { assert.ok(Object.hasOwn(translations, text), text); return translations[text]; },
-	E: element, L: {resource: x => x, toArray: v => v || []},
+	E: element, L: {resource: x => x, toArray: v => v || [], url: (...parts) => '/' + parts.join('/')},
 	document: {createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
 	window: {addEventListener() {}}, requestAnimationFrame() {},
 	uci, form: {Map: Form}, widgets: {}, ui: {}, poll: {add(fn) { poller = fn; }},
@@ -222,9 +222,8 @@ async function test() {
 	const legacy = bindings.accounts.settings({}, {taboption: (_, ...args) => field(...args)});
 	assert.ok(legacy.dy_secret.password && legacy.dy_client && legacy.dy_redirect);
 	delete values.dy_redirect;
-	assert.deepEqual(fields.get('ps5_chat').deps,
-		[[{ps5_redirect: '1', bili_chat: '1'}], [{ps5_redirect: '1', ext_chat: '1'}]]);
-	assert.deepEqual(fields.get('blocked').deps, [['bili_chat', '1'], ['ext_chat', '1']]);
+	assert.deepEqual(fields.get('ps5_chat').deps, [['ps5_redirect', '1']]);
+	assert.deepEqual(fields.get('blocked').deps, [['bili_chat', '1'], ['ext_chat', '1'], [{ps5_redirect:'1', ps5_chat:'1'}]]);
 	assert.deepEqual(fields.get('ext_chat_key').deps, [['ext_chat', '1']]);
 	assert.deepEqual(fields.get('bili_profile').choices, ['', 'mine']);
 	assert.deepEqual(fields.get('approved').deps, [['enabled', '1']]);
@@ -281,9 +280,10 @@ async function test() {
 	assert.equal(serverRow.hidden, false);
 	assert.equal(serverRow.children[0].value, input);
 	assert.match(serverNote.textContent, /请勿在 PS5 上选择 Twitch 开播/);
-	status = {...status, ps5_redirect: true};
+	status = {...status, ps5_redirect: true, chat: 'waiting'};
 	await poller();
 	assert.equal(video.textContent, '等待 PS5 播送');
+	assert.equal(header.children[1].children[1].hidden, true);
 	assert.equal(serverRow.hidden, true);
 	assert.equal(serverRow.children[0].value, '');
 	assert.match(ps5Hint.textContent, /播送 → Twitch/);
@@ -316,7 +316,7 @@ async function test() {
 	assert.match(header.children[1].children[1].textContent, /^弹幕已连接/);
 	status = {...status, ps5_redirect: true, ps5_chat: true, irc: 'ready', irc_clients: 1};
 	await poller();
-	assert.match(header.children[1].children[1].textContent, /PS5 弹幕已连接/);
+	assert.match(header.children[1].children[1].textContent, /PS5 聊天已连接/);
 	assert.equal(ps5Hint.hidden, true);
 	assert.equal(serverRow.hidden, true);
 	assert.equal(playRow.hidden, false);
@@ -348,17 +348,32 @@ async function panelTest() {
 		revision: 'first', rows: [{source: 'ext', at: 1, text: '测试正文'}]};
 	bindings.location = bindings.window.location = {protocol: 'https:', hostname: preview.host, port: '8443'};
 	bindings.document.addEventListener = () => {};
-	bindings.L.url = (...parts) => '/' + parts.join('/');
-	let read = true, control = true, loads = 0;
+	let read = true, control = true, loads = 0, stopped = false;
+	let address = '192.168.1.60', staged = {}, applied = 0;
 	const actions = [];
-	const host = {state: 'streaming', enabled: true, session: 'test'};
+	const host = {state: 'streaming', enabled: true, session: 'test', ps5_redirect: true,
+		ps5_chat: false, chat_sources: true, irc: 'ready', irc_clients: 0, chat: 'ready'};
+	uci.changes = async () => structuredClone(staged);
+	uci.callSet = async (config, section, data) => {
+		assert.deepEqual([config, section, Object.keys(data)], ['consolelive', 'main', ['ps5_chat']]);
+		staged = {consolelive: [['set', 'main', 'ps5_chat', data.ps5_chat]]};
+	};
+	uci.apply = async () => {
+		assert.deepEqual(Object.keys(staged), ['consolelive']);
+		host.ps5_chat = staged.consolelive[0][3] === '1';
+		staged = {};
+		applied++;
+	};
 	bindings.rpc.declare = ({object,method}) => async (key, input) => {
 		if (object === 'session') return key === 'ubus' ? control : read;
-		if (object !== 'livepanel') return host;
+		if (object === 'uci') return address;
+		if (object !== 'livepanel') return structuredClone(host);
+		if (stopped) return {ok:false, error:'stopped'};
 		if (method === 'status') return preview;
 		if (key === 'preview') return structuredClone(preview);
 		const data = JSON.parse(input);
 		actions.push([key, data]);
+		if (key === 'ps5_start' || key === 'ps5_stop') preview.ps5_forwarding = key === 'ps5_start';
 		if (key === 'display_qr') return {ok: true, qr: []};
 		if (key === 'pair') {
 			preview.pair = 'pending';
@@ -382,8 +397,86 @@ async function panelTest() {
 	const group = (node, cls) => node.attrs.class?.split(' ').includes(cls) ? node
 		: node.children.filter(n => typeof n === 'object').map(n => group(n, cls)).find(Boolean);
 	await poller();
-	assert.equal(find(page, '直播管理').attrs.class, 'lp-tag');
+	const secondary = group(page, 'lp-secondary'), ps5 = group(page, 'lp-console');
+	const dash = group(page, 'lp-dashboard');
+	assert.ok(dash.children.indexOf(ps5) < dash.children.indexOf(secondary));
+	assert.ok(!secondary.open && !group(page, 'lp-settings').open);
 	assert.equal(group(page, 'lp-tools').open, undefined);
+	assert.ok(!group(secondary, 'lp-settings'));
+	assert.deepEqual(actions, []);
+	stopped = true;
+	await poller();
+	const enable = find(ps5, '开启 PS5 弹幕');
+	assert.equal(enable.hidden, false);
+	staged = {network: [['set', 'lan', 'mtu', '1400']]};
+	await enable.click();
+	assert.equal(applied, 0);
+	assert.ok(staged.network);
+	assert.match(group(page, 'lp-notice').textContent, /待应用/);
+	staged = {};
+	address = '192.168.1.61';
+	await enable.click();
+	assert.equal(applied, 0);
+	assert.match(group(page, 'lp-notice').textContent, /场次已变化/);
+	await enable.click();
+	assert.equal(applied, 1);
+	assert.ok(host.ps5_chat && find(ps5, '等待 PS5 聊天连接'));
+	host.irc_clients = 1;
+	await poller();
+	assert.ok(find(ps5, 'PS5 聊天已连接'));
+	host.ps5_sent = true;
+	await poller();
+	assert.ok(find(ps5, '已向 PS5 发送弹幕'));
+	host.state = 'stalled';
+	await poller();
+	assert.ok(find(ps5, '画面中断'));
+	host.state = 'streaming';
+	host.irc = 'rules';
+	await poller();
+	assert.ok(find(ps5, 'PS5 弹幕暂不可用'));
+	host.irc = 'ready';
+	host.ps5_redirect = false;
+	await poller();
+	assert.ok(find(ps5, '设置 PS5 播送').href.endsWith('/main#media'));
+	assert.ok(enable.hidden);
+	host.ps5_redirect = true;
+	host.chat_sources = false;
+	await poller();
+	assert.ok(find(ps5, '选择弹幕来源').href.endsWith('/main#chat'));
+	assert.ok(!secondary.open && !group(page, 'lp-settings').open);
+	await find(secondary, '打开设置').click();
+	assert.ok(group(page, 'lp-settings').open);
+	stopped = false;
+	preview.states.douyin = 'live';
+	host.chat = 'off';
+	host.ps5_sent = false;
+	await poller();
+	assert.deepEqual(actions, []);
+	assert.ok(!group(page, 'lp-tools').open);
+	const directRow = group(ps5, 'lp-direct');
+	assert.ok(ps5.children.indexOf(directRow) < ps5.children.findIndex(row => row.children.includes(enable)));
+	await find(ps5, '本场将抖音弹幕推到 PS5').click();
+	assert.deepEqual(actions.at(-1), ['ps5_start',
+		{session:'test', sources:['douyin'], revision:'first', approved:true}]);
+	await find(ps5, '停止推送看板弹幕').click();
+	assert.deepEqual(actions.at(-1), ['ps5_stop', {}]);
+	delete preview.states.douyin;
+	group(page, 'lp-tools').open = false;
+	host.chat_sources = true;
+	await find(ps5, '关闭 PS5 弹幕').click();
+	assert.equal(applied, 2);
+	assert.equal(host.ps5_chat, false);
+	actions.length = 0;
+	preview.requests = ['192.168.1.2'];
+	await poller();
+	assert.ok(!secondary.open && find(secondary, '有设备申请连接'));
+	delete preview.requests;
+	await poller();
+	assert.deepEqual(actions, []);
+	secondary.open = true;
+	await secondary.toggle();
+	assert.equal(find(page, '直播管理').attrs.class, 'lp-tag');
+	assert.equal(group(page, 'lp-tools').open, false);
 	assert.equal(group(page, 'lp-pair').hidden, true); // No device has been granted access.
 	assert.equal(group(page, 'lp-address').hidden, false);
 	assert.equal(find(page, '试用示例弹幕').hidden, true);
@@ -455,6 +548,7 @@ async function panelTest() {
 	assert.equal(view.handleSave, null);
 	assert.equal(find(viewer, '试用示例弹幕').disabled, true);
 	assert.equal(find(viewer, '生成配对码').disabled, true);
+	assert.equal(find(viewer, '开启 PS5 弹幕').hidden, true);
 	control = false;
 	const denied = await load('view/livepanel').render(true);
 	await poller();
@@ -467,6 +561,9 @@ async function panelTest() {
 	assert.equal(loads, 1);
 	assert.equal(group(plain, 'lp-tools').hidden, true);
 	assert.equal(find(plain, '生成配对码').disabled, true);
+	assert.ok(find(plain, '需要 HTTPS'));
+	assert.ok(find(plain, '开启 PS5 弹幕').hidden);
+	assert.equal(applied, 2);
 
 	// Render from source without a catalog, as on a new English LuCI install.
 	bindings._ = text => text;
