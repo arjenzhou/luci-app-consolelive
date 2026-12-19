@@ -63,6 +63,7 @@ uci() {
             (self.state / ("consolelive.main." + name)).write_text("legacy")
         (self.work / "twitch-oauth.json").touch()
         (self.work / "comments").touch()
+        (self.work / "irc").touch()
         (self.work / "owned-target.json").touch()
         self.execute()
         values = {f.name: f.read_text() for f in self.state.iterdir()}
@@ -167,6 +168,40 @@ nft() { :; }
 
 
 class PackagingAndInstaller(unittest.TestCase):
+    def test_makefile_and_package_layout(self):
+        makefile = (ROOT / "Makefile").read_text()
+        self.assertIn("include ../../luci.mk", makefile)
+        self.assertIn("PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>", makefile)
+        self.assertIn("LUCI_MAINTAINER:=Zhou Yang <github@arjenzhou.com>", makefile)
+        self.assertIn("define Package/luci-app-consolelive/conffiles", makefile)
+        self.assertIn("/etc/config/consolelive", makefile)
+        self.assertIn("/etc/config/livepanel", makefile)
+        self.assertIn("define Package/luci-app-consolelive/postinst", makefile)
+        self.assertIn("chmod 600 /etc/config/consolelive", makefile)
+        self.assertIn("define Package/luci-app-consolelive/prerm", makefile)
+        self.assertIn("define Package/luci-app-consolelive/postrm", makefile)
+        self.assertTrue((ROOT / "po/templates/consolelive.pot").is_file())
+        self.assertTrue((ROOT / "po/zh_Hans/consolelive.po").is_file())
+
+    def test_openwrt_sync_copies_package_files_only(self):
+        with tempfile.TemporaryDirectory() as name:
+            luci = Path(name)
+            (luci / "applications").mkdir()
+            subprocess.run(["sh", str(ROOT / "scripts/openwrt-sync.sh"), str(luci)],
+                           check=True, timeout=10)
+            dest = luci / "applications/luci-app-consolelive"
+            for rel in ("Makefile", "htdocs/luci-static/resources/view/consolelive.js",
+                        "root/usr/libexec/consolelive_irc.py", "root/usr/libexec/rpcd/consolelive",
+                        "po/templates/consolelive.pot", "po/zh_Hans/consolelive.po"):
+                self.assertEqual((dest / rel).read_bytes(), (ROOT / rel).read_bytes())
+            self.assertFalse((dest / "tests").exists())
+            self.assertFalse((dest / "docs").exists())
+            stale = dest / "root/stale"
+            stale.write_text("old")
+            subprocess.run(["sh", str(ROOT / "scripts/openwrt-sync.sh"), str(luci)],
+                           check=True, timeout=10)
+            self.assertFalse(stale.exists())
+
     def test_makefile_and_build_dependencies_match(self):
         makefile = (ROOT / "Makefile").read_text()
         build = (ROOT / "build.sh").read_text()

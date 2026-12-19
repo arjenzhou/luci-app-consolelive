@@ -11,6 +11,7 @@
 - **Stream without a platform stream key**: add the LAN playback link as a video source in the platform's official desktop streaming software or OBS, then go live as usual.
 - **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of official chat from third-party open platforms.
 - **Secondary-screen and TV chat dashboard**: built-in live dashboard page and Android TV client source (`companion/tv/`). Pair a secondary browser or TV with a one-time 8-digit code and view chat in large text.
+- **Local extension protocols**: loopback-only external broadcast broker and external chat injection endpoints with independent bearer keys, for connecting authorized local streaming or chat tools on the router.
 - **Native PS5 on-screen chat**: during a PS5 native broadcast, authorized official Bilibili chat can be sent to the PS5's built-in broadcast chat overlay. It is answered locally on the LAN only, requires no console modification, and never sends content to a Twitch chat room.
 
 ## How It Works
