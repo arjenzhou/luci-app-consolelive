@@ -47,10 +47,11 @@
   border: 0; color: var(--lp-fg); font-size: 14px; font-weight: 500;
   padding: 7px 14px; height: auto; min-height: 38px; border-radius: 8px; line-height: 1.4;
 }
-.lp-dashboard .lp-button.lp-main { background: var(--lp-cta); color: #FFFFFF; }
+.lp-dashboard .lp-button.lp-main { background: var(--lp-cta); color: #090A0D; }
 .lp-dashboard .lp-button.lp-stop { color: var(--lp-red); background: var(--lp-light); }
 .lp-dashboard .lp-button:disabled { opacity: 0.55; cursor: default; }
 .lp-dashboard .lp-button:hover:not(:disabled) { filter: brightness(0.95); }
+.lp-dashboard .lp-button.lp-main:hover:not(:disabled) { filter: brightness(1.05); }
 .lp-dashboard .lp-button:focus-visible, .lp-dashboard input:focus-visible { outline: 2px solid var(--lp-signal); outline-offset: 2px; }
 
 .lp-intro, .lp-task, .lp-pair, .lp-requests {
@@ -146,14 +147,7 @@
   .lp-request { gap: 8px; }
   .lp-settings .cbi-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-darkmode]) .lp-root {
-    --lp-canvas: #090A0D; --lp-bg: rgba(255, 255, 255, 0.03); --lp-light: rgba(255, 255, 255, 0.065);
-    --lp-fg: #F3F5F8; --lp-muted: #8E96A4; --lp-tertiary: #575E6C;
-    --lp-border: rgba(255, 255, 255, 0.075); --lp-border-soft: rgba(255, 255, 255, 0.05);
-    --lp-signal: #2B9BFF; --lp-cta: #1F8FFF; --lp-soft: rgba(43, 155, 255, 0.12);
-  }
-}
+/* Follow the LuCI canvas even when the browser requests a different theme. */
 :root[data-darkmode="true"] .lp-root {
   --lp-canvas: #090A0D; --lp-bg: rgba(255, 255, 255, 0.03); --lp-light: rgba(255, 255, 255, 0.065);
   --lp-fg: #F3F5F8; --lp-muted: #8E96A4; --lp-tertiary: #575E6C;

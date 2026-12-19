@@ -208,9 +208,28 @@ def sample(frequency):
                "-f", "flv", "pipe:1")
 
 
+def video_frames(stream):
+    """Locate complete AVC frames in our synthetic FLV, ignoring headers and metadata."""
+    assert stream.startswith(b"FLV")
+    pos = int.from_bytes(stream[5:9], "big") + 4
+    while pos < len(stream):
+        end = pos + 11 + int.from_bytes(stream[pos + 1:pos + 4], "big")
+        assert end + 4 <= len(stream), "truncated FLV tag"
+        assert int.from_bytes(stream[end:end + 4], "big") == end - pos
+        if stream[pos] == 9 and stream[pos + 12] == 1:
+            yield pos, stream[pos + 11:end]
+        pos = end + 4
+
+
 def broadcast(path, frequency):
     stream = sample(frequency)
     assert b"private-marker" in stream
+    frames = list(video_frames(stream))
+    # The progress file confirms the first keyframe, not that the relay has
+    # drained its input. Keep the second keyframe out of the pipe until every
+    # viewer has joined. Splitting by byte count let new viewers race a GOP.
+    first, split, *_ = [pos for pos, frame in frames if frame.startswith(b"\x17\x01")]
+    assert first == frames[0][0]
     with ExitStack() as stack:
         request(stack, VIEWERS[0], path, 503)
         request(stack, VIEWERS[0], "/live/not-the-link.flv", 404)
@@ -218,8 +237,6 @@ def broadcast(path, frequency):
             [*FF, "-analyzeduration", "100000", "-probesize", "32768", "-f", "flv", "-i", "pipe:0",
              "-c", "copy", "-flush_packets", "1", "-f", "flv", f"rtmp://{ROUTER}:11935/app/consolelive"],
             stdin=sp.PIPE))
-        # Stop at a deterministic point so clients can join the same keyframe.
-        split = len(stream) // 2
         sender.stdin.write(stream[:split])
         sender.stdin.flush()
         wait_for(lambda: (RUNTIME / "progress").exists(), "first keyframe")
@@ -237,6 +254,8 @@ def broadcast(path, frequency):
         assert len(set(received)) == 1, "viewers received different media"
         media = received[0]
         assert media.startswith(b"FLV") and b"private-marker" not in media
+        expected = [frame for pos, frame in frames if pos >= split]
+        assert [frame for _, frame in video_frames(media)] == expected, "missing or altered video frames"
         hashes = run(*FF, "-f", "flv", "-i", "pipe:0", "-map", "0:v", "-map", "0:a",
                      "-f", "streamhash", "-hash", "sha256", "-", data=media).splitlines()
         assert len(hashes) == 2

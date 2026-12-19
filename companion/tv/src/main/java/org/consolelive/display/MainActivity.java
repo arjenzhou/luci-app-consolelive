@@ -38,8 +38,8 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final int FG=0xfff3f5f8, MUTED=0xff8e96a4;
-    private static final String[] PLACES={"右上","左上","右下","左下"};
-    private static final String[] SCALES={"小","中","大"};
+    private static final int[] PLACES={R.string.top_right,R.string.top_left,R.string.bottom_right,R.string.bottom_left};
+    private static final int[] SCALES={R.string.small,R.string.medium,R.string.large};
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private Button permission, demo, checkHost, request, pair, stop, corner, scale;
@@ -128,7 +128,7 @@ public final class MainActivity extends Activity {
         EditText e=new EditText(this);
         e.setSaveEnabled(false);
         e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        e.setHint(code?"8 位配对码":"路由器地址");
+        e.setHint(code?getString(R.string.code):getString(R.string.address));
         e.setTextDirection(View.TEXT_DIRECTION_LTR);
         e.setTextSize(17);
         e.setTextColor(FG);
@@ -162,7 +162,7 @@ public final class MainActivity extends Activity {
         int margin=dp(wide?40:20);
         content.setPadding(margin,dp(wide?26:20),margin,dp(28));
         page.addView(content);
-        TextView title=text(content,"在电视上看弹幕",26,FG,0);
+        TextView title=text(content,getString(R.string.title),26,FG,0);
         title.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.emblem,0,0,0);
         title.setCompoundDrawablePadding(dp(10));
         state=text(content,"",15,MUTED,5);
@@ -171,29 +171,29 @@ public final class MainActivity extends Activity {
         if(wide) body.setOrientation(LinearLayout.HORIZONTAL);
         append(content,body,16);
         LinearLayout first=section(body,wide,false);
-        text(first,"显示方式",20,FG,0);
+        text(first,getString(R.string.display_mode),20,FG,0);
         RadioGroup modes=new RadioGroup(this);
         append(first,modes,8);
         standalone=mode(modes,getString(R.string.screen));
-        overlay=mode(modes,"悬浮窗，和游戏同屏");
+        overlay=mode(modes,getString(R.string.overlay_mode));
         modes.check(OverlayService.active()?overlay.getId():standalone.getId());
         purpose=text(first,getString(standalone.isChecked()?R.string.full_hint:R.string.overlay_hint),14,MUTED,8);
-        permission=button(first,"允许显示在其他应用上层",false,v->settings());
+        permission=button(first,getString(R.string.allow_overlay),false,v->settings());
         demo=button(first,getString(standalone.isChecked()?R.string.preview:R.string.overlay),false,v->show(null));
         corner=button(first,"",false,v->{position=(position+1)%PLACES.length; labels();});
         scale=button(first,"",false,v->{size=(size+1)%SCALES.length; labels();});
         labels();
-        stop=button(first,"停止显示",false,v->{
+        stop=button(first,getString(R.string.stop),false,v->{
             OverlayService.stop(this);
             message.setText("");
             refresh();
         });
         LinearLayout second=section(body,wide,true);
-        connectTitle=text(second,"连接路由器",20,FG,0);
-        connectHint=text(second,"请先在路由器的「直播看板」试用示例弹幕或接入本场弹幕。",14,MUTED,6);
+        connectTitle=text(second,getString(R.string.connect),20,FG,0);
+        connectHint=text(second,getString(R.string.first_step),14,MUTED,6);
         host=entry(second,false);
         host.setText(guessGateway());
-        checkHost=button(second,"检查路由器",true,v->probe());
+        checkHost=button(second,getString(R.string.check),true,v->probe());
         identity=text(second,"",15,FG,8);
         identity.setTypeface(Typeface.MONOSPACE);
         identity.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -206,17 +206,17 @@ public final class MainActivity extends Activity {
                 pin.setText("");
                 if (gateway!=null) message.setText(R.string.compare);
             } else {
-                message.setText("点「申请连接」，或直接输入管理页已生成的配对码。");
+                message.setText(R.string.request_hint);
             }
             refresh();
         });
         append(second,matches,4);
-        request=button(second,"申请连接",false,v->requestDisplay());
+        request=button(second,getString(R.string.request),false,v->requestDisplay());
         pin=entry(second,true);
-        pair=button(second,"连接并显示",true,v->pair());
+        pair=button(second,getString(R.string.pair),true,v->pair());
         message=text(second,"",15,FG,9);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        text(content,"仅在自己的设备上查看，最长两小时。请勿录屏或再次播出弹幕。",13,MUTED,13);
+        text(content,getString(R.string.privacy),13,MUTED,13);
         host.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
@@ -238,8 +238,8 @@ public final class MainActivity extends Activity {
     }
 
     private void labels() {
-        corner.setText(getString(R.string.corner,PLACES[position]));
-        scale.setText(getString(R.string.size,SCALES[size]));
+        corner.setText(getString(R.string.corner,getString(PLACES[position])));
+        scale.setText(getString(R.string.size,getString(SCALES[size])));
     }
     private void settings() {
         try {
@@ -247,7 +247,7 @@ public final class MainActivity extends Activity {
             startActivity(request);
         } catch (RuntimeException unavailable) {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
-            catch (RuntimeException unsupported) { message.setText("设备未提供悬浮窗设置，可在另一块屏幕使用独立看板。"); }
+            catch (RuntimeException unsupported) { message.setText(R.string.unsupported); }
         }
     }
     private void resetIdentity(){
@@ -269,7 +269,7 @@ public final class MainActivity extends Activity {
             pin.setText("");
             matches.setChecked(false);
         }
-        String label=full?"":allowed?OverlayService.status:"请先在系统设置中允许悬浮窗。";
+        String label=full?"":allowed?OverlayService.status:getString(R.string.grant);
         state.setVisibility(label.isEmpty()?View.GONE:View.VISIBLE);
         if(!state.getText().toString().equals(label))state.setText(label);
         permission.setVisibility(!allowed?View.VISIBLE:View.GONE);
@@ -313,7 +313,7 @@ public final class MainActivity extends Activity {
         busy=true; refresh();
         int attempt=++generation;
         String addr=host.getText().toString().trim();
-        message.setText("正在检查路由器…");
+        message.setText(R.string.checking);
         io.execute(()->{
             try{
                 Gateway candidate=Gateway.probe(addr);
@@ -327,7 +327,7 @@ public final class MainActivity extends Activity {
                     matches.requestFocus();
                 });
             }catch(Exception e){
-                main.post(()->failed(attempt,"连接失败。检查局域网 IPv4、HTTPS 端口、时间和证书。"));
+                main.post(()->failed(attempt,getString(R.string.failed)));
             }
         });
     }
@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
         int attempt=++generation;
         busy=true;
         refresh();
-        message.setText("正在申请连接…");
+        message.setText(R.string.requesting);
         io.execute(()->{
             try {
                 target.requestDisplay();
@@ -352,11 +352,11 @@ public final class MainActivity extends Activity {
                     if(!visible || generation!=attempt || gateway!=target)return;
                     busy=false;
                     refresh();
-                    message.setText("在管理页核对本机地址，点「允许并生成配对码」，再把 8 位数字填在这里。");
+                    message.setText(R.string.confirm);
                     pin.requestFocus();
                 });
             } catch(Exception e) {
-                main.post(()->failed(attempt,"请检查管理页是否已有弹幕，也可以手动填写电视地址生成配对码。"));
+                main.post(()->failed(attempt,getString(R.string.manual)));
             }
         });
     }
@@ -365,12 +365,12 @@ public final class MainActivity extends Activity {
         String code=pin.getText().toString();
         pin.setText("");
         if(!code.matches("[0-9]{8}")){
-            message.setText("请输入 8 位数字配对码。"); return;
+            message.setText(R.string.enter_code); return;
         }
         int attempt=++generation;
         Gateway destination=gateway;
         busy=true; refresh();
-        message.setText("正在配对…");
+        message.setText(R.string.pairing);
         io.execute(()->{
             try {
                 Gateway.ViewSession active=destination.pair(code);
@@ -381,7 +381,7 @@ public final class MainActivity extends Activity {
                     show(active);
                 });
             } catch(Exception e) {
-                main.post(()->failed(attempt,"配对未完成，请重新核对证书、本机地址和配对码。"));
+                main.post(()->failed(attempt,getString(R.string.verify)));
             }
         });
     }
@@ -397,7 +397,7 @@ public final class MainActivity extends Activity {
         if(visible) {
             refresh();
             demo.requestFocus();
-            message.setText("已退出独立看板。若连接中断，请重新配对。");
+            message.setText(R.string.left);
         }
     }
     private void show(Gateway.ViewSession session) {
@@ -412,7 +412,7 @@ public final class MainActivity extends Activity {
             OverlayService.begin(this,session,position,size);
             refresh();
             stop.requestFocus();
-            message.setText("现在可以切换输入源或返回串流应用。");
+            message.setText(R.string.switch_input);
             if (Build.VERSION.SDK_INT>=33 && session!=null
                     && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
                     && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
@@ -421,7 +421,7 @@ public final class MainActivity extends Activity {
             }
         }catch(RuntimeException denied) {
             abandon(session);
-            message.setText("请先授权悬浮窗，并检查系统是否允许前台服务。");
+            message.setText(R.string.service_permission);
         }
     }
     @SuppressWarnings("deprecation")

@@ -68,6 +68,8 @@ location ~ ^/v1/(router|app|grant)$ {
 
 ### iOS
 
+将 [英文](ios/en.lproj/ConsoleLive.strings)和[简体中文](ios/zh-Hans.lproj/ConsoleLive.strings)的 `ConsoleLive.strings` 作为同一组本地化资源加入宿主应用主包。缺少资源时显示英文。确认登录只把结果发回配对路由器。授权直播前还会显示目标、标题和分区（如有），并说明推流地址去向。
+
 将 [ios/](ios/) 目录中的控制器头文件与实现文件加入获批宿主的 Objective-C ARC 目标。示例仅依赖 UIKit、Foundation 和 Security（使用的定时器需要 iOS 10 或以上版本），不直接引用任何闭源 SDK 头文件或方法签名。
 
 1. 宿主按获批 SDK 文档自行初始化开播 SDK 并实现宿主协议（登录状态检查、触发登录、硬件推流开播和按房间号关播）。
@@ -76,6 +78,8 @@ location ~ ^/v1/(router|app|grant)$ {
 4. 离开页面或切换账号前调用 `stopPolling`，保留控制器直到收到收尾结果。不要假设 iOS 允许应用在后台持续轮询。若 App 上次异常退出，在原宿主账号和端点下重新创建控制器读取未完成记录。
 
 ### Android
+
+提示文字通过宿主的 Android 资源配置选择中文或英文，不依赖宿主的 `R` 包名。用户填写的名称、标题与分区原样显示。回调完成页会根据浏览器语言提示用户回到路由器核对实际授权结果。
 
 将 [ConsoleLiveDevice.java](android/ConsoleLiveDevice.java) 放入获批宿主的 `org.consolelive.bridge` 包。宿主声明网络权限并实现 `ConsoleLiveDevice.Host`。源文件不猜测非公开 SDK 的类路径、构造器或结果对象类型。
 

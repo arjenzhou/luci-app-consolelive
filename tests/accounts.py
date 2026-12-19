@@ -174,10 +174,12 @@ class Companion(unittest.TestCase):
         self.addCleanup(thread.join, 1)
         self.addCleanup(server.shutdown)
 
-        def request(path, op=None, key="router-only"):
+        def request(path, op=None, key="router-only", language=""):
             client = http.client.HTTPConnection(*server.server_address, timeout=2)
             try:
                 headers = {"Content-Type": "application/json", "Authorization": "Bearer " + key}
+                if language:
+                    headers["Accept-Language"] = language
                 client.request("POST" if op else "GET", path, compact(op) if op else None, headers)
                 reply = client.getresponse()
                 return reply.status, dict(reply.getheaders()), reply.read().decode()
@@ -199,7 +201,17 @@ class Companion(unittest.TestCase):
             self.assertEqual(headers["Cache-Control"], "no-store")
             self.assertNotIn("private_code", body + str(headers))
             self.assertEqual(request("/" + app + query)[0], 400)
-            self.assertEqual(request(headers["Location"])[0], 200)
+            for language, expected in [("", "en"), ("en-US, zh-CN;q=0.8", "en"),
+                                       ("fr, zh-CN;q=0.9, en;q=0.5", "zh-Hans"),
+                                       ("zh-Hans", "zh-Hans"), ("zh;q=0", "en"),
+                                       ("zh-BAD<script>", "en")]:
+                done, info, content = request(headers["Location"], language=language)
+                self.assertEqual(done, 200)
+                self.assertIn(f'lang="{expected}"', content)
+                self.assertIn("no-store", info["Cache-Control"])
+                self.assertNotIn("private_code", content)
+                self.assertNotIn("<script>", content)
+                self.assertNotIn(uid, content)
             self.assertEqual(request("/v1/app", {"op": "list"})[0], 403)
 
     def test_providers_and_one_time_callbacks(self):

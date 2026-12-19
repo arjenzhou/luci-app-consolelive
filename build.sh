@@ -43,6 +43,12 @@ while IFS= read -r source; do
     install -D -m "$mode" "$source" "$tmp/tree/$dest"
 done < scripts/package-files
 
+# Use LuCI's native compiler for the single-package distribution. The LuCI
+# feed builds its own separate language packages from Weblate instead.
+python3 -IB viewer_i18n.py locales "$tmp/tree/www/livepanel/screen.js"
+install -d -m 0755 "$tmp/tree/usr/lib/lua/luci/i18n"
+"${PO2LMO:-po2lmo}" locales/zh_Hans/consolelive.po "$tmp/tree/usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo"
+
 key=${APK_SIGN_KEY:-}
 if [ -z "$key" ]; then
     key="$tmp/signing-key.pem"

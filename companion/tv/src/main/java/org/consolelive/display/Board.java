@@ -22,7 +22,7 @@ final class Board extends LinearLayout {
     private final TextView heading;
     private final TextView[] lines = new TextView[3];
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Messages messages = new Messages();
+    private final Messages messages;
     private final Executor worker;
     private final Runnable close;
     private Gateway.ViewSession session;
@@ -31,6 +31,7 @@ final class Board extends LinearLayout {
 
     Board(Context context, int size, Executor executor, Runnable onExit) {
         super(context);
+        messages = new Messages(getResources());
         worker=executor;
         close=onExit;
         setOrientation(VERTICAL);
@@ -70,9 +71,9 @@ final class Board extends LinearLayout {
         last=SystemClock.elapsedRealtime();
         until=last+(session==null?OverlayService.TEST_MS:7200000L);
         if (session==null) {
-            lines[0].setText("画面和声音都很清楚");
-            lines[1].setText("刚才那个转身太漂亮了！");
-            lines[2].setText("下一关走哪一条路？");
+            lines[0].setText(R.string.sample_0);
+            lines[1].setText(R.string.sample_1);
+            lines[2].setText(R.string.route);
         } else {
             heading.setText(R.string.waiting);
             poll();

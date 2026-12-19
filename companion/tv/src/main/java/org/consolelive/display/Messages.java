@@ -1,5 +1,6 @@
 package org.consolelive.display;
 
+import android.content.res.Resources;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -19,12 +20,20 @@ final class Messages {
         Line(String source,String text) { this.source=source; this.text=text; }
     }
 
-    static String name(String source) {
+    private final Resources resources;
+    private static final int[] SAMPLES = {
+        R.string.sample_0, R.string.sample_1, R.string.sample_2, R.string.sample_3,
+        R.string.sample_4, R.string.sample_5, R.string.sample_6, R.string.sample_7
+    };
+
+    Messages(Resources resources) { this.resources = resources; }
+
+    private String name(String source) {
         switch (source) {
-            case "bili": return "B 站";
-            case "douyin": return "抖音";
-            case "ext": return "直播管理";
-            case "demo": return "演示";
+            case "bili": return resources.getString(R.string.bili);
+            case "douyin": return resources.getString(R.string.douyin);
+            case "ext": return resources.getString(R.string.management);
+            case "demo": return resources.getString(R.string.demo);
             default: return "";
         }
     }
@@ -41,10 +50,15 @@ final class Messages {
             long id=row.getLong("id");
             if (id <= previous) throw new JSONException("Invalid row order");
             previous=id;
-            String source=name(row.getString("source"));
-            if (source.isEmpty() || demo != source.equals("演示")) continue;
+            String key=row.getString("source");
+            String source=name(key);
+            if (source.isEmpty() || demo != key.equals("demo")) continue;
             String text=row.getString("text").replaceAll("[\\p{Cc}\\p{Cf}]"," ").trim();
             if (text.isEmpty() || text.length()>320) continue;
+            if (demo && row.opt("sample") instanceof Integer) {
+                int sample=row.getInt("sample");
+                if (sample>=0 && sample<SAMPLES.length) text=resources.getString(SAMPLES[sample]);
+            }
             Long expires=deadlines.get(id);
             if (id>latest) expires=now+LIFETIME;
             if (expires==null || expires<=now) continue;

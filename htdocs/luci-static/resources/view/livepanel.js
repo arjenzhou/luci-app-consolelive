@@ -17,30 +17,41 @@ const act = rpc.declare({
 	object:'livepanel', method:'control', params:['action', 'input'], expect:{ '':{} }
 });
 const errors = {
-	certificate:'未读到默认 HTTPS 证书。请在已验证的浏览器中核对证书 SHA-256 指纹的前 32 个字符，不一致时请勿输入配对码。',
-	main_offline:'主直播已经结束或已切换，请确认当前场次后重试。',
-	stopped:'看板服务未启动。请查看下方的看板设置。',
-	changed:'设备申请或弹幕来源已变化。请在设备上重新申请并核对地址。',
-	permission:'请核对本场许可和平台授权范围。',
-	network:'所选网络暂时没有可用的私有 IPv4 地址，请核对网络设置。',
-	peer:'请填写所选局域网内另一台设备的 IPv4 地址。',
-	no_source:'请先试用示例弹幕，或在直播管理中接入本场弹幕。',
-	demo_busy:'请先结束演示，再启用真实来源。演示配对会一并结束。',
-	busy:'请先结束当前会话，等待几秒再试。',
-	expired:'本场授权已过期，请重新授权。',
-	callback:'回调地址或校验码不匹配，请粘贴本次授权后的完整地址。',
-	plaintext:'使用明文 RTMP 需要额外确认，请优先使用 RTMPS。',
-	port:'无法打开接收端口，请检查所选局域网和端口占用。',
-	invalid:'请核准所有必填项和地址格式。'
+	certificate:_('Cannot read the default HTTPS certificate. Use a trusted browser to verify the first 32 characters of the SHA-256 certificate fingerprint. Only enter the pairing code if they match.'),
+	main_offline:_('The main broadcast has ended or changed. Verify the current session and try again.'),
+	stopped:_('Dashboard service stopped. Check Dashboard settings below.'),
+	changed:_('The device request or chat sources changed. Request a new connection on the device and check its address.'),
+	permission:_('Check your permissions for this broadcast and the scope of platform authorization.'),
+	network:_('No private IPv4 address available on the selected network. Check network settings.'),
+	peer:_('Enter the IPv4 address of another device on the selected LAN.'),
+	no_source:_('Try sample chat first or connect chat for this broadcast in Live Management.'),
+	demo_busy:_('End the demo before enabling live sources. Demo pairing will end as well.'),
+	busy:_('End the current session and wait a few seconds before trying again.'),
+	expired:_('Authorization for this broadcast expired. Authorize again.'),
+	callback:_('Callback URL or verification code mismatch. Paste the full URL from this authorization.'),
+	plaintext:_('Plain RTMP requires extra confirmation. Use RTMPS whenever possible.'),
+	port:_('Cannot open the receiving port. Check the selected LAN and whether the port is in use.'),
+	invalid:_('Check all required fields and address formats.')
 };
 const labels = {
-	off:'未启用', pending:'等待授权', connecting:'正在连接', live:'已连接', waiting:'等待连接',
-	timeout:'连接超时', expired:'授权过期', ended:'本场已结束', offline:'未开播或受限',
-	close_failed:'已清屏，请核对项目是否结束', wrong_room:'授权房间不符', permission:'核对平台权限', upstream:'平台连接失败',
-	missing:'缺少长连接依赖', invalid:'返回格式不符', starting:'正在读取画面', sending:'正在推流',
-	ffmpeg:'转推中断，请核对输入格式与目标', port:'端口不可用'
+	off:_('Disabled'), pending:_('Waiting for authorization'), connecting:_('Connecting'), live:_('Connected'), waiting:_('Waiting for a connection'),
+	timeout:_('Connection timed out'), expired:_('Access expired'), ended:_('This broadcast has ended'), offline:_('Offline or restricted'),
+	close_failed:_('Screen cleared. Check whether the project has ended'), wrong_room:_('Authorized channel mismatch'), permission:_('Check platform permissions'), upstream:_('Cannot connect to the platform'),
+	missing:_('Required connection component missing'), invalid:_('Unexpected response format'), starting:_('Reading video'), sending:_('Streaming'),
+	ffmpeg:_('Relay interrupted. Check the input format and destination'), port:_('Port unavailable')
 };
-const names = { bili:'B 站', douyin:'抖音', ext:'直播管理', demo:'示例' };
+const names = { bili:_('Bilibili Live'), douyin:_('Douyin'), ext:_('Live Management'), demo:_('Sample') };
+
+const samples = [
+	_('The picture and sound are clear'),
+	_('What a turn!'),
+	_('One more round!'),
+	_('Can you slow down a bit here?'),
+	_('I want to see the next level'),
+	_('Those background sounds are great on headphones'),
+	_('Which route are you taking today?'),
+	_('How does the controller vibration feel?')
+];
 
 function txt(tag, content, cls) {
 	const el = E(tag, cls ? { class:cls } : {});
@@ -78,13 +89,13 @@ function disclosure(label, children, cls) {
 function dashboard(write, enabled) {
 	const secure = window.location.protocol === 'https:';
 	const canAct = write && secure;
-	const banner = txt('span', '正在连接', 'lp-badge');
+	const banner = txt('span', _('Connecting'), 'lp-badge');
 	banner.setAttribute('role', 'status');
 	const head = box('lp-head', [
-		E('h2', {}, [setup.emblem(), setup.wordmark(), txt('span', '直播看板', 'lp-title')]),
+		E('h2', {}, [setup.emblem(), setup.wordmark(), txt('span', _('Live Dashboard'), 'lp-title')]),
 		banner
 	]);
-	const title = txt('h3', '在手机或电视上看弹幕');
+	const title = txt('h3', _('View chat on your phone or TV'));
 	const hint = txt('p', '');
 	const mode = box('lp-intro', [title, hint]);
 	const notice = E('div', {class:'lp-notice', role:'alert', tabindex:'-1'});
@@ -92,10 +103,10 @@ function dashboard(write, enabled) {
 	const protectedInputs = [];
 	let busy = false, status = {}, serial = 0, current = '';
 	const manage = L.url('admin', 'services', 'consolelive', 'main');
-	const chatPage = E('a', {class:'lp-url', href:manage + '#chat'}, '去设置弹幕');
-	const watchPage = E('a', {class:'lp-url', href:manage + '#media'}, '设置局域网视频播放');
+	const chatPage = E('a', {class:'lp-url', href:manage + '#chat'}, _('Set up chat'));
+	const watchPage = E('a', {class:'lp-url', href:manage + '#media'}, _('Set up LAN video playback'));
 	const httpsPage = E('a', {class:'lp-url', href:'https://' + location.hostname +
-		L.url('admin', 'services', 'consolelive', 'panel')}, '用 HTTPS 打开看板管理');
+		L.url('admin', 'services', 'consolelive', 'panel')}, _('Open dashboard settings over HTTPS'));
 
 	function message(content) {
 		notice.textContent = content;
@@ -107,22 +118,22 @@ function dashboard(write, enabled) {
 		return el;
 	}
 	function copyable(field, label) {
-		const copy = button('复制', 'lp-copy', async () => {
+		const copy = button(_('Copy'), 'lp-copy', async () => {
 			const value = field.input.value;
 			if (!value) return;
 			try {
 				await navigator.clipboard.writeText(value);
 				if (field.input.value !== value) return;
-				copy.textContent = '已复制';
-				window.setTimeout(() => { copy.textContent = '复制'; }, 1800);
-			} catch (_) {
+				copy.textContent = _('Copied');
+				window.setTimeout(() => { copy.textContent = _('Copy'); }, 1800);
+			} catch {
 				if (field.input.value !== value) return;
 				field.input.focus();
 				field.input.select();
-				notice.textContent = '请用系统的复制功能复制已选内容。';
+				notice.textContent = _('Use the system copy command to copy the selection.');
 			}
 		});
-		copy.setAttribute('aria-label', '复制' + label);
+		copy.setAttribute('aria-label', _('Copy %s').format(label));
 		field.input.readOnly = true;
 		field.node.appendChild(box('lp-copyrow', [field.input, copy]));
 	}
@@ -140,28 +151,28 @@ function dashboard(write, enabled) {
 		try {
 			const answer = await act(key, JSON.stringify(data || {}));
 			if (id !== serial) return;
-			if (!answer.ok) message(errors[answer.error] || '操作未完成，请检查服务状态。');
+			if (!answer.ok) message(errors[answer.error] || _('Action incomplete. Check the service status.'));
 			else if (done) done(answer);
-		} catch (_) {
-			if (id === serial) message('无法访问看板服务，请检查当前连接和权限。');
+		} catch {
+			if (id === serial) message(_('Cannot reach the dashboard service. Check your connection and permissions.'));
 		} finally {
 			busy = false;
 			await refresh();
 		}
 	}
-	const demo = action('试用示例弹幕', 'lp-main', () => call('demo'));
-	const endDemo = action('结束演示', '', () => call('demo_stop'));
+	const demo = action(_('Try sample chat'), 'lp-main', () => call('demo'));
+	const endDemo = action(_('End demo'), '', () => call('demo_stop'));
 	const start = box('lp-actions', [demo, chatPage, httpsPage]);
-	const clear = action('清空弹幕', '', () => call('clear'));
+	const clear = action(_('Clear chat'), '', () => call('clear'));
 	const latest = box('lp-scroll', []);
-	const previewHeading = txt('h3', '最近弹幕');
+	const previewHeading = txt('h3', _('Recent chat'));
 	const preview = box('lp-preview', [box('lp-row', [previewHeading, endDemo, clear]), latest]);
 
 	// Opening the public URL or requesting a connection never grants access.
-	const displayURL = field('看板网址');
-	copyable(displayURL, '看板网址');
+	const displayURL = field(_('Dashboard URL'));
+	copyable(displayURL, _('Dashboard URL'));
 	const qr = box('lp-qr', []);
-	const manualHint = '用同一局域网内的手机或电视浏览器打开下方网址，点「申请连接」。';
+	const manualHint = _('Open this URL on a phone or TV browser on the same LAN, then select Request connection.');
 	const addressHint = txt('p', manualHint);
 	let qrURL = '';
 	async function showAddress(url) {
@@ -176,14 +187,14 @@ function dashboard(write, enabled) {
 			if (url !== qrURL || !result.ok) return;
 			const canvas = studio.codeMatrix(result.qr);
 			if (canvas) {
-				canvas.setAttribute('aria-label', '扫码打开看板网址');
+				canvas.setAttribute('aria-label', _('Scan to open the dashboard'));
 				qr.replaceChildren(canvas);
 				qr.hidden = false;
-				addressHint.textContent = '在同一局域网内，用手机扫码或在电视浏览器打开下方网址，点「申请连接」。';
+				addressHint.textContent = _('On the same LAN, scan with your phone or open the URL below in a TV browser. Select Request connection.');
 			}
-		} catch (_) { /* The address can always be opened manually. */ }
+		} catch { /* The address can always be opened manually. */ }
 	}
-	const viewer = field('设备上显示的 IP 地址', '填写手机或电视显示的地址');
+	const viewer = field(_('IP address shown on the device'), _('Phone or TV IP address'));
 	const pairConsent = confirmBox('');
 	viewer.input.addEventListener('input', () => { pairConsent.input.checked = false; });
 	const pin = txt('output', '', 'lp-pin');
@@ -193,12 +204,12 @@ function dashboard(write, enabled) {
 	let pinRevision = '';
 	function grant(peer, requested, revision) {
 		if (!requested && !viewer.val()) {
-			message('请填写显示设备上的 IP 地址。');
+			message(_('Enter the IP address shown on the display.'));
 			viewer.input.focus?.();
 			return;
 		}
 		if (!requested && !pairConsent.input.checked) {
-			message('请先核对地址并确认允许这台设备查看。');
+			message(_('Check the address and confirm that this device may view chat.'));
 			pairConsent.input.focus?.();
 			return;
 		}
@@ -207,21 +218,21 @@ function dashboard(write, enabled) {
 			pin.textContent = data.pin.slice(0, 4) + ' ' + data.pin.slice(4);
 		});
 	}
-	const pairButton = action('生成配对码', 'lp-main', () => grant(viewer.val(), false, status.revision));
-	const revoke = action('撤销配对', '', () => call('revoke', {revision:status.revision}));
+	const pairButton = action(_('Generate pairing code'), 'lp-main', () => grant(viewer.val(), false, status.revision));
+	const revoke = action(_('Revoke pairing'), '', () => call('revoke', {revision:status.revision}));
 	const mark = txt('output', '', 'lp-fingerprint');
 	const gateway = txt('strong', '');
-	const compare = action('显示证书指纹', '', () => {
+	const compare = action(_('Show certificate fingerprint'), '', () => {
 		mark.textContent = '';
 		call('tv_identity', {}, res => { mark.textContent = res.fingerprint || ''; });
 	});
-	const android = disclosure('我用的是 Android 电视客户端', [
-		txt('p', '打开电视上的 ConsoleLive 看板，核对下方路由器地址，点「检查路由器」。'),
+	const android = disclosure(_('I use the Android TV app'), [
+		txt('p', _('Open the ConsoleLive dashboard on your TV. Check the router address below and select Check router.')),
 		gateway, box('lp-actions', [compare, mark]),
-		txt('p', '核对两边的 8 组字符。完全一致后，在电视上申请连接。旧版可手动填写电视显示的 IP 地址。'),
-		txt('small', '自定义证书需在可信浏览器中核对实际证书的 SHA-256 前 32 个字符。')
+		txt('p', _('Compare all 8 groups of characters. Only request a connection on the TV if they match. For older versions, enter the IP address shown on the TV manually.')),
+		txt('small', _('For a custom certificate, check the first 32 characters of its SHA-256 fingerprint in a trusted browser.'))
 	]);
-	const manual = disclosure('手动填写设备地址', [viewer.node, pairConsent.node, box('lp-actions', [pairButton])]);
+	const manual = disclosure(_('Enter device address manually'), [viewer.node, pairConsent.node, box('lp-actions', [pairButton])]);
 	const requests = box('lp-requests', []);
 	const requestNote = txt('p', '');
 	const requestBox = box('lp-stack', [requestNote, requests]);
@@ -229,7 +240,7 @@ function dashboard(write, enabled) {
 		addressHint, displayURL.node
 	])]);
 	const pairForm = box('lp-pair', [
-		txt('h3', '连接手机或电视'), requestBox, addresses, android, manual
+		txt('h3', _('Connect a phone or TV')), requestBox, addresses, android, manual
 	]);
 	const result = box('lp-pair', [paired, pin, expiry, box('lp-actions', [revoke])]);
 	const pairChanged = txt('p', '', 'lp-changed');
@@ -242,28 +253,28 @@ function dashboard(write, enabled) {
 		requestBox.hidden = !peers.length;
 		const revision = status.revision;
 		requests.replaceChildren(...peers.map(ip => {
-			const allow = button('允许并生成配对码', 'lp-main', () => grant(ip, true, revision));
-			allow.setAttribute('aria-label', '允许 ' + ip + ' 查看本场弹幕并生成配对码');
+			const allow = button(_('Allow and generate code'), 'lp-main', () => grant(ip, true, revision));
+			allow.setAttribute('aria-label', _('Allow %s to view chat for this broadcast and generate a pairing code').format(ip));
 			return box('lp-request', [txt('strong', ip), allow]);
 		}));
 	}
 
-	const follow = action('随本场直播结束', '', () => {
+	const follow = action(_('End with this broadcast'), '', () => {
 		if (status.linked) call('unlink');
 		else if (current) call('follow', {session:current});
 	});
 	const hostNote = txt('span', '', 'lp-muted');
 	const hostRow = box('lp-actions lp-follow', [follow, hostNote]);
 
-	const client = field('应用 Client ID', 'B 站开放平台网站应用');
-	const secret = temporary('应用 Client Secret', '仅本场使用');
-	const redirect = field('已登记的 HTTPS 回调地址', 'https://…');
-	const biliRoom = field('自己的直播间号', '完整数字房间号');
-	const json = confirmBox('此应用要求心跳使用 JSON（默认使用表单）');
-	const approved = confirmBox('应用已获房间信息和消息长连权限，我有权在本场本地查看。');
-	const link = E('a', { target:'_blank', rel:'noopener noreferrer', class:'lp-url' }, '前往 B 站授权 ↗');
-	const callback = temporary('授权后的完整回调地址', '粘贴含 code 与 state 的完整网址');
-	const begin = action('生成授权链接', 'lp-main', () => {
+	const client = field(_('App Client ID'), _('Bilibili Open Platform web app'));
+	const secret = temporary(_('App Client Secret'), _('Only for this broadcast'));
+	const redirect = field(_('Registered HTTPS callback URL'), 'https://…');
+	const biliRoom = field(_('Your channel ID'), _('Full numeric channel ID'));
+	const json = confirmBox(_('This app requires JSON heartbeats (form data by default)'));
+	const approved = confirmBox(_('The app has permission to read channel information and receive chat over a persistent connection. I may view this chat locally.'));
+	const link = E('a', { target:'_blank', rel:'noopener noreferrer', class:'lp-url' }, _('Authorize on Bilibili ↗'));
+	const callback = temporary(_('Full callback URL after authorization'), _('Paste the full URL including code and state'));
+	const begin = action(_('Generate authorization link'), 'lp-main', () => {
 		const args = { client:client.val(), secret:secret.val(), redirect:redirect.val(), room:biliRoom.val(),
 			approved:approved.input.checked, encoding:json.input.checked ? 'json' : 'form' };
 		call('bili_login', args, answer => {
@@ -272,21 +283,21 @@ function dashboard(write, enabled) {
 			approved.input.checked = false;
 		});
 	});
-	const finish = action('完成授权并连接', 'lp-main', () => {
+	const finish = action(_('Complete authorization and connect'), 'lp-main', () => {
 		call('bili_finish', {callback:callback.val()}, () => { callback.input.value = ''; });
 	});
 	const authForm = box('lp-stack', [box('lp-grid', [client.node, secret.node, redirect.node, biliRoom.node]),
-		disclosure('高级设置', [json.node]),
+		disclosure(_('Advanced settings'), [json.node]),
 		approved.node, box('lp-actions', [begin])]);
 	const loginHint = txt('p', '');
 	const authNext = box('lp-stack', [loginHint, link, callback.node, box('lp-actions', [finish])]);
-	const projectID = field('直播项目 ID', '已获批的直播工具项目');
-	const projectRoom = field('直播间号', '自己的完整数字房间号');
-	const accessKey = temporary('Access Key ID', '直播开放平台开发密钥 ID');
-	const accessSecret = temporary('Access Key Secret', '仅本场使用');
-	const identity = temporary('主播身份码', '从 B 站互动应用中心获取');
-	const allowProject = confirmBox('本项目已获许可，我已在本房间开播，并允许在自己的设备上显示本场弹幕。');
-	const runProject = action('用身份码连接', 'lp-main', () => {
+	const projectID = field(_('Live project ID'), _('Approved live tools project'));
+	const projectRoom = field(_('Channel ID'), _('Your full numeric channel ID'));
+	const accessKey = temporary(_('Access Key ID'), _('Live Open Platform Access Key ID'));
+	const accessSecret = temporary(_('Access Key Secret'), _('Only for this broadcast'));
+	const identity = temporary(_('Broadcaster identity code'), _('Get this from the Bilibili interactive app center'));
+	const allowProject = confirmBox(_('This project is approved, I am live in this channel and I allow chat to appear on my own devices.'));
+	const runProject = action(_('Connect with identity code'), 'lp-main', () => {
 		const fields = {app_id:projectID.val(), room:projectRoom.val(), access_key:accessKey.val(),
 			access_secret:accessSecret.val(), identity:identity.val(), approved:allowProject.input.checked};
 		call('bili_project', fields, () => {
@@ -296,9 +307,9 @@ function dashboard(write, enabled) {
 	});
 	const projectForm = box('lp-stack', [box('lp-grid', [projectID.node, projectRoom.node, accessKey.node,
 		accessSecret.node, identity.node]), allowProject.node, box('lp-actions', [runProject]),
-		txt('small','身份码用于已获批的直播工具项目。开启项目只接收本场弹幕，结束会话不会关闭直播间。')]);
-	const website = button('网页授权','', () => method(false));
-	const project = button('主播身份码','', () => method(true));
+		txt('small',_('Identity codes are for approved live tools projects. Starting the project receives chat for this broadcast only. Ending this session leaves the broadcast running.'))]);
+	const website = button(_('Web authorization'),'', () => method(false));
+	const project = button(_('Broadcaster identity code'),'', () => method(true));
 	let useProject;
 	function method(flag) {
 		if (flag === useProject) return;
@@ -312,52 +323,52 @@ function dashboard(write, enabled) {
 	}
 	const methods = box('lp-actions lp-methods', [website, project]);
 	method(false);
-	const endBili = action('断开 B 站弹幕', '', () => call('bili_stop'));
+	const endBili = action(_('Disconnect Bilibili chat'), '', () => call('bili_stop'));
 
 	for (const el of [client.input, secret.input, redirect.input, biliRoom.input, json.input])
 		el.addEventListener('input', () => { approved.input.checked = false; });
 	for (const field of [projectID, projectRoom, accessKey, accessSecret, identity])
 		field.input.addEventListener('input', () => { allowProject.input.checked = false; });
-	const biliIntro = txt('p', '只在本场单独接入。先在 B 站开播，再选择获批的网站应用或直播工具。直播管理已有的弹幕会自动显示。');
+	const biliIntro = txt('p', _('For a separate connection to this broadcast, go live on Bilibili first, then select an approved web app or live tool. Chat from Live Management appears automatically.'));
 	const biliState = txt('strong', '');
-	const biliPanel = disclosure('用获批的 B 站应用接收弹幕', [
+	const biliPanel = disclosure(_('Receive chat with an approved Bilibili app'), [
 		biliState, biliIntro, methods, authForm, projectForm, authNext, box('lp-actions', [endBili])
 	]);
 
-	const host = field('获批应用所在设备 IPv4', '本局域网地址');
-	const dyRoom = field('授权房间号', '完整数字房间号');
-	const dyOk = confirmBox('应用已获批，许可覆盖本场评论和局域网看板显示。');
+	const host = field(_('IPv4 address of the device running the approved app'), _('Address on this LAN'));
+	const dyRoom = field(_('Authorized channel ID'), _('Full numeric channel ID'));
+	const dyOk = confirmBox(_('The app is approved for comments from this broadcast and for display on a LAN dashboard.'));
 	for (const field of [host, dyRoom])
 		field.input.addEventListener('input', () => { dyOk.input.checked = false; });
-	const receive = field('本机 HTTPS 接收地址');
-	const dyKey = temporary('本场接入密钥', '仅本次显示');
-	copyable(receive, '接收地址');
-	copyable(dyKey, '接入密钥');
-	const dyStart = action('允许本场接入', 'lp-main', () => call('dy_start',
+	const receive = field(_('Local HTTPS endpoint'));
+	const dyKey = temporary(_('Access token for this broadcast'), _('Shown once'));
+	copyable(receive, _('Receiving URL'));
+	copyable(dyKey, _('Access token'));
+	const dyStart = action(_('Allow access for this broadcast'), 'lp-main', () => call('dy_start',
 		{peer:host.val(), room:dyRoom.val(), approved:dyOk.input.checked}, answer => {
 			dyKey.input.value = answer.secret;
 			dyOk.input.checked = false;
 		}));
 	const dyForm = box('lp-stack', [
-		txt('p', '仅接收自备的获批应用发来的抖音弹幕。需要发送应用，无法只用房间号或账号连接。'),
+		txt('p', _('Only accepts Douyin chat sent by your own approved app. A channel ID or account alone cannot provide chat.')),
 		box('lp-grid', [host.node, dyRoom.node]), dyOk.node, box('lp-actions', [dyStart])
 	]);
 	const dyHint = txt('small', '');
 	const dyDetails = box('lp-stack', [box('lp-grid', [receive.node, dyKey.node]), dyHint]);
-	const dyStop = action('停止接入', '', () => call('dy_stop'));
+	const dyStop = action(_('Stop receiving'), '', () => call('dy_stop'));
 
 	const dyState = txt('strong', '');
-	const dyPanel = disclosure('接收自备应用发送的抖音弹幕', [
+	const dyPanel = disclosure(_('Receive Douyin chat from your own app'), [
 		dyState, dyForm, dyDetails, box('lp-actions', [dyStop])
 	]);
 
-	const sender = field('推流电脑或编码器的 IP 地址', '指定一台同网段设备');
-	const address = field('填写到推流软件的服务器地址');
-	copyable(address, '编码器服务器地址');
-	const destination = temporary('平台推流地址', '优先使用 rtmps://…');
-	const streamKey = temporary('平台串流密钥', '地址已含密钥时留空');
-	const plain = confirmBox('平台仅支持明文 RTMP，我已了解链路风险。');
-	const own = confirmBox('我有权传播画面和声音，平台允许本场第三方推流。');
+	const sender = field(_('IP address of the streaming computer or encoder'), _('Select one device on the same subnet'));
+	const address = field(_('Server URL for your streaming software'));
+	copyable(address, _('Encoder server URL'));
+	const destination = temporary(_('Platform server URL'), _('Prefer rtmps://…'));
+	const streamKey = temporary(_('Platform stream key'), _('Leave blank if the URL includes the key'));
+	const plain = confirmBox(_('The platform only supports plain RTMP. I understand the risk of an unencrypted connection.'));
+	const own = confirmBox(_('I have the right to share this video and audio. The platform allows third-party streaming for this broadcast.'));
 	function updateDestination() {
 		own.input.checked = plain.input.checked = false;
 		plain.node.hidden = !destination.val().startsWith('rtmp://');
@@ -365,7 +376,7 @@ function dashboard(write, enabled) {
 	for (const field of [sender, destination, streamKey])
 		field.input.addEventListener('input', updateDestination);
 	updateDestination();
-	const startVideo = action('准备接收视频', 'lp-main', () => {
+	const startVideo = action(_('Prepare to receive video'), 'lp-main', () => {
 		const data = { peer:sender.val(), url:destination.val(), key:streamKey.val(),
 			approved:own.input.checked, plain:plain.input.checked };
 		call('video_start', data, () => {
@@ -373,26 +384,26 @@ function dashboard(write, enabled) {
 			updateDestination();
 		});
 	});
-	const endVideo = action('停止转推', 'lp-stop', () => call('video_stop'));
+	const endVideo = action(_('Stop relay'), 'lp-stop', () => call('video_stop'));
 	const counter = txt('span', '');
 
 	const videoForm = box('lp-stack', [
-		txt('p', '把另一台设备发来的视频临时转推到一个平台。请用可信局域网，此操作不接入弹幕。'),
+		txt('p', _('Temporarily relay video from another device to one platform. Use a trusted LAN. This action does not connect chat.')),
 		sender.node, box('lp-grid', [destination.node, streamKey.node]),
 		plain.node, own.node, box('lp-actions', [startVideo])
 	]);
 	const videoState = txt('strong', '');
 	const videoNext = box('lp-stack', [
-		address.node, txt('p', '在推流软件中填入上面的地址，串流密钥填 game。请在 5 分钟内开始直接推流。'),
-		txt('small', '单场最长 4 小时。停止转推后请到目标平台确认关播。')
+		address.node, txt('p', _('Enter the address above and use game as the stream key in your streaming software. Start streaming directly within 5 minutes.')),
+		txt('small', _('Each broadcast can last up to 4 hours. After stopping the relay, check that the broadcast ended on the destination platform.'))
 	]);
-	const videoPanel = disclosure('临时转推视频', [
+	const videoPanel = disclosure(_('Temporary video relay'), [
 		videoState, videoForm, videoNext, box('lp-actions', [endVideo, counter])
 	]);
-	const stop = action('全部停止', 'lp-stop', () => call('stop', {}, wipe));
-	const stopNote = txt('small', '直播管理提供的弹幕会自动恢复。要停止同步，请到直播管理关闭对应来源。');
+	const stop = action(_('Stop all'), 'lp-stop', () => call('stop', {}, wipe));
+	const stopNote = txt('small', _('Chat from Live Management will resume automatically. To stop syncing, disable the source in Live Management.'));
 	const stopAll = box('lp-actions', [stop, stopNote]);
-	const tools = disclosure('更多工具', [biliPanel, dyPanel, videoPanel, stopAll, watchPage], 'lp-tools');
+	const tools = disclosure(_('More tools'), [biliPanel, dyPanel, videoPanel, stopAll, watchPage], 'lp-tools');
 	const task = box('lp-task', [mode, start]);
 
 	function wipe() {
@@ -419,14 +430,14 @@ function dashboard(write, enabled) {
 		if (!pending || pinRevision !== status.revision) pin.textContent = '';
 		if (granted || !ready || status.requests?.length) pairChanged.textContent = '';
 		else if (previous.pair === 'paired' || previous.pair === 'pending')
-			pairChanged.textContent = '上次配对已失效。请在显示设备上重新申请连接。';
+			pairChanged.textContent = _('Previous pairing expired. Request a new connection on the display.');
 		pairChanged.hidden = !pairChanged.textContent;
 		pairForm.hidden = !ready || granted;
 		result.hidden = !ready || !granted;
-		requestNote.textContent = status.demo ? '核对设备上的地址。仅允许这台设备查看示例弹幕，演示结束后自动断开。'
-			: '请核对设备上的地址。仅允许自己的设备查看本场弹幕，最多 2 小时。';
-		pairConsent.caption.textContent = status.demo ? '我已核对地址，只允许这台设备查看本次演示。'
-			: '我已核对地址，只允许这台设备查看本场弹幕。';
+		requestNote.textContent = status.demo ? _('Check the address on the device. Only this device can view sample chat. It disconnects when the demo ends.')
+			: _('Check the address on the device. Only allow your own device to view chat for this broadcast, for up to 2 hours.');
+		pairConsent.caption.textContent = status.demo ? _('I checked the address and allow only this device to view the demo.')
+			: _('I checked the address and allow only this device to view chat for this broadcast.');
 		const port = location.port ? ':' + location.port : '';
 		const base = status.host ? 'https://' + status.host + port : '';
 		const origin = location.hostname !== 'localhost' && /^[a-z0-9.-]*[a-z][a-z0-9.-]*$/i.test(location.hostname)
@@ -438,13 +449,13 @@ function dashboard(write, enabled) {
 		showRequests(pairForm.hidden ? [] : status.requests || []);
 		if (!granted || !ready) paired.textContent = expiry.textContent = '';
 		else {
-			revoke.textContent = pending ? '取消配对码' : '断开设备';
+			revoke.textContent = pending ? _('Cancel pairing code') : _('Disconnect device');
 			const minutes = Math.ceil(status.remain / 60);
-			paired.textContent = pending ? '在 ' + status.viewer + ' 上输入配对码' : '已连接 ' + status.viewer;
-			expiry.textContent = pending ? (pin.textContent ? '配对码还可用 ' + status.remain + ' 秒。'
-				: '此页无法再次查看配对码。请取消配对码后重新生成。')
-				: status.demo ? '演示结束后会自动断开。查看真实弹幕时需重新配对。'
-				: '仅可查看本场弹幕，剩余 ' + minutes + ' 分钟。新增来源后需重新连接。';
+			paired.textContent = pending ? _('Enter the pairing code on %s').format(status.viewer) : _('Connected to %s').format(status.viewer);
+			expiry.textContent = pending ? (pin.textContent ? _('Pairing code expires in %d s.').format(status.remain)
+				: _('This page cannot show the code again. Cancel the current code and generate a new one.'))
+				: status.demo ? _('The device will disconnect when the demo ends. Pair again to view live chat.')
+				: _('Access is limited to this broadcast for another %d min. Reconnect after adding sources.').format(minutes);
 		}
 		receive.input.value = base ? base + '/cgi-bin/livepanel-feed' : '';
 		address.input.value = base ? 'rtmp://' + status.host + ':11945/livepanel' : '';
@@ -462,7 +473,7 @@ function dashboard(write, enabled) {
 			['video', videoPanel, videoState]]) {
 			const show = s[id] && !['off', 'ended'].includes(s[id]);
 			state.hidden = !show;
-			state.textContent = show ? labels[s[id]] || '连接失败，请检查配置后重试。' : '';
+			state.textContent = show ? labels[s[id]] || _('Connection failed. Check settings and try again.') : '';
 			if (show && before[id] !== s[id]) tools.open = group.open = true;
 		}
 		if (s.bili !== 'pending') {
@@ -474,36 +485,36 @@ function dashboard(write, enabled) {
 		projectForm.hidden = activeBili || !useProject;
 		authNext.hidden = s.bili !== 'pending';
 		link.hidden = !link.hasAttribute('href');
-		loginHint.textContent = link.hidden ? '粘贴刚才授权后的地址。需要新链接时，请先取消授权。'
-			: '在 B 站完成授权，5 分钟内将跳转后的完整网址粘贴到这里。';
+		loginHint.textContent = link.hidden ? _('Paste the URL from the authorization you just completed. Cancel authorization first if you need a new link.')
+			: _('Authorize on Bilibili and paste the full redirect URL here within 5 minutes.');
 		endBili.hidden = !activeBili;
-		endBili.textContent = s.bili === 'pending' ? '取消授权请求' : '断开 B 站弹幕';
+		endBili.textContent = s.bili === 'pending' ? _('Cancel authorization request') : _('Disconnect Bilibili chat');
 		dyForm.hidden = activeApp;
 		dyDetails.hidden = dyStop.hidden = !activeApp;
 		if (s.douyin !== 'waiting') dyKey.input.value = '';
 		dyKey.node.hidden = !dyKey.input.value;
-		dyHint.textContent = s.douyin === 'live' ? '正在接收应用发送的弹幕。'
-			: dyKey.input.value ? '将密钥复制到获批应用，用后清空剪贴板。2 分钟内发送首次心跳，之后每 10 秒一次。'
-			: '密钥只显示一次。需要新密钥时，请停止接入后重新申请。';
+		dyHint.textContent = s.douyin === 'live' ? _('Receiving chat from the app.')
+			: dyKey.input.value ? _('Copy the token into the approved app, then clear the clipboard. Send the first heartbeat within 2 minutes, then one every 10 seconds.')
+			: _('The token is only shown once. To get another token, stop receiving and request access again.');
 		videoForm.hidden = sending || !!status.linked;
 		videoNext.hidden = s.video !== 'waiting';
 		endVideo.hidden = !sending;
 		if (status.linked) {
 			videoState.hidden = false;
-			videoState.textContent = '要临时转推视频，请先取消随直播结束的设置。';
+			videoState.textContent = _('Turn off End with this broadcast before starting a temporary video relay.');
 		}
-		counter.textContent = status.bytes_out ? '已转出 ' + (status.bytes_out / 1048576).toFixed(1) + ' MiB  ' + status.seconds + ' 秒' : '';
+		counter.textContent = status.bytes_out ? _('Sent %s MiB in %d s').format((status.bytes_out / 1048576).toFixed(1), status.seconds) : '';
 		stopAll.hidden = !(s.ext === 'live' || (chat && sending) || (activeBili && activeApp));
-		stop.textContent = sending ? '清空看板并停止临时转推' : activeBili || activeApp
-			? '断开所有看板来源和设备' : '清屏并断开设备';
+		stop.textContent = sending ? _('Clear dashboard and stop temporary relay') : activeBili || activeApp
+			? _('Disconnect all dashboard sources and devices') : _('Clear screen and disconnect device');
 		stopNote.hidden = s.ext !== 'live';
 		hostRow.hidden = !available || (!status.linked && !status.link_ended &&
 			(!current || !(activeBili || activeApp) || sending));
 		follow.hidden = !status.linked && (!current || !chat || sending);
-		follow.textContent = status.linked ? '取消自动结束' : '随本场直播结束';
-		hostNote.textContent = status.linked ? '直播中断或切换时，将自动清屏并断开设备。'
-			: status.link_ended ? '原场次已结束或中断，已清屏并断开设备。'
-			: '本场直播结束时，可自动清屏并断开设备。';
+		follow.textContent = status.linked ? _('Cancel automatic end') : _('End with this broadcast');
+		hostNote.textContent = status.linked ? _('The screen will clear and the device will disconnect if the broadcast stops or changes.')
+			: status.link_ended ? _('The original broadcast ended or was interrupted. The screen has been cleared and the device disconnected.')
+			: _('The screen can clear and the device can disconnect automatically when this broadcast ends.');
 		return sending;
 	}
 
@@ -523,29 +534,29 @@ function dashboard(write, enabled) {
 		for (const el of actions) el.disabled = busy || !available;
 		if (!ok || (previous.host && previous.host !== status.host)) wipe();
 		const sending = updateTools(previous, available);
-		const summary = !ok ? (write && status.error === 'stopped' && !enabled ? '未启用' : '服务不可用')
-			: !status.host ? '网络不可用' : status.demo ? '演示中' : live ? '弹幕已接入'
-			: connecting ? '正在连接' : pending ? '等待授权' : '等待弹幕';
+		const summary = !ok ? (write && status.error === 'stopped' && !enabled ? _('Disabled') : _('Service unavailable'))
+			: !status.host ? _('Network unavailable') : status.demo ? _('Demo active') : live ? _('Chat ready')
+			: connecting ? _('Connecting') : pending ? _('Waiting for authorization') : _('Waiting for chat');
 		if (banner.textContent !== summary) banner.textContent = summary;
 		banner.className = 'lp-badge ' + (ok && live ? 'lp-on' : ok && status.host ? 'lp-wait' : '');
 		mode.hidden = !!ready;
-		title.textContent = '在手机或电视上看弹幕';
-		hint.textContent = '直播管理接入的弹幕会自动显示。还没开播也能试用 5 分钟。';
-		if (!secure) hint.textContent = '配对需要可信的 HTTPS 连接。请核对路由器证书。';
-		else if (!write) hint.textContent = (sending ? '临时视频转推' + labels[s.video] + '。' : '') +
-			'当前账号只能查看状态。配对设备需要管理员权限。';
+		title.textContent = _('View chat on your phone or TV');
+		hint.textContent = _('Chat from Live Management appears automatically. Try the 5-minute demo without going live.');
+		if (!secure) hint.textContent = _('Pairing needs a trusted HTTPS connection. Check the router certificate.');
+		else if (!write) hint.textContent = (sending ? _('Temporary video relay — %s.').format(labels[s.video]) + ' ' : '') +
+			_('This account can only view status. Pairing a device requires administrator permissions.');
 		else if (!ok && status.error === 'stopped' && !enabled)
-			hint.textContent = '打开「启用直播看板」，点「保存并应用」。无需开播就能试用。';
-		else if (!ok) hint.textContent = '暂时连不上看板服务。请检查看板设置，页面会自动重试。';
+			hint.textContent = _('Select Enable Live Dashboard, then Save & Apply. Try it without going live.');
+		else if (!ok) hint.textContent = _('Cannot reach the dashboard service. Check Dashboard settings. This page will retry automatically.');
 		else if (!status.host) hint.textContent = errors.network;
-		else if (pending) hint.textContent = '请在下方完成 B 站授权。连接后即可配对设备。';
+		else if (pending) hint.textContent = _('Complete Bilibili authorization below. You can pair a device once connected.');
 		else if (connecting) hint.textContent = s.douyin === 'waiting'
-			? '正在等待获批应用发送数据。收到后即可配对设备。' : '正在连接 B 站，连接后即可配对设备。';
-		else if (sending) hint.textContent = '临时转推只发送视频。要在副屏看弹幕，请先设置弹幕来源。';
-		else if (host.chat === 'ready') hint.textContent = '正在等待直播管理同步弹幕，连接后即可配对设备。';
+			? _('Waiting for data from the approved app. You can pair a device once data arrives.') : _('Connecting to Bilibili. You can pair a device once connected.');
+		else if (sending) hint.textContent = _('The temporary relay only sends video. Set up a chat source to view messages on another screen.');
+		else if (host.chat === 'ready') hint.textContent = _('Waiting for chat from Live Management. You can pair a device once connected.');
 		else if (host.chat === 'waiting') hint.textContent = host.state === 'streaming'
-			? '还没有接入弹幕。可以检查弹幕来源，或先用示例试一下。'
-			: '开播后会自动接收已设置的弹幕。现在可以先试用 5 分钟。';
+			? _('No chat connected yet. Check the chat sources or try the demo.')
+			: _('Configured chat will appear when you go live. You can try the demo for 5 minutes now.');
 		demo.hidden = !available || !!running || sending || host.chat === 'ready';
 		endDemo.hidden = !available || !status.demo;
 		demo.disabled = demo.disabled || demo.hidden;
@@ -557,19 +568,20 @@ function dashboard(write, enabled) {
 		const rows = (status.rows || []).slice(status.demo ? -1 : -5);
 		preview.hidden = !ready;
 		clear.hidden = !!status.demo || !rows.length;
-		previewHeading.textContent = status.demo ? '示例弹幕' +
-			(status.demo_seconds != null ? '（剩余 ' + Math.ceil(status.demo_seconds / 60) + ' 分钟）' : '')
-			: '最近弹幕';
+		previewHeading.textContent = !status.demo ? _('Recent chat') : status.demo_seconds == null ? _('Sample chat')
+			: _('Sample chat (%d min left)').format(Math.ceil(status.demo_seconds / 60));
 		latest.textContent = '';
 		if (ready) {
 			for (const item of rows.reverse()) {
 				const t = new Date(item.at * 1000).toTimeString().slice(0,5);
 				const line = [txt('time', t)];
 				if (!status.demo) line.push(txt('span', names[item.source], 'lp-tag'));
-				line.push(txt('span', item.text, 'lp-content'));
+				const message = status.demo && item.source === 'demo' && Number.isInteger(item.sample)
+					? samples[item.sample] || item.text : item.text;
+				line.push(txt('span', message, 'lp-content'));
 				latest.appendChild(box('lp-line', line));
 			}
-			if (!rows.length) latest.appendChild(txt('p', '等待下一条弹幕…', 'lp-placeholder'));
+			if (!rows.length) latest.appendChild(txt('p', _('Waiting for the next message…'), 'lp-placeholder'));
 		}
 	}
 
@@ -630,9 +642,9 @@ return view.extend({
 		const m = new form.Map('livepanel');
 		const s = m.section(form.NamedSection, 'main', 'panel');
 		s.addremove = false;
-		let o = s.option(form.Flag, 'enabled', '启用直播看板');
+		let o = s.option(form.Flag, 'enabled', _('Enable Live Dashboard'));
 		o.rmempty = false;
-		o = s.option(widgets.NetworkSelect, 'network', '允许连接的局域网', '只能连接同一局域网内经你确认的设备。');
+		o = s.option(widgets.NetworkSelect, 'network', _('Allowed LAN'), _('Only devices you approve on the same LAN can connect.'));
 		o.nocreate = true;
 		o.multiple = false;
 		o.rmempty = false;
@@ -640,15 +652,15 @@ return view.extend({
 		o.filter = (id, name) => !['loopback','wan','wan6'].includes(name);
 		o.depends('enabled', '1');
 		o.retain = true;
-		o = s.option(form.ListValue, 'size', '初始字号');
-		for (const n of [24,32,40,52,64]) o.value(String(n), n + ' px');
+		o = s.option(form.ListValue, 'size', _('Initial font size'));
+		for (const n of [24,32,40,52,64]) o.value(String(n), _('%d px').format(n));
 		o.rmempty = false;
-		o = s.option(form.ListValue, 'retention', '弹幕显示时长', '最多显示 30 条，停止来源时清空。');
-		for (const n of [30,60,90,180]) o.value(String(n), n + ' 秒');
+		o = s.option(form.ListValue, 'retention', _('Message display time'), _('Shows up to 30 messages. Stopping the source clears the screen.'));
+		for (const n of [30,60,90,180]) o.value(String(n), _('%d s').format(n));
 		o.rmempty = false;
-		o = s.option(form.DynamicList, 'blocked', '屏蔽词', '每项不超过 32 个字符，最多 30 项。');
+		o = s.option(form.DynamicList, 'blocked', _('Blocked words'), _('Up to 30 entries of 32 characters each.'));
 		o.datatype = 'maxlength(32)';
-		o.validate = (_, value) => !Array.isArray(value) || value.length <= 30 || '最多添加 30 项';
+		o.validate = (sectionID, value) => !Array.isArray(value) || value.length <= 30 || _('Add up to 30 entries');
 		const render = s.renderOptions.bind(s);
 		s.renderOptions = async function(...args) {
 			const nodes = await render(...args);
@@ -656,7 +668,7 @@ return view.extend({
 			const network = nodes.querySelector('[data-name="network"]');
 			if (network) nodes.appendChild(box('cl-fields', [network]));
 			const fields = Array.from(nodes.children).filter(n => ['size','retention','blocked'].includes(n.dataset.name));
-			const display = disclosure('字号、显示时长和屏蔽词', fields, 'lp-display cl-fields');
+			const display = disclosure(_('Font size, display time and blocked words'), fields, 'lp-display cl-fields');
 			display.addEventListener('validation-failure', () => { display.open = true; });
 			nodes.appendChild(display);
 			return nodes;
@@ -664,8 +676,8 @@ return view.extend({
 		const node = await m.render();
 		if (m.readonly) return readonly();
 		const content = enabled
-			? [txt('p', '应用更改将断开显示设备，并停止本场看板和临时转推。'), node] : [node];
-		const section = disclosure('看板设置', content, 'lp-settings cl-page');
+			? [txt('p', _('Applying changes disconnects the display and stops the current dashboard session and temporary relay.')), node] : [node];
+		const section = disclosure(_('Dashboard settings'), content, 'lp-settings cl-page');
 		section.open = !enabled;
 		section.addEventListener('validation-failure', () => { section.open = true; });
 		return assemble(true, section);

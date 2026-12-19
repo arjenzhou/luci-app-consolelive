@@ -174,7 +174,7 @@
 	font-weight: 600;
 	white-space: normal;
 }
-.cl-page .cl-link-row .btn:hover { color: #fff; background: var(--cl-cta); }
+.cl-page .cl-link-row .btn:hover { color: #090A0D; background: var(--cl-cta); }
 .cl-page .cl-readonly .cl-link { margin-block-end: 16px; }
 .cl-chat-head { justify-content: space-between; margin-bottom: 8px; }
 .cl-chat-list { max-height: 18em; overflow: auto; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -560,7 +560,7 @@
 .cl-target-modal .button-row > button { min-height: 38px; border-radius: var(--cl-radius-control); }
 .cl-target-modal.cbi-modal .button-row > button:last-child:not(:only-child) {
 	background: var(--cl-cta);
-	color: #fff;
+	color: #090A0D;
 	border: 0;
 	box-shadow: none;
 }
@@ -647,7 +647,7 @@
 }
 .cl-page .cl-accounts button.btn.cl-primary, .cl-login-modal button.cbi-button-action {
 	background: var(--cl-cta);
-	color: #FFFFFF;
+	color: #090A0D;
 }
 .cl-page .cl-accounts button:disabled { opacity: .55; }
 .cl-page button.btn.cl-account-shortcut { margin-top: 12px !important; }
@@ -692,7 +692,7 @@
 .cbi-page-actions.cl-actions > .cbi-dropdown { padding: 0; }
 .cbi-page-actions.cl-actions > .cbi-button-apply:not([open]) {
 	background: var(--cl-cta);
-	color: #FFFFFF;
+	color: #090A0D;
 	border-color: transparent;
 }
 .cbi-page-actions.cl-actions .cbi-dropdown > span.open { min-width: 28px; }

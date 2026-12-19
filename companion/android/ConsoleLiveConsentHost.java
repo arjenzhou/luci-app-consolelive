@@ -2,8 +2,11 @@ package org.consolelive.bridge;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
+
+import org.consolelive.bridge.ConsoleLiveDevice.Text;
 
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -80,21 +83,21 @@ public abstract class ConsoleLiveConsentHost implements ConsoleLiveDevice.Host {
             decision.decline();
             return;
         }
-        String details = loginOnly
-                ? "设备  " + label + "\n\n仅登录并告知已配对的路由器授权结果。本次不会开播或申请推流地址。"
-                : "目标  " + label
-                + (title.isEmpty() ? "" : "\n预设标题  " + title)
-                + (area.isEmpty() ? "" : "\n分区  " + area)
-                + "\n\n确认后，应用将申请本场推流地址并交给已配对的路由器。请保持应用在线。";
+        Resources resources = activity.getResources();
+        String details = loginOnly ? Text.DEVICE.in(resources, label)
+                : Text.DESTINATION.in(resources, label)
+                + (title.isEmpty() ? "" : "\n" + Text.TITLE.in(resources, title))
+                + (area.isEmpty() ? "" : "\n" + Text.CATEGORY.in(resources, area))
+                + "\n\n" + Text.APPROVE.in(resources);
         AtomicBoolean chosen = new AtomicBoolean();
         try {
             AlertDialog prompt = new AlertDialog.Builder(activity)
-                    .setTitle(loginOnly ? "允许确认抖音登录？" : "允许本场抖音直播？")
+                    .setTitle((loginOnly ? Text.SIGN_IN : Text.BROADCAST).in(resources))
                     .setMessage(details)
-                    .setPositiveButton(loginOnly ? "确认登录" : "授权本场", (d, which) -> {
+                    .setPositiveButton((loginOnly ? Text.CONFIRM : Text.ALLOW).in(resources), (d, which) -> {
                         if (chosen.compareAndSet(false, true)) authorize(activity, decision);
                     })
-                    .setNegativeButton("拒绝", (d, which) -> {
+                    .setNegativeButton(Text.DECLINE.in(resources), (d, which) -> {
                         if (chosen.compareAndSet(false, true)) decision.decline();
                     })
                     .create();

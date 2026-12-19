@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>ConsoleLive 直播看板</title>
+<title>ConsoleLive — Live Dashboard</title>
 <link rel="stylesheet" href="screen.css">
 <script defer src="screen.js"></script>
 </head>
@@ -21,46 +21,46 @@
     </svg>
     <span><span class="brand-prefix">Console</span><span class="brand-suffix">Live</span></span>
   </div>
-  <div id="signal" role="status">等待配对</div>
-  <time id="clock" aria-label="本地时间"></time>
+  <div id="signal" role="status">Waiting to pair</div>
+  <time id="clock" aria-label="Local time"></time>
 </header>
 <main>
   <section id="pair">
     <div class="intro">
-      <h1>在这里看弹幕</h1>
-      <p id="hint" role="status">正在确认设备地址…</p>
+      <h1>View chat here</h1>
+      <p id="hint" role="status">Checking device address…</p>
       <p id="ip" dir="ltr" hidden></p>
       <div class="join">
-        <button id="request" type="button" hidden>申请连接</button>
-        <button id="manual" type="button" hidden>已有配对码</button>
-        <button id="retry" type="button" hidden>重新检查</button>
+        <button id="request" type="button" hidden>Request connection</button>
+        <button id="manual" type="button" hidden>I have a code</button>
+        <button id="retry" type="button" hidden>Check again</button>
       </div>
       <p id="problem" role="alert"></p>
     </div>
     <form id="form" autocomplete="off" hidden>
-      <label for="code">输入管理页上的 8 位配对码</label>
-      <input id="code" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="8 位数字" disabled>
-      <button id="submit" type="submit" disabled>连接看板</button>
+      <label for="code">Enter the 8-digit code from the dashboard</label>
+      <input id="code" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="8 digits" disabled>
+      <button id="submit" type="submit" disabled>Connect to dashboard</button>
       <p id="notice" role="alert"></p>
     </form>
   </section>
   <section id="board" hidden>
-    <div id="empty">等待新弹幕</div>
-    <div id="feed" aria-label="最近的弹幕" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div id="empty">Waiting for messages</div>
+    <div id="feed" aria-label="Recent messages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <p id="feedback" role="status"></p>
     <footer>
       <span id="expiry"></span>
       <div class="tools">
-        <div role="group" aria-label="阅读设置">
-          <button type="button" id="smaller" aria-label="减小字号">A−</button>
-          <button type="button" id="larger" aria-label="增大字号">A+</button>
-          <button type="button" id="dark">纯黑</button>
-          <button type="button" id="read" hidden aria-pressed="false" title="仅用本机中文语音读出新弹幕，请戴耳机">本机朗读</button>
+        <div role="group" aria-label="Reading settings">
+          <button type="button" id="smaller" aria-label="Decrease font size">A−</button>
+          <button type="button" id="larger" aria-label="Increase font size">A+</button>
+          <button type="button" id="dark">Black</button>
+          <button type="button" id="read" hidden aria-pressed="false" title="Read new messages with a local Chinese voice only. Use headphones.">Read aloud</button>
         </div>
-        <div role="group" aria-label="窗口与连接">
-          <button type="button" id="float" hidden aria-pressed="false">弹幕小窗</button>
-          <button type="button" id="full">全屏</button>
-          <button type="button" id="leave">断开</button>
+        <div role="group" aria-label="Window and connection">
+          <button type="button" id="float" hidden aria-pressed="false">Pop out</button>
+          <button type="button" id="full">Full screen</button>
+          <button type="button" id="leave">Disconnect</button>
         </div>
       </div>
     </footer>

@@ -53,7 +53,7 @@ public final class OverlayService extends Service {
     static volatile String status="";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private final Messages history=new Messages();
+    private Messages history;
     private Request request;
     private WindowManager windows;
     private LinearLayout panel;
@@ -101,22 +101,22 @@ public final class OverlayService extends Service {
 
     private void foreground(boolean test) {
         NotificationManager nm=getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL,"直播看板", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL,getString(R.string.dashboard), NotificationManager.IMPORTANCE_LOW));
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),flags);
         PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,OverlayService.class).setAction(STOP),flags);
         Notification card=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.icon)
-                .setContentTitle("ConsoleLive 看板").setContentIntent(open)
-                .setContentText(test?"正在测试悬浮窗":request.session.demo?"正在显示示例弹幕":"本场弹幕显示中，点此管理")
+                .setContentTitle(getString(R.string.app_name)).setContentIntent(open)
+                .setContentText(test?getString(R.string.testing):request.session.demo?getString(R.string.demo_running):getString(R.string.manage))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setOngoing(true)
-                .addAction(new Notification.Action.Builder(null,"停止显示",stop).build()).build();
+                .addAction(new Notification.Action.Builder(null,getString(R.string.stop),stop).build()).build();
         if (Build.VERSION.SDK_INT>=34) startForeground(12,card,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(12,card);
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int id) {
         if (intent==null || !RUN.equals(intent.getAction())) {
-            finish("悬浮窗已关闭");
+            finish(getString(R.string.overlay_closed));
             return START_NOT_STICKY;
         }
         if (request!=null || finished) return START_NOT_STICKY;
@@ -124,18 +124,19 @@ public final class OverlayService extends Service {
         if (request==null) { stopSelf(); return START_NOT_STICKY; }
         boolean test=request.session==null;
         try {
+            history=new Messages(getResources());
             foreground(test);
             if (!Settings.canDrawOverlays(this)) throw new SecurityException();
             attach();
             running=true;
-            status=test?"正在测试，切回 HDMI 或串流应用查看":request.session.demo?"已配对，正在显示示例弹幕":"已配对，正在接收弹幕";
+            status=test?getString(R.string.test_status):request.session.demo?getString(R.string.paired_demo):getString(R.string.paired_live);
             last=SystemClock.elapsedRealtime();
             until=last+(test?TEST_MS:7200000L);
             if (!test) poll();
-            else main.postDelayed(() -> finish("测试结束。若游戏画面有文字，就可以配对了。"), TEST_MS);
+            else main.postDelayed(() -> finish(getString(R.string.test_end)), TEST_MS);
             check();
         } catch (RuntimeException e) {
-            finish("无法显示悬浮窗。请核对系统权限和设备限制。");
+            finish(getString(R.string.overlay_failed));
         }
         return START_NOT_STICKY;
     }
@@ -212,14 +213,14 @@ public final class OverlayService extends Service {
         long now=SystemClock.elapsedRealtime();
         if (!Settings.canDrawOverlays(this) || !getSystemService(PowerManager.class).isInteractive()
                 || getSystemService(KeyguardManager.class).isKeyguardLocked()) {
-            finish("屏幕或权限变化，已关闭悬浮窗");
+            finish(getString(R.string.overlay_change));
         } else if (now>=until) {
-            finish(request.session==null?"测试结束。若游戏画面有文字，就可以配对了。":"本场配对已结束");
+            finish(request.session==null?getString(R.string.test_end):getString(R.string.paired_end));
         } else if (request.session==null) {
-            draw(Collections.singletonList(new Messages.Line("本地测试",
-                    "能看到这条文字吗？  "+((until-now+999)/1000)+" 秒")));
+            draw(Collections.singletonList(new Messages.Line(getString(R.string.local_test),
+                    getString(R.string.check_text,(until-now+999)/1000))));
         } else if (now-last>=MAX_NO_FEED) {
-            finish("连接超时，已清屏");
+            finish(getString(R.string.timeout));
         }
         if (!finished) main.postDelayed(this::check,500);
     }
@@ -235,18 +236,18 @@ public final class OverlayService extends Service {
                 main.post(()->{
                     if (finished) return;
                     if (sampled-last>=MAX_NO_FEED || SystemClock.elapsedRealtime()>=until) {
-                        finish("连接已过期，已清屏");
+                        finish(getString(R.string.expired));
                         return;
                     }
                     last=sampled;
                     if (!connected && lines.isEmpty())
-                        draw(Collections.singletonList(new Messages.Line("看板","已配对，正在等待弹幕")));
+                        draw(Collections.singletonList(new Messages.Line(getString(R.string.board),getString(R.string.paired_wait))));
                     else draw(lines);
                     connected=true;
                     main.postDelayed(this::poll,1600);
                 });
             } catch(Exception lost) {
-                main.post(()->finish("连接中断或配对结束，已清屏"));
+                main.post(()->finish(getString(R.string.lost)));
             }
         });
     }
@@ -271,7 +272,7 @@ public final class OverlayService extends Service {
     }
 
     @Override public void onDestroy() {
-        if(!finished) status="悬浮窗已关闭";
+        if(!finished) status=getString(R.string.overlay_closed);
         finished=true;
         running=false;
         clear();

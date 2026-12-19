@@ -13,23 +13,24 @@ const invoke = rpc.declare({
 	expect: { '': {} }
 });
 const issues = {
-	unavailable: '账号服务尚未就绪，请确认已保存并应用，稍后重试。',
-	missing: '账号管理组件不可用，请检查安装。',
-	config: '请检查应用凭据或回调地址。',
-	permission: '未授予读取账号资料的权限，请核对应用权限后重新授权。',
-	device_offline: '未找到在线设备。请在手机打开获批的应用并保持前台运行。',
-	broker_version: '设备或配套服务不支持单独登录，请更新两端。',
-	owned: '正在使用此账号开播或关播，请先在直播管理中核实场次。',
-	oauth: '未获得有效授权，请检查应用设置和权限后重试。'
+	unavailable: _('Account service not ready. Make sure you saved and applied your settings, then try again.'),
+	missing: _('Account management is unavailable. Check the installation.'),
+	config: _('Check the app credentials and callback URL.'),
+	permission: _('Permission to read account details was not granted. Check app permissions and authorize again.'),
+	device_offline: _('No device online. Open the approved app on your phone and keep it in the foreground.'),
+	broker_version: _('The device or companion service does not support separate sign-in. Update both.'),
+	owned: _('This account is starting or ending a broadcast. Check the session in Live Management first.'),
+	oauth: _('No valid authorization received. Check the app settings and permissions, then try again.')
 };
-const names = { bili: 'B 站', douyin: '抖音设备', douyin_web: '抖音网站' };
+const names = { bili: _('Bilibili Live'), douyin: _('Douyin device'), douyin_web: _('Douyin website') };
 const keys = {
 	douyin_web: ['dy_client', 'dy_secret', 'dy_redirect', 'dy_broker', 'dy_broker_key']
 };
 
 function reason(data) {
 	if (!issues[data.error]) return studio.humanError(data);
-	return issues[data.error] + (Number.isInteger(data.code) ? '（错误码 ' + data.code + '）' : '');
+	const message = issues[data.error];
+	return Number.isInteger(data.code) ? _('%s (error code %d)').format(message, data.code) : message;
 }
 
 async function call(action, row = {}, value = '') {
@@ -54,17 +55,17 @@ function settings(view, section) {
 		fields[key] = option;
 		return option;
 	}
-	field(form.Value, 'dy_client', '抖音 Client Key', '使用已开通网站扫码登录和 user_info 权限的应用。');
-	field(form.Value, 'dy_secret', '抖音 Client Secret', '以明文保存在路由器配置中。').password = true;
-	field(form.Value, 'dy_redirect', '网站回调地址', '填写已登记的 HTTPS 完整地址。配套服务使用 /douyin/oauth。')
-		.validate = (_, v) => !v || /^https:\/\/[^\s/?#@]+\/[^\s?#]*$/.test(v) || '请填写不带查询参数的 HTTPS 回调路径';
-	field(form.Value, 'dy_broker', '回调服务根地址（可选）', '留空时手动粘贴回调网址。配套服务可自动完成授权。')
-		.validate = (_, v) => !v || /^https:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/.test(v) || '请填写 HTTPS 服务根地址';
-	const key = field(form.Value, 'dy_broker_key', '回调服务路由器密钥（可选）', '使用配套服务时填写 ROUTER_KEY。');
+	field(form.Value, 'dy_client', _('Douyin Client Key'), _('Use an app approved for website QR sign-in and user_info access.'));
+	field(form.Value, 'dy_secret', _('Douyin Client Secret'), _('Stored in plain text in the router configuration.')).password = true;
+	field(form.Value, 'dy_redirect', _('Website callback URL'), _('Enter the full registered HTTPS URL. The companion service uses /douyin/oauth.'))
+		.validate = (sectionID, v) => !v || /^https:\/\/[^\s/?#@]+\/[^\s?#]*$/.test(v) || _('Enter an HTTPS callback path without query parameters');
+	field(form.Value, 'dy_broker', _('Callback service base URL (optional)'), _('Leave blank to paste the callback URL manually. The companion service can complete authorization automatically.'))
+		.validate = (sectionID, v) => !v || /^https:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/.test(v) || _('Enter the HTTPS base URL of the service');
+	const key = field(form.Value, 'dy_broker_key', _('Router key for the callback service (optional)'), _('Enter ROUTER_KEY if using the companion service.'));
 	key.password = true;
-	key.validate = (_, v) => !v || /^[a-zA-Z0-9._~-]{32,256}$/.test(v) || '请检查密钥，至少需要 32 个字符';
+	key.validate = (sectionID, v) => !v || /^[a-zA-Z0-9._~-]{32,256}$/.test(v) || _('Check the key. It must contain at least 32 characters');
 	for (const name of ['dy_client', 'dy_secret'])
-		fields[name].validate = (_, v) => !v || /^[!-~]+$/.test(v) || '应用凭据不能包含空格或中文';
+		fields[name].validate = (sectionID, v) => !v || /^[!-~]+$/.test(v) || _('App credentials cannot contain spaces or Chinese characters');
 
 	// Check optional website settings before LuCI mutates its in-memory UCI data, even
 	// if the fields are collapsed or the user is on a different tab.
@@ -83,8 +84,8 @@ function settings(view, section) {
 			select('accounts', kind);
 			const input = document.getElementById(field.cbid('main'));
 			input?.focus();
-			const note = missing ? '请填写' + field.title + '，或清空这组设置。' :
-				'请检查' + field.title + '。' + (field.getValidationError('main') || '');
+			const note = missing ? _('Fill in %s or clear all settings in this group.').format(field.title) :
+				_('Check %s.').format(field.title) + ' ' + (field.getValidationError('main') || '');
 			ui.addNotification(null, text('p', note), 'error');
 			return false;
 		}
@@ -115,29 +116,29 @@ function select(tab, kind) {
 }
 
 function status(row) {
-	if (row.locked) return '场次使用中';
-	if (row.state === 'staged') return '等待应用设置';
-	if (row.state === 'pending') return row.kind === 'douyin' ? '等待手机确认' : '等待授权';
-	if (row.state === 'invalid' || row.state === 'incomplete') return '待检查';
-	if (row.state === 'checking') return '正在核对';
-	if (row.state === 'authorizing' || row.state === 'finishing') return '正在完成授权';
-	if (row.state === 'cancelling') return '正在取消';
-	if (row.state === 'network') return '连接失败';
-	if (row.state === 'saved') return '待验证';
-	if (row.error === 'oauth' || row.error === 'changed') return '授权待核对';
-	if (row.kind === 'douyin') return row.confirmed_at ? (row.device_age < 30 ? '已确认登录' : '曾确认登录') : '未确认登录';
-	if (row.authorized) return '已授权';
-	if (row.expires) return '授权已过期';
-	return '未授权';
+	if (row.locked) return _('In use by a broadcast');
+	if (row.state === 'staged') return _('Waiting for app settings');
+	if (row.state === 'pending') return row.kind === 'douyin' ? _('Waiting for phone confirmation') : _('Waiting for authorization');
+	if (row.state === 'invalid' || row.state === 'incomplete') return _('Check pending');
+	if (row.state === 'checking') return _('Checking');
+	if (row.state === 'authorizing' || row.state === 'finishing') return _('Completing authorization');
+	if (row.state === 'cancelling') return _('Canceling');
+	if (row.state === 'network') return _('Connection failed');
+	if (row.state === 'saved') return _('Verification pending');
+	if (row.error === 'oauth' || row.error === 'changed') return _('Authorization needs verification');
+	if (row.kind === 'douyin') return row.confirmed_at ? (row.device_age < 30 ? _('Sign-in confirmed') : _('Sign-in previously confirmed')) : _('Sign-in unconfirmed');
+	if (row.authorized) return _('Authorized');
+	if (row.expires) return _('Authorization expired');
+	return _('Unauthorized');
 }
 
 function information(row) {
 	const hints = [];
-	if (row.nickname) hints.push('昵称 ' + row.nickname);
-	if (row.room) hints.push('房间 ' + row.room, row.room_title, { live: '直播中', offline: '未开播' }[row.platform]);
-	if (row.authorized && row.expires) hints.push('有效期至 ' + new Date(row.expires * 1000).toLocaleString());
-	if (row.confirmed_at) hints.push('上次确认 ' + new Date(row.confirmed_at * 1000).toLocaleString());
-	if (row.device_age != null) hints.push(row.device_age < 30 ? '手机在线' : '手机上次联系超过 30 秒');
+	if (row.nickname) hints.push(_('Nickname %s').format(row.nickname));
+	if (row.room) hints.push(_('Channel %s').format(row.room), row.room_title, { live: _('Live'), offline: _('Offline') }[row.platform]);
+	if (row.authorized && row.expires) hints.push(_('Valid until %s').format(new Date(row.expires * 1000).toLocaleString()));
+	if (row.confirmed_at) hints.push(_('Last confirmed %s').format(new Date(row.confirmed_at * 1000).toLocaleString()));
+	if (row.device_age != null) hints.push(row.device_age < 30 ? _('Phone online') : _('No contact with the phone for over 30 seconds'));
 	return hints.filter(Boolean).join('  ');
 }
 
@@ -145,7 +146,7 @@ function safeLink(raw, kind) {
 	const url = new URL(raw);
 	const hosts = { bili: ['account.bilibili.com'], douyin_web: ['open.douyin.com'] };
 	if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[kind]?.includes(url.hostname))
-		throw { userMessage: '无法核实授权网址，请重新发起登录。' };
+		throw { userMessage: _('Could not verify the authorization URL. Start sign-in again.') };
 	return url.href;
 }
 
@@ -171,40 +172,40 @@ async function dialog(row, update) {
 			close();
 			await update();
 		} catch (e) {
-			error.textContent = e.userMessage || '请求失败，请重试。';
+			error.textContent = e.userMessage || _('Request failed. Try again.');
 		}
 	};
 	const content = [];
 	if (device) {
-		content.push(text('p', '请打开已连接的手机应用，在「登录请求」中核对配置名称并确认。此次操作只确认登录，不申请推流地址。'));
+		content.push(text('p', _('Open the connected phone app. Under Sign-in requests, check the configuration name and confirm. This only confirms sign-in. No streaming URL will be requested.')));
 	} else {
 		const url = safeLink(result.link, row.kind);
 		const open = safeLink(result.desktop || url, row.kind);
 		const qr = row.kind !== 'douyin_web' && studio.codeMatrix(result.qr);
 		const hint = row.kind === 'bili'
-			? '用手机浏览器扫码，或在新窗口中登录 B 站。此处只授权账号，开播时还需单独确认。'
-			: '打开抖音官方授权页，用抖音 App 扫描页面上的二维码。仅申请读取公开资料的权限。';
+			? _('Scan with your phone browser or sign in to Bilibili in a new window. You still need to confirm each broadcast separately after authorizing this account.')
+			: _('Open the official Douyin authorization page and scan its QR code with the Douyin app. Only access to your public profile is requested.');
 		content.push(text('p', hint));
 		if (qr) content.push(E('div', { class: 'cl-login-qr' }, [qr]));
-		anchor = external(row.kind === 'bili' ? '打开 B 站授权页' : '打开抖音扫码登录页', open);
+		anchor = external(row.kind === 'bili' ? _('Open Bilibili authorization page') : _('Open Douyin QR sign-in'), open);
 		content.push(E('p', {}, [anchor]));
-		input = studio.secureField('完整回调网址', '粘贴含 code 和 state 的完整回调网址');
-		const submit = button('提交回调', () => send('submit'), 'cbi-button-action');
+		input = studio.secureField(_('Full callback URL'), _('Paste the full callback URL with code and state'));
+		const submit = button(_('Submit callback'), () => send('submit'), 'cbi-button-action');
 		const manual = E('div', { class: 'cl-login-manual' }, [
-			text('p', '请从已登记的应用复制授权后收到的完整回调网址。不要分享这个网址。'), input, submit
+			text('p', _('Copy the full callback URL received by the registered app after authorization. Keep this URL private.')), input, submit
 		]);
-		if (result.automatic) content.push(text('p', '正在等待回调服务自动返回。'),
-			E('details', {}, [text('summary', '手动提交回调'), manual]));
+		if (result.automatic) content.push(text('p', _('Waiting for the callback service to respond.')),
+			E('details', {}, [text('summary', _('Submit callback manually')), manual]));
 		else content.push(manual);
 	}
 	content.push(timer, error, E('div', { class: 'button-row' }, [
-		button('稍后继续', close), button('取消本次授权', () => send('cancel'))
+		button(_('Continue later'), close), button(_('Cancel this request'), () => send('cancel'))
 	]));
-	ui.showModal(row.kind === 'bili' ? '授权哔哩哔哩主播账号' : names[row.kind] + (device ? '登录确认' : '登录授权'), content, 'cl-target-modal', 'cl-login-modal');
+	ui.showModal(row.kind === 'bili' ? _('Authorize a Bilibili broadcaster') : (device ? _('Confirm sign-in for %s') : _('Authorize sign-in for %s')).format(names[row.kind]), content, 'cl-target-modal', 'cl-login-modal');
 	const tick = () => {
 		const left = Math.ceil((end - Date.now()) / 1000);
 		if (!timer.isConnected || left <= 0) return close();
-		timer.textContent = '本次请求还剩 ' + left + ' 秒';
+		timer.textContent = _('Time left for this request — %d s').format(left);
 	};
 	interval = window.setInterval(tick, 1000);
 	tick();
@@ -230,8 +231,8 @@ function manager(section, fields, onChange) {
 	}
 	function instructions() {
 		const changed = staged || Object.keys(keys).some(modified);
-		tip.textContent = changed ? '接入设置有改动。请先「保存并应用」，再完成授权。'
-			: '只在局域网观看，或已有平台推流地址？直接到「视频转推」设置即可。';
+		tip.textContent = changed ? _('Platform settings have changed. Save and apply them before authorizing.')
+			: _('Watching on your LAN or already have a streaming URL? Go straight to Video relay.');
 		for (const panel of Object.values(panels)) {
 			const dirty = staged || modified(panel.kind);
 			for (const btn of panel.list.querySelectorAll('[data-login]')) btn.disabled = dirty;
@@ -245,14 +246,14 @@ function manager(section, fields, onChange) {
 		await refresh();
 	}
 	async function act(action, row) {
-		if (staged || modified(row.kind)) throw { userMessage: '请先保存并应用账号设置。' };
+		if (staged || modified(row.kind)) throw { userMessage: _('Save and apply the account settings first.') };
 		if (action === 'show') {
 			activeModal = await dialog(row, refresh);
 			return;
 		}
 		if (action === 'forget') {
-			const hint = row.kind === 'douyin' ? '清除本机的登录确认记录？手机上的账号将保持登录。'
-				: '清除路由器上的账号授权？相关功能将停止使用这个账号。平台端的授权可在平台管理。';
+			const hint = row.kind === 'douyin' ? _('Clear the sign-in confirmation on this router? Your phone will stay signed in.')
+				: _('Clear account authorization on this router? Related features will stop using this account. You can manage platform permissions on the platform itself.');
 			if (!window.confirm(hint)) return;
 		}
 		await call(action, row);
@@ -270,30 +271,30 @@ function manager(section, fields, onChange) {
 		const busy = ['checking', 'finishing', 'cancelling', 'authorizing'].includes(row.state);
 		if (!row.locked && writable() && row.revision && !busy) {
 			if (row.state === 'pending') {
-				action(row.kind === 'douyin' ? '查看请求' : '继续授权', 'show', true);
-				action('取消授权', 'cancel');
+				action(row.kind === 'douyin' ? _('View request') : _('Continue authorization'), 'show', true);
+				action(_('Cancel authorization'), 'cancel');
 			} else if (row.state !== 'incomplete') {
 				if (row.kind === 'douyin') {
-					action('请手机确认登录', 'login', true);
-					action('检查设备', 'inspect');
-					if (row.confirmed_at) action('清除记录', 'forget');
+					action(_('Confirm sign-in on phone'), 'login', true);
+					action(_('Check device'), 'inspect');
+					if (row.confirmed_at) action(_('Clear record'), 'forget');
 				} else {
-					if (!row.authorized) action(row.kind === 'bili' ? '授权主播账号' : '扫码核对昵称', 'login', true);
+					if (!row.authorized) action(row.kind === 'bili' ? _('Authorize broadcaster') : _('Scan to check nickname'), 'login', true);
 					if (row.authorized || row.expires) {
-						action(row.kind === 'bili' ? '读取房间' : '重新核对昵称', 'inspect', true);
-						action('清除授权', 'forget');
+						action(row.kind === 'bili' ? _('Get channel details') : _('Check nickname again'), 'inspect', true);
+						action(_('Clear authorization'), 'forget');
 					}
 				}
 			}
 		}
 		if (id && !row.locked && writable() && !busy && row.state !== 'pending') {
-			actions.push(button(row.kind === 'bili' ? '编辑应用' : '设置', () => profiles.edit(row.kind, id)),
-				button('移除', () => profiles.remove(id)));
+			actions.push(button(row.kind === 'bili' ? _('Edit app') : _('Settings'), () => profiles.edit(row.kind, id)),
+				button(_('Remove'), () => profiles.remove(id)));
 		}
 		const state = text('span', status(row), { class: 'cl-account-state',
 			'data-ok': String(!row.error && !!(row.authorized || (row.confirmed_at && row.device_age < 30))) });
 		const note = row.locked ? issues.owned : row.error ? reason(row) : row.state === 'incomplete' ? issues.config :
-			row.state === 'network' ? '无法连接平台，请稍后重试。' : '';
+			row.state === 'network' ? _('Cannot connect to the platform. Try again later.') : '';
 		return E('div', { class: 'cl-account-row', 'data-profile': row.profile }, [
 			E('div', { class: 'cl-account-data' }, [
 				E('div', {}, id ? [text('strong', row.label || id), state] : [state]),
@@ -347,7 +348,7 @@ function manager(section, fields, onChange) {
 				}
 			}
 		} catch (e) {
-			message.textContent = e.userMessage || '无法读取账号状态，请检查管理员权限。';
+			message.textContent = e.userMessage || _('Cannot read account status. Check administrator permissions.');
 		} finally {
 			checking = false;
 		}
@@ -365,16 +366,16 @@ function manager(section, fields, onChange) {
 			const fields = keys[kind] && E('div', { class: 'cl-fields cl-account-fields', hidden: 'hidden',
 				id: 'cl-settings-' + kind }, [
 				...take(...keys[kind]),
-				text('div', '保存并应用后，回到此处完成登录。移除应用配置时请清空整组信息。', { class: 'cl-account-help' })
+				text('div', _('Save and apply, then return here to complete sign-in. To remove the app configuration, clear all fields in this group.'), { class: 'cl-account-help' })
 			]);
 			const edit = button(title, async () => {
 				if (!fields) return profiles.edit(kind);
 				fields.hidden = !fields.hidden;
 				edit.setAttribute('aria-expanded', String(!fields.hidden));
-				edit.textContent = fields.hidden ? title : '收起设置';
+				edit.textContent = fields.hidden ? title : _('Collapse settings');
 				if (!fields.hidden) fields.querySelector('select,input:not([type="hidden"])')?.focus({ preventScroll: true });
 			}, 'cl-account-edit');
-			if (kind === 'bili') edit.setAttribute('aria-label', '配置哔哩哔哩应用');
+			if (kind === 'bili') edit.setAttribute('aria-label', _('Set up a Bilibili app'));
 			if (fields) {
 				edit.setAttribute('aria-controls', fields.id);
 				edit.setAttribute('aria-expanded', 'false');
@@ -394,15 +395,15 @@ function manager(section, fields, onChange) {
 		}
 		root = E('div', { class: 'cl-accounts' }, [
 			E('div', { class: 'cl-next', role: 'status' }, [setup.icon('info'), tip]), message,
-			group('bili', 'bili', '哔哩哔哩', '需要获批的开放平台应用。先配置应用，再授权主播账号。弹幕和开播需分别获权。',
-				'配置应用', 'https://openhome.bilibili.com/', '开放平台'),
+			group('bili', 'bili', _('Bilibili'), _('Requires an approved Open Platform app. Set up the app, then authorize the broadcaster. Chat and broadcasting need separate permissions.'),
+				_('Set up app'), 'https://openhome.bilibili.com/', _('Open Platform')),
 			...(configured().some(row => row.kind === 'douyin') ? [
-				group('douyin', 'phone', '已有的抖音开播设备', '仅管理已接入的设备。需要自备获批的手机应用和配套服务，普通抖音 App 无法接收请求。',
-					'', 'https://developer.open-douyin.com/capacity-center-page/capacity-detail/7205180718773714981', '接入条件')
+				group('douyin', 'phone', _('Existing Douyin broadcasting devices'), _('Manage connected devices only. You need your own approved mobile app and companion service. The standard Douyin app cannot receive these requests.'),
+					'', 'https://developer.open-douyin.com/capacity-center-page/capacity-detail/7205180718773714981', _('Requirements'))
 			] : []),
 			...(fields.dy_client ? [
-				group('douyin_web', 'web', '已有的抖音网站授权', '只用于核对昵称，不能开播、获取推流地址或读取弹幕。',
-					'编辑网站设置', 'https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/open-data/get-user-info-solution', '用户信息权限')
+				group('douyin_web', 'web', _('Existing Douyin website authorization'), _('Only checks your nickname. It cannot start a broadcast, obtain a streaming URL or read chat.'),
+					_('Edit website settings'), 'https://developer.open-douyin.com/docs/resource/zh-CN/dop/ability/open-data/get-user-info-solution', _('Profile access'))
 			] : [])
 		]);
 		requestAnimationFrame(() => {
@@ -411,7 +412,7 @@ function manager(section, fields, onChange) {
 			if (writable()) {
 				instructions();
 				if (root.closest('[data-tab-active="true"]')) changed();
-			} else tip.textContent = '设置平台接入需要管理员权限。';
+			} else tip.textContent = _('Administrator permissions are required to set up platforms.');
 		});
 		return root;
 	}

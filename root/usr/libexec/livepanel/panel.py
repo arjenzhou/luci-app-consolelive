@@ -96,7 +96,7 @@ class Panel:
         check(action == "feed", "denied")
         return self.feed()
 
-    def publish(self, source, text, mid=""):
+    def publish(self, source, text, mid="", *, sample=None):
         text = clean(text)
         folded = unicodedata.normalize("NFKC", text).casefold()
         if not text or any(w in folded for w in self.settings.words):
@@ -107,8 +107,11 @@ class Panel:
                 return
             self.seen[source].append(hashed)
         self.cursor += 1
-        self.lines.append((time.monotonic(), {"id": self.cursor, "at": int(time.time()),
-                                              "source": source, "text": text}))
+        row = {"id": self.cursor, "at": int(time.time()), "source": source, "text": text}
+        if source == "demo" and sample is not None:
+            # Keep the original text for older clients. Only built-in samples have a locale key.
+            row["sample"] = sample
+        self.lines.append((time.monotonic(), row))
 
     def clear(self, source=None):
         self.lines = deque((item for item in self.lines if source and item[1]["source"] != source),
@@ -226,7 +229,8 @@ class Panel:
             if now >= self.demo_until:
                 self.stop_demo()
             elif now >= self.sample_due:
-                self.publish("demo", SAMPLES[self.sample_count % len(SAMPLES)])
+                sample = self.sample_count % len(SAMPLES)
+                self.publish("demo", SAMPLES[sample], sample=sample)
                 self.sample_count += 1
                 self.sample_due = now + 3.5
         if (self.pending and now >= self.pending.pending) or (self.bili and now >= self.bili_limit):

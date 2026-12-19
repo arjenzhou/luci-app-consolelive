@@ -3,6 +3,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+// Exercise existing Chinese contracts with the same singular catalog as the APK.
+const catalog = fs.readFileSync(path.join(__dirname, '../locales/zh_Hans/consolelive.po'), 'utf8');
+const translations = Object.fromEntries(Array.from(catalog.replace(/"\r?\n"/g, '')
+	.matchAll(/^msgid (".+")\r?\nmsgstr (".+")$/gm), m => [JSON.parse(m[1]), JSON.parse(m[2])]));
 const root = path.join(__dirname, '../htdocs/luci-static/resources');
 const fields = new Map();
 const values = {};
@@ -79,6 +83,7 @@ class Form {
 }
 
 const bindings = {
+	_: text => { assert.ok(Object.hasOwn(translations, text), text); return translations[text]; },
 	E: element, L: {resource: x => x, toArray: v => v || []},
 	document: {createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
 	window: {addEventListener() {}}, requestAnimationFrame() {},
@@ -424,13 +429,16 @@ async function panelTest() {
 	assert.equal(group(page, 'lp-preview').hidden, true);
 	preview.demo = true;
 	preview.demo_seconds = 265;
+	preview.rows = [{ source:'demo', sample:1, text:'legacy sample', at:1 }];
 	await poller();
+	assert.ok(find(page, '刚才那个转身太漂亮了！'));
 	assert.equal(group(page, 'lp-tools').hidden, true);
 	assert.equal(find(page, '结束演示').hidden, false);
 	assert.ok(find(page, '示例弹幕（剩余 5 分钟）'));
 	assert.ok(find(page, '我已核对地址，只允许这台设备查看本次演示。'));
 	assert.ok(find(page, '核对设备上的地址。仅允许这台设备查看示例弹幕，演示结束后自动断开。'));
 	preview.demo = false;
+	preview.rows = [];
 	preview.states = {douyin:'waiting'};
 	await poller();
 	assert.equal(group(page, 'lp-tools').hidden, false);
@@ -459,5 +467,23 @@ async function panelTest() {
 	assert.equal(loads, 1);
 	assert.equal(group(plain, 'lp-tools').hidden, true);
 	assert.equal(find(plain, '生成配对码').disabled, true);
+
+	// Render from source without a catalog, as on a new English LuCI install.
+	bindings._ = text => text;
+	for (const name of ['setup', 'studio', 'accounts']) bindings[name] = load('consolelive/' + name);
+	bindings.location.protocol = 'https:';
+	control = true;
+	preview.states = {ext:'live'};
+	preview.rows = [{ source:'ext', sample:1, text:'用户正文', at:1 }];
+	const english = await load('view/livepanel').render(true);
+	await poller();
+	assert.ok(find(english, 'Live Dashboard'));
+	assert.ok(find(english, 'Connect a phone or TV'));
+	assert.ok(find(english, '用户正文'));
+	preview.demo = true;
+	preview.rows = [{ source:'demo', sample:1, text:'legacy sample', at:1 }];
+	await poller();
+	assert.ok(find(english, 'What a turn!'));
+	assert.ok(find(english, 'Sample chat (5 min left)'));
 }
 test().catch(error => { console.error(error); process.exitCode = 1; });

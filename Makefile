@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.3.2
+PKG_VERSION:=0.3.3
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>
@@ -15,6 +15,7 @@ LUCI_MINIFY_CSS:=0
 
 define Build/Prepare/luci-app-consolelive
 	chmod 0600 $(PKG_BUILD_DIR)/root/etc/config/consolelive $(PKG_BUILD_DIR)/root/etc/config/livepanel
+	python3 -IB ./viewer_i18n.py ./po $(PKG_BUILD_DIR)/htdocs/livepanel/screen.js
 endef
 
 define Package/luci-app-consolelive/conffiles

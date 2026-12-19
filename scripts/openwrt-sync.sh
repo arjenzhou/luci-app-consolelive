@@ -18,6 +18,7 @@ stage=$(mktemp -d "$dest/.sync.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 umask 022
 install -m 0644 "$root/Makefile" "$stage/Makefile"
+install -m 0644 "$root/viewer_i18n.py" "$stage/viewer_i18n.py"
 while IFS= read -r path; do
 	case "$path" in
 		htdocs/cgi-bin/*|root/etc/init.d/*|root/usr/libexec/consolelive|root/usr/libexec/rpcd/*) mode=0755 ;;
@@ -25,11 +26,19 @@ while IFS= read -r path; do
 	esac
 	install -D -m "$mode" "$root/$path" "$stage/$path"
 done < "$root/scripts/package-files"
-for file in "$root"/po/templates/*.pot "$root"/po/*/*.po; do
-	[ -f "$file" ] || continue
-	install -D -m 0644 "$file" "$stage/${file#"$root"/}"
-done
-for part in Makefile htdocs root po; do
+# Translations in an existing LuCI checkout belong to Weblate. Only seed
+# an untranslated catalog for a new application.
+if [ -L "$dest/po" ] || [ -L "$dest/po/templates" ] || [ -L "$dest/po/zh_Hans" ]; then
+	echo "refusing a symlink translation directory" >&2
+	exit 1
+fi
+mkdir -p "$dest/po/templates"
+install -m 0644 "$root/po/templates/consolelive.pot" "$stage/consolelive.pot"
+mv -f "$stage/consolelive.pot" "$dest/po/templates/consolelive.pot"
+if ! find "$dest/po" -name '*.po' -print | grep -q .; then
+	install -D -m 0644 "$root/po/zh_Hans/consolelive.po" "$dest/po/zh_Hans/consolelive.po"
+fi
+for part in Makefile viewer_i18n.py htdocs root; do
 	rm -rf "$dest/$part"
 	mv "$stage/$part" "$dest/$part"
 done

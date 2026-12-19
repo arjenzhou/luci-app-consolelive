@@ -239,7 +239,7 @@ class LocalIrc:
         now = str(int(time.time() * 1000))
         ident = secrets.token_hex(8)
         tags = ";".join((
-            "badges=", "color=#1E90FF", "display-name=" + escape_tag("观众"),
+            "badges=", "color=#1E90FF", "display-name=Viewer",
             "emotes=", "id=" + ident, "mod=0", "room-id=0", "subscriber=0",
             "tmi-sent-ts=" + now, "turbo=0", "user-id=0", "user-type=",
         ))

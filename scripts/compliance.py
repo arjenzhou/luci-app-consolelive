@@ -7,9 +7,16 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from viewer_i18n import localize, messages
+
 SOURCES = ("root", "htdocs")
+CATALOG = ROOT / "locales/zh_Hans/consolelive.po"
+LMO = "usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo"
+DISPLAY = "www/livepanel/screen.js"
 MAX_SIZE = 1024 * 1024
 # Match implementation and service indicators in every submitted text file,
 # including documentation and commit messages. Do not print matched content.
@@ -77,6 +84,21 @@ def package_files(base=ROOT):
     return manifest
 
 
+def check_translations():
+    template = dict(messages(ROOT / "po/templates/consolelive.pot"))
+    seed = dict(messages(ROOT / "po/zh_Hans/consolelive.po"))
+    local = dict(messages(CATALOG))
+    if not template or template != seed or any(seed.values()):
+        raise Denied("LuCI translation seed must match the untranslated template")
+    if local.keys() != template.keys():
+        raise Denied("local translations do not match the template")
+    for key, value in local.items():
+        if re.search(r"[<>]", key + value):
+            raise Denied("UI labels must be plain text")
+        if not value or re.findall(r"%[sd]", key) != re.findall(r"%[sd]", value):
+            raise Denied("missing translation or mismatched format arguments")
+
+
 def working():
     for folder, subdirs, files in os.walk(ROOT):
         base = Path(folder)
@@ -96,6 +118,7 @@ def working():
                 raise Denied(f"{relative}: unexpected file type or size")
             check_text(relative, path.read_bytes())
     package_files()
+    check_translations()
 
 
 def installed(folder):
@@ -106,12 +129,24 @@ def installed(folder):
             raise Denied("unexpected installed file type")
         if path.is_file():
             actual[path.relative_to(folder).as_posix()] = path
-    if actual.keys() != expected.keys():
+    if actual.keys() != expected.keys() | {LMO}:
         raise Denied("unexpected or missing installed files")
+    check_translations()
+    # The only binary in the local package must match a fresh LuCI compilation.
+    with tempfile.TemporaryDirectory() as tmp:
+        compiled = Path(tmp) / "consolelive.lmo"
+        subprocess.run([os.environ.get("PO2LMO") or "po2lmo", CATALOG, compiled], check=True)
+        data = compiled.read_bytes()
+        if (not data or len(data) > MAX_SIZE or actual[LMO].read_bytes() != data
+                or stat.S_IMODE(actual[LMO].stat().st_mode) != 0o644):
+            raise Denied("unexpected compiled translation data or permissions")
     for name, source in expected.items():
         data = actual[name].read_bytes()
         check_text(name, data)
-        if data != source.read_bytes():
+        reviewed = source.read_bytes()
+        if name == DISPLAY:
+            reviewed = localize(reviewed.decode("utf-8"), ROOT / "locales").encode("utf-8")
+        if data != reviewed:
             raise Denied(f"{name}: package does not match reviewed source")
         mode = stat.S_IMODE(actual[name].stat().st_mode)
         wanted = 0o600 if name in ("etc/config/consolelive", "etc/config/livepanel") else (

@@ -1,0 +1,2192 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ConsoleLive\n"
+"PO-Revision-Date: 2026-12-19 00:00+0000\n"
+"Last-Translator: ConsoleLive contributors\n"
+"Language-Team: none\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "%d fps"
+msgstr "%d fps"
+
+msgid "%d kb/s"
+msgstr "%d kb/s"
+
+msgid "%d px"
+msgstr "%d px"
+
+msgid "%d s"
+msgstr "%d 秒"
+
+msgid "%s (error code %d)"
+msgstr "%s（错误码 %d）"
+
+msgid "%s (required)"
+msgstr "%s（必填）"
+
+msgid "%s. Connections in use %d/%d."
+msgstr "当前%s，已连接 %d/%d。"
+
+msgid "8 digits"
+msgstr "8 位数字"
+
+msgid "About %d MiB of memory available."
+msgstr "可用内存约 %d MiB。"
+
+msgid "About %d kb/s total"
+msgstr "合计约 %d kb/s"
+
+msgid "Access Key ID"
+msgstr "访问密钥 ID（Access Key ID）"
+
+msgid "Access Key Secret"
+msgstr "访问密钥（Access Key Secret）"
+
+msgid "Access expired"
+msgstr "授权过期"
+
+msgid "Access is limited to this broadcast for another %d min. Reconnect after adding sources."
+msgstr "仅可查看本场弹幕，剩余 %d 分钟。新增来源后需重新连接。"
+
+msgid "Access token"
+msgstr "接入密钥"
+
+msgid "Access token for this broadcast"
+msgstr "本场接入密钥"
+
+msgid "Account authorization is invalid or has expired. Scan the code again."
+msgstr "账号授权无效或已过期，请重新扫码。"
+
+msgid "Account management is unavailable. Check the installation."
+msgstr "账号管理组件不可用，请检查安装。"
+
+msgid "Account or broadcast authorization QR code"
+msgstr "账号或开播授权二维码"
+
+msgid "Account service not ready. Make sure you saved and applied your settings, then try again."
+msgstr "账号服务尚未就绪，请确认已保存并应用，稍后重试。"
+
+msgid "Action failed. Check administrator permissions and service status."
+msgstr "操作失败，请检查管理权限和服务状态。"
+
+msgid "Action incomplete. Check the service status."
+msgstr "操作未完成，请检查服务状态。"
+
+msgid "Action needed"
+msgstr "需要处理"
+
+msgid "Add and save destinations. Before broadcasting, check which platforms you want to enable."
+msgstr "添加直播目标并保存。开播前，请逐一确认要启用的平台。"
+
+msgid "Add destination"
+msgstr "添加目标"
+
+msgid "Add destinations below, then save and apply."
+msgstr "请在下方添加目标并保存应用。"
+
+msgid "Add up to 30 entries"
+msgstr "最多添加 30 项"
+
+msgid "Address on this LAN"
+msgstr "本局域网地址"
+
+msgid "Administrator permissions are required to set up platforms."
+msgstr "设置平台接入需要管理员权限。"
+
+msgid "Advanced settings"
+msgstr "高级设置"
+
+msgid "After saving and applying, wait for “Waiting for PS5 broadcast” before starting on the console."
+msgstr "保存并应用后，请等到显示「等待 PS5 播送」再从主机开播。"
+
+msgid "Allow %s to view chat for this broadcast and generate a pairing code"
+msgstr "允许 %s 查看本场弹幕并生成配对码"
+
+msgid "Allow access for this broadcast"
+msgstr "允许本场接入"
+
+msgid "Allow and generate code"
+msgstr "允许并生成配对码"
+
+msgid "Allowed LAN"
+msgstr "允许连接的局域网"
+
+msgid "Also provide a LAN playback link"
+msgstr "同时提供局域网播放链接"
+
+msgid "Also show chat on the PS5"
+msgstr "同时在 PS5 上显示"
+
+msgid "An HTTPS callback service and a separate router key are required."
+msgstr "需要 HTTPS 回调服务和独立的路由器密钥。"
+
+msgid "An earlier session needs verification. Restore its app settings so the service can end that session."
+msgstr "有待核实的旧会话。请恢复对应应用配置，以便按原场次关播。"
+
+msgid "Another active destination uses the same URL or channel. Pause the duplicate first."
+msgstr "同一个地址或直播间已有正在工作的目标，请先暂停重复的配置。"
+
+msgid "App Client ID"
+msgstr "应用 Client ID"
+
+msgid "App Client Secret"
+msgstr "应用 Client Secret"
+
+msgid "App credentials cannot contain spaces or Chinese characters"
+msgstr "应用凭据不能包含空格或中文"
+
+msgid "App key (Client Secret)"
+msgstr "应用密钥（Client Secret）"
+
+msgid "Application ID (Client ID)"
+msgstr "应用 ID（Client ID）"
+
+msgid "Apply unchecked"
+msgstr "应用（不自动回滚）"
+
+msgid "Applying changes disconnects the display and stops the current dashboard session and temporary relay."
+msgstr "应用更改将断开显示设备，并停止本场看板和临时转推。"
+
+msgid "Approved live tools project"
+msgstr "已获批的直播工具项目"
+
+msgid "Authorization callback"
+msgstr "授权回调"
+
+msgid "Authorization callback URL"
+msgstr "授权回调地址"
+
+msgid "Authorization expired"
+msgstr "授权已过期"
+
+msgid "Authorization for this broadcast expired. Authorize again."
+msgstr "本场授权已过期，请重新授权。"
+
+msgid "Authorization needs verification"
+msgstr "授权待核对"
+
+msgid "Authorization time remaining — %d s"
+msgstr "本次授权剩余 %d 秒"
+
+msgid "Authorization was denied, revoked or expired."
+msgstr "授权被拒绝、撤销或已过期。"
+
+msgid "Authorize a Bilibili broadcaster"
+msgstr "授权哔哩哔哩主播账号"
+
+msgid "Authorize again"
+msgstr "重新授权"
+
+msgid "Authorize broadcaster"
+msgstr "授权主播账号"
+
+msgid "Authorize on Bilibili and paste the full redirect URL here within 5 minutes."
+msgstr "在 B 站完成授权，5 分钟内将跳转后的完整网址粘贴到这里。"
+
+msgid "Authorize on Bilibili ↗"
+msgstr "前往 B 站授权 ↗"
+
+msgid "Authorize sign-in for %s"
+msgstr "%s登录授权"
+
+msgid "Authorize the Bilibili broadcaster under Platforms"
+msgstr "请到「平台接入」授权哔哩哔哩主播账号"
+
+msgid "Authorized"
+msgstr "已授权"
+
+msgid "Authorized channel ID"
+msgstr "授权房间号"
+
+msgid "Authorized channel mismatch"
+msgstr "授权房间不符"
+
+msgid "Back to settings"
+msgstr "返回设置"
+
+msgid "Bilibili"
+msgstr "哔哩哔哩"
+
+msgid "Bilibili Live"
+msgstr "B 站"
+
+msgid "Bilibili Open Platform web app"
+msgstr "B 站开放平台网站应用"
+
+msgid "Bilibili app (broadcast permission required)"
+msgstr "哔哩哔哩应用（需开播权限）"
+
+msgid "Bilibili business code"
+msgstr "B 站业务码"
+
+msgid "Bilibili start and stop request format"
+msgstr "B 站开关播请求格式"
+
+msgid "Black"
+msgstr "纯黑"
+
+msgid "Blocked words"
+msgstr "屏蔽词"
+
+msgid "Blue shows incoming video. Green estimates the total outgoing bitrate. Readings are kept only while this page is open."
+msgstr "蓝色为发送端输入，绿色为各路推流合计估算。仅保留本页打开期间的读数。"
+
+msgid "Broadcast category"
+msgstr "直播分区"
+
+msgid "Broadcast destination %s"
+msgstr "直播目标 %s"
+
+msgid "Broadcast destinations"
+msgstr "直播目标"
+
+msgid "Broadcast ended"
+msgstr "已下播"
+
+msgid "Broadcaster authorized"
+msgstr "主播账号已授权"
+
+msgid "Broadcaster identity code"
+msgstr "主播身份码"
+
+msgid "Callback URL or verification code mismatch. Paste the full URL from this authorization."
+msgstr "回调地址或校验码不匹配，请粘贴本次授权后的完整地址。"
+
+msgid "Callback service base URL"
+msgstr "回调服务根地址"
+
+msgid "Callback service base URL (optional)"
+msgstr "回调服务根地址（可选）"
+
+msgid "Can you slow down a bit here?"
+msgstr "这段可以慢一点吗？"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Cancel authorization"
+msgstr "取消授权"
+
+msgid "Cancel authorization request"
+msgstr "取消授权请求"
+
+msgid "Cancel automatic end"
+msgstr "取消自动结束"
+
+msgid "Cancel pairing code"
+msgstr "取消配对码"
+
+msgid "Cancel this request"
+msgstr "取消本次授权"
+
+msgid "Canceling"
+msgstr "正在取消"
+
+msgid "Cannot connect to the platform"
+msgstr "平台连接失败"
+
+msgid "Cannot connect to the platform. Try again later."
+msgstr "无法连接平台，请稍后重试。"
+
+msgid "Cannot listen on preview port 18080. Other outputs are still available."
+msgstr "预览端口 18080 无法监听，其他输出仍可使用。"
+
+msgid "Cannot open the receiving port. Check the selected LAN and whether the port is in use."
+msgstr "无法打开接收端口，请检查所选局域网和端口占用。"
+
+msgid "Cannot reach the dashboard service. Check Dashboard settings. This page will retry automatically."
+msgstr "暂时连不上看板服务。请检查看板设置，页面会自动重试。"
+
+msgid "Cannot reach the dashboard service. Check your connection and permissions."
+msgstr "无法访问看板服务，请检查当前连接和权限。"
+
+msgid "Cannot reach the dashboard. Join the LAN selected on the router and check the dashboard URL."
+msgstr "无法连接看板。请连接路由器选定的局域网，并核对看板网址。"
+
+msgid "Cannot read account status. Check administrator permissions."
+msgstr "无法读取账号状态，请检查管理员权限。"
+
+msgid "Cannot read diagnostics. Check permissions and try again."
+msgstr "无法读取诊断信息，请检查权限后重试。"
+
+msgid "Cannot read port status."
+msgstr "无法读取端口。"
+
+msgid "Cannot read the applied settings."
+msgstr "无法读取已应用的配置。"
+
+msgid "Cannot read the default HTTPS certificate. Use a trusted browser to verify the first 32 characters of the SHA-256 certificate fingerprint. Only enter the pairing code if they match."
+msgstr "未读到默认 HTTPS 证书。请在已验证的浏览器中核对证书 SHA-256 指纹的前 32 个字符，不一致时请勿输入配对码。"
+
+msgid "Cannot resolve the streaming server hostname."
+msgstr "推流服务器域名无法解析。"
+
+msgid "Category %s"
+msgstr "分区 %s"
+
+msgid "Category names can contain up to 32 characters"
+msgstr "分区名最多 32 个字符"
+
+msgid "Change temporary URL"
+msgstr "更换本场地址"
+
+msgid "Channel %s"
+msgstr "房间 %s"
+
+msgid "Channel ID"
+msgstr "直播间号"
+
+msgid "Channel restriction and automatic callbacks (optional)"
+msgstr "限定房间和自动回调（可选）"
+
+msgid "Chart maximum %s"
+msgstr "图顶 %s"
+
+msgid "Chat component missing"
+msgstr "缺少弹幕组件"
+
+msgid "Chat connected"
+msgstr "弹幕已连接"
+
+msgid "Chat connection closed"
+msgstr "弹幕长连已结束"
+
+msgid "Chat display"
+msgstr "弹幕显示"
+
+msgid "Chat for this broadcast (last 30 messages)"
+msgstr "本场弹幕（最新 30 条）"
+
+msgid "Chat from Live Management appears automatically. Try the 5-minute demo without going live."
+msgstr "直播管理接入的弹幕会自动显示。还没开播也能试用 5 分钟。"
+
+msgid "Chat from Live Management will resume automatically. To stop syncing, disable the source in Live Management."
+msgstr "直播管理提供的弹幕会自动恢复。要停止同步，请到直播管理关闭对应来源。"
+
+msgid "Chat is off"
+msgstr "弹幕已关闭"
+
+msgid "Chat ready"
+msgstr "弹幕已接入"
+
+msgid "Chat service stopped"
+msgstr "弹幕服务未运行"
+
+msgid "Chat sources"
+msgstr "弹幕来源"
+
+msgid "Chat stays local. No messages are posted to Twitch."
+msgstr "只在本地显示，不写入 Twitch 聊天室。"
+
+msgid "Chat stopped because the channel does not match the authorized account"
+msgstr "直播间与授权账号不符，已停止读取"
+
+msgid "Chat stopped because this channel is restricted"
+msgstr "房间受限，已停止读取"
+
+msgid "Check %s."
+msgstr "请检查%s。"
+
+msgid "Check again"
+msgstr "重新检查"
+
+msgid "Check all required fields and address formats."
+msgstr "请核准所有必填项和地址格式。"
+
+msgid "Check device"
+msgstr "检查设备"
+
+msgid "Check nickname again"
+msgstr "重新核对昵称"
+
+msgid "Check pending"
+msgstr "待检查"
+
+msgid "Check permissions for persistent connections, then enable chat again"
+msgstr "请核对长连权限，确认后重新启用弹幕"
+
+msgid "Check platform permissions"
+msgstr "核对平台权限"
+
+msgid "Check that chat is ready and no other device is connected. You can also enter the address above manually on the dashboard."
+msgstr "暂时无法申请。请确认管理页已有弹幕且没有连接其他设备，或在管理页手动填写上方地址。"
+
+msgid "Check that the code was issued for the address below. Each code works only once."
+msgstr "确认配对码是为下方地址生成的。配对码只能使用一次。"
+
+msgid "Check the address and confirm that this device may view chat."
+msgstr "请先核对地址并确认允许这台设备查看。"
+
+msgid "Check the address on the device. Only allow your own device to view chat for this broadcast, for up to 2 hours."
+msgstr "请核对设备上的地址。仅允许自己的设备查看本场弹幕，最多 2 小时。"
+
+msgid "Check the address on the device. Only this device can view sample chat. It disconnects when the demo ends."
+msgstr "核对设备上的地址。仅允许这台设备查看示例弹幕，演示结束后自动断开。"
+
+msgid "Check the app credentials and callback URL."
+msgstr "请检查应用凭据或回调地址。"
+
+msgid "Check the channel and category. When you confirm, the router will request a URL and start streaming."
+msgstr "请核对房间与分区。确认后路由器会申请本场地址并推流。"
+
+msgid "Check the destination type, app credentials and callback URL."
+msgstr "请核对目标类型、应用凭据和回调地址。"
+
+msgid "Check the key. It must contain at least 32 characters"
+msgstr "请检查密钥，至少需要 32 个字符"
+
+msgid "Check the platform and restore the original settings for these configurations with pending end requests. %s"
+msgstr "以下旧配置仍有关播记录，请到平台核实并恢复原配置。%s"
+
+msgid "Check the video service components before enabling the relay"
+msgstr "请检查视频服务组件后再启用"
+
+msgid "Check your Bilibili app settings"
+msgstr "请检查哔哩哔哩应用配置"
+
+msgid "Check your permissions again if you change the source or platform."
+msgstr "变更来源或平台时请重新核对权限。"
+
+msgid "Check your permissions for this broadcast and the scope of platform authorization."
+msgstr "请核对本场许可和平台授权范围。"
+
+msgid "Checking"
+msgstr "正在核对"
+
+msgid "Checking channel"
+msgstr "正在核对直播间"
+
+msgid "Checking device address…"
+msgstr "正在确认设备地址…"
+
+msgid "Checking status…"
+msgstr "正在读取状态…"
+
+msgid "Checking the router…"
+msgstr "正在检查路由器…"
+
+msgid "Choose a destination before enabling the relay."
+msgstr "启用转推前，请选择输出方式。"
+
+msgid "Choose how to watch"
+msgstr "选择观看方式"
+
+msgid "Choose where to send the video."
+msgstr "请选择画面去向。"
+
+msgid "Clear account authorization on this router? Related features will stop using this account. You can manage platform permissions on the platform itself."
+msgstr "清除路由器上的账号授权？相关功能将停止使用这个账号。平台端的授权可在平台管理。"
+
+msgid "Clear authorization"
+msgstr "清除授权"
+
+msgid "Clear chat"
+msgstr "清空弹幕"
+
+msgid "Clear dashboard and stop temporary relay"
+msgstr "清空看板并停止临时转推"
+
+msgid "Clear local authorization"
+msgstr "清除本机授权"
+
+msgid "Clear record"
+msgstr "清除记录"
+
+msgid "Clear screen and disconnect device"
+msgstr "清屏并断开设备"
+
+msgid "Clear the sign-in confirmation on this router? Your phone will stay signed in."
+msgstr "清除本机的登录确认记录？手机上的账号将保持登录。"
+
+msgid "Clear this uncertain broadcast record and pause the destination? First confirm on Bilibili that no broadcast is still running."
+msgstr "清除这次结果未知的开播记录，并暂停该目标？请先到 B 站确认没有仍在进行的直播。"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Close pop-out"
+msgstr "收起小窗"
+
+msgid "Close window"
+msgstr "关闭窗口"
+
+msgid "Collapse settings"
+msgstr "收起设置"
+
+msgid "Companion service HTTPS base URL, e.g. https://live.example.org."
+msgstr "配套服务的 HTTPS 根地址，例如 https://live.example.org。"
+
+msgid "Compare all 8 groups of characters. Only request a connection on the TV if they match. For older versions, enter the IP address shown on the TV manually."
+msgstr "核对两边的 8 组字符。完全一致后，在电视上申请连接。旧版可手动填写电视显示的 IP 地址。"
+
+msgid "Complete Bilibili authorization below. You can pair a device once connected."
+msgstr "请在下方完成 B 站授权。连接后即可配对设备。"
+
+msgid "Complete authorization and connect"
+msgstr "完成授权并连接"
+
+msgid "Completing authorization"
+msgstr "正在完成授权"
+
+msgid "Configuration name"
+msgstr "配置名"
+
+msgid "Configuration name, e.g. bili_1"
+msgstr "配置名，例如 bili_1"
+
+msgid "Configured chat will appear when you go live. You can try the demo for 5 minutes now."
+msgstr "开播后会自动接收已设置的弹幕。现在可以先试用 5 分钟。"
+
+msgid "Confirm broadcast"
+msgstr "确认本场开播"
+
+msgid "Confirm sign-in for %s"
+msgstr "%s登录确认"
+
+msgid "Confirm sign-in on phone"
+msgstr "请手机确认登录"
+
+msgid "Confirm that the previous broadcast never started or has ended on the platform. Request authorization for this broadcast again?"
+msgstr "请先确认上次直播没有开启或已在平台关闭。重新申请本场授权？"
+
+msgid "Confirm the broadcast in a browser"
+msgstr "在浏览器中确认开播"
+
+msgid "Confirm your permissions below before enabling the relay."
+msgstr "启用转推前，请先勾选下方授权确认。"
+
+msgid "Confirm your permissions first"
+msgstr "请先勾选授权确认"
+
+msgid "Confirmed offline or ended"
+msgstr "已核实未开播或已结束"
+
+msgid "Connect a Douyin broadcasting device"
+msgstr "连接抖音开播设备"
+
+msgid "Connect a phone or TV"
+msgstr "连接手机或电视"
+
+msgid "Connect to dashboard"
+msgstr "连接看板"
+
+msgid "Connect with identity code"
+msgstr "用身份码连接"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Connected sessions %d"
+msgstr "已连接 %d 场"
+
+msgid "Connected to %s"
+msgstr "已连接 %s"
+
+msgid "Connecting"
+msgstr "正在连接"
+
+msgid "Connecting to Bilibili"
+msgstr "正在连接 B 站"
+
+msgid "Connecting to Bilibili. You can pair a device once connected."
+msgstr "正在连接 B 站，连接后即可配对设备。"
+
+msgid "Connecting…"
+msgstr "连接中"
+
+msgid "Connection failed"
+msgstr "连接失败"
+
+msgid "Connection failed. Check settings and try again."
+msgstr "连接失败，请检查配置后重试。"
+
+msgid "Connection failed. Check the network, system time and certificates."
+msgstr "平台连接失败，请检查网络、系统时间和证书。"
+
+msgid "Connection failed. Waiting to retry"
+msgstr "连接异常，等待重试"
+
+msgid "Connection or media timeout."
+msgstr "连接或媒体进度超时。"
+
+msgid "Connection refused. Check the server address and port."
+msgstr "服务器拒绝连接，请确认地址和端口。"
+
+msgid "Connection requested"
+msgstr "已申请连接"
+
+msgid "Connection timed out"
+msgstr "连接超时"
+
+msgid "ConsoleLive"
+msgstr "ConsoleLive"
+
+msgid "ConsoleLive Chat"
+msgstr "ConsoleLive 弹幕"
+
+msgid "ConsoleLive — Live Dashboard"
+msgstr "ConsoleLive 直播看板"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "Continue authorization"
+msgstr "继续授权"
+
+msgid "Continue later"
+msgstr "稍后继续"
+
+msgid "Continue only if you have verified that this broadcast ended. Clearing the record stops automatic attempts to end it."
+msgstr "仅在已亲自确认该场直播已结束后继续。清除记录会停止自动重试关播。"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Copy %s"
+msgstr "复制%s"
+
+msgid "Copy link"
+msgstr "复制链接"
+
+msgid "Copy server address"
+msgstr "复制接收地址"
+
+msgid "Copy the full callback URL received by the registered app after authorization. Keep this URL private."
+msgstr "请从已登记的应用复制授权后收到的完整回调网址。不要分享这个网址。"
+
+msgid "Copy the link in advance and reuse it until the relay service restarts."
+msgstr "开启后可提前复制，直到转推服务重启。"
+
+msgid "Copy the title manually"
+msgstr "请手动复制标题"
+
+msgid "Copy the token into the approved app, then clear the clipboard. Send the first heartbeat within 2 minutes, then one every 10 seconds."
+msgstr "将密钥复制到获批应用，用后清空剪贴板。2 分钟内发送首次心跳，之后每 10 秒一次。"
+
+msgid "Copy title"
+msgstr "复制标题"
+
+msgid "Could not confirm that the broadcast started. Check the platform. Clear this record only after confirming the channel is offline."
+msgstr "无法确认开播结果。请到平台核实。确认未开播或已结束后，再清除本次记录。"
+
+msgid "Could not create a QR code. Use the link below."
+msgstr "无法生成二维码，可使用下方链接。"
+
+msgid "Could not get status"
+msgstr "读取状态失败"
+
+msgid "Could not open the PS5 chat port"
+msgstr "PS5 弹幕端口启动失败"
+
+msgid "Could not open the chat window. Try updating your desktop browser."
+msgstr "当前浏览器未能开启弹幕小窗，请尝试更新桌面浏览器。"
+
+msgid "Could not verify the authorization URL. Start sign-in again."
+msgstr "无法核实授权网址，请重新发起登录。"
+
+msgid "Dark"
+msgstr "恢复深色"
+
+msgid "Dashboard URL"
+msgstr "看板网址"
+
+msgid "Dashboard service stopped. Check Dashboard settings below."
+msgstr "看板服务未启动。请查看下方的看板设置。"
+
+msgid "Dashboard settings"
+msgstr "看板设置"
+
+msgid "Decrease font size"
+msgstr "减小字号"
+
+msgid "Demo active"
+msgstr "演示中"
+
+msgid "Demo ends in %d min"
+msgstr "演示剩余 %d 分钟"
+
+msgid "Destination error. Check the ConsoleLive service status."
+msgstr "处理目标时发生异常，请查看 ConsoleLive 服务状态。"
+
+msgid "Destination settings have changed. Refresh before continuing."
+msgstr "目标配置已更新，请刷新后再操作。"
+
+msgid "Destination type"
+msgstr "目标类型"
+
+msgid "Device network"
+msgstr "设备所在网络"
+
+msgid "Diagnostics"
+msgstr "故障诊断"
+
+msgid "Disabled"
+msgstr "未启用"
+
+msgid "Disconnect"
+msgstr "断开"
+
+msgid "Disconnect Bilibili chat"
+msgstr "断开 B 站弹幕"
+
+msgid "Disconnect all dashboard sources and devices"
+msgstr "断开所有看板来源和设备"
+
+msgid "Disconnect device"
+msgstr "断开设备"
+
+msgid "Disconnected. Check that the dashboard still has chat, then request a new connection."
+msgstr "连接已断开。确认看板还有弹幕后，重新申请连接。"
+
+msgid "Display and filters"
+msgstr "显示与过滤"
+
+msgid "Display name"
+msgstr "显示名称"
+
+msgid "Douyin"
+msgstr "抖音"
+
+msgid "Douyin Client Key"
+msgstr "抖音 Client Key"
+
+msgid "Douyin Client Secret"
+msgstr "抖音 Client Secret"
+
+msgid "Douyin device"
+msgstr "抖音设备"
+
+msgid "Douyin device (requires your own approved app)"
+msgstr "抖音设备（需自备获批应用）"
+
+msgid "Douyin website"
+msgstr "抖音网站"
+
+msgid "Each broadcast can last up to 4 hours. After stopping the relay, check that the broadcast ended on the destination platform."
+msgstr "单场最长 4 小时。停止转推后请到目标平台确认关播。"
+
+msgid "Each destination is a separate output. Use letters, digits and underscores in configuration names. Editing a live destination interrupts that output."
+msgstr "每个目标对应一路直播。配置名可用字母、数字和下划线。修改正在直播的目标会中断这一路。"
+
+msgid "Edit app"
+msgstr "编辑应用"
+
+msgid "Edit website settings"
+msgstr "编辑网站设置"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Enable %s automatically"
+msgstr "自动启用 %s"
+
+msgid "Enable Live Dashboard"
+msgstr "启用直播看板"
+
+msgid "Enable automatically"
+msgstr "自动启用"
+
+msgid "Enable multiple destinations and wait for the service to be ready."
+msgstr "请启用多平台模式，并等待服务就绪。"
+
+msgid "Enable temporary URL"
+msgstr "启用本场地址"
+
+msgid "Enable the relay and save the settings. You can copy the link when the broadcast starts."
+msgstr "启用转推并保存设置，开播后即可复制链接。"
+
+msgid "Enable video relay"
+msgstr "启用转推"
+
+msgid "Encoder server URL"
+msgstr "编码器服务器地址"
+
+msgid "End demo"
+msgstr "结束演示"
+
+msgid "End of broadcast confirmed manually"
+msgstr "已手动确认关播"
+
+msgid "End the current session and wait a few seconds before trying again."
+msgstr "请先结束当前会话，等待几秒再试。"
+
+msgid "End the demo before enabling live sources. Demo pairing will end as well."
+msgstr "请先结束演示，再启用真实来源。演示配对会一并结束。"
+
+msgid "End with this broadcast"
+msgstr "随本场直播结束"
+
+msgid "Ended on platform"
+msgstr "已在平台关播"
+
+msgid "Enlarge"
+msgstr "大字查看"
+
+msgid "Enter %s manually"
+msgstr "手动输入%s"
+
+msgid "Enter 1 to 32. Each connection uses the bandwidth of one video stream."
+msgstr "可填 1 到 32。每个播放连接都会占用一份视频带宽。"
+
+msgid "Enter 32 to 256 characters using letters, digits or . _ ~ -"
+msgstr "请填写 32 至 256 个字母、数字或 . _ ~ - 字符"
+
+msgid "Enter ROUTER_KEY for the companion service, at least 32 characters long."
+msgstr "使用配套服务时填写 ROUTER_KEY，至少 32 个字符。"
+
+msgid "Enter ROUTER_KEY if using the companion service."
+msgstr "使用配套服务时填写 ROUTER_KEY。"
+
+msgid "Enter a URL for this broadcast first."
+msgstr "请先填入本场地址。"
+
+msgid "Enter a full RTMP or RTMPS URL, or enter the server URL and provide the stream key below."
+msgstr "填写完整 RTMP 或 RTMPS 地址，或填服务器地址并在下一项填写推流码。"
+
+msgid "Enter a private IPv4 address"
+msgstr "请填写私有 IPv4 地址"
+
+msgid "Enter a valid full RTMP or RTMPS URL."
+msgstr "请填写有效的完整 RTMP 或 RTMPS 地址。"
+
+msgid "Enter an HTTPS callback path without query parameters"
+msgstr "请填写不带查询参数的 HTTPS 回调路径"
+
+msgid "Enter an RTMP or RTMPS URL"
+msgstr "请输入 RTMP 或 RTMPS 地址"
+
+msgid "Enter an integer from 1 to 32"
+msgstr "请填写 1 到 32 之间的整数"
+
+msgid "Enter device address manually"
+msgstr "手动填写设备地址"
+
+msgid "Enter temporary URL"
+msgstr "填写本场地址"
+
+msgid "Enter the 8-digit code from the dashboard"
+msgstr "输入管理页上的 8 位配对码"
+
+msgid "Enter the HTTPS base URL of the service"
+msgstr "请填写 HTTPS 服务根地址"
+
+msgid "Enter the IP address shown on the display."
+msgstr "请填写显示设备上的 IP 地址。"
+
+msgid "Enter the IPv4 address of another device on the selected LAN."
+msgstr "请填写所选局域网内另一台设备的 IPv4 地址。"
+
+msgid "Enter the LAN IPv4 address of the sender and confirm your permissions."
+msgstr "请填写发送端的局域网 IPv4 地址并确认授权。"
+
+msgid "Enter the address above and use game as the stream key in your streaming software. Start streaming directly within 5 minutes."
+msgstr "在推流软件中填入上面的地址，串流密钥填 game。请在 5 分钟内开始直接推流。"
+
+msgid "Enter the app ID assigned by the Bilibili Open Platform."
+msgstr "填写哔哩哔哩开放平台分配的应用 ID。"
+
+msgid "Enter the app details registered on the Open Platform. Save and apply, then select Authorize broadcaster."
+msgstr "填写开放平台登记的应用信息。保存并应用后，点击「授权主播账号」。"
+
+msgid "Enter the approved numeric Bilibili category ID."
+msgstr "请填写获批的 B 站数字分区 ID。"
+
+msgid "Enter the full HTTPS callback URL registered for this app."
+msgstr "填写应用已登记的完整 HTTPS 回调地址。"
+
+msgid "Enter the full ID shown by Get channel details. A mismatch blocks broadcasting and official chat for this account. Short IDs are unsupported."
+msgstr "填写「读取房间」显示的完整房间号。账号不符时禁止开播和采集该账号的官方弹幕。请勿填短号。"
+
+msgid "Enter the full URL issued by the platform. Saving immediately enables this destination. It waits up to 10 minutes for video and clears the URL on stop or pause."
+msgstr "只填平台发放的完整地址。保存后立即启用该路，等待视频最多 10 分钟。停播或暂停后清除。"
+
+msgid "Enter the full numeric channel ID"
+msgstr "请输入完整数字房间号"
+
+msgid "Enter the full registered HTTPS URL. The companion service uses /douyin/oauth."
+msgstr "填写已登记的 HTTPS 完整地址。配套服务使用 /douyin/oauth。"
+
+msgid "Enter the pairing code on %s"
+msgstr "在 %s 上输入配对码"
+
+msgid "Enter the server ROUTER_KEY, at least 32 characters long."
+msgstr "填写服务端 ROUTER_KEY，至少 32 个字符。"
+
+msgid "Enter the streaming details from the platform. Check the picture and sound there once the broadcast starts."
+msgstr "填入平台提供的推流信息。开播后，到平台确认画面和声音。"
+
+msgid "Entire selected LAN"
+msgstr "整个所选局域网"
+
+msgid "Everyone on the selected LAN can watch"
+msgstr "整个所选局域网可看"
+
+msgid "Existing Douyin broadcasting devices"
+msgstr "已有的抖音开播设备"
+
+msgid "Existing Douyin website authorization"
+msgstr "已有的抖音网站授权"
+
+msgid "Exit full screen"
+msgstr "退出全屏"
+
+msgid "External broadcast service"
+msgstr "外部开播服务"
+
+msgid "External chat"
+msgstr "外部弹幕"
+
+msgid "FFmpeg not found."
+msgstr "未找到 FFmpeg。"
+
+msgid "FFmpeg or a required protocol is unavailable."
+msgstr "FFmpeg 或所需协议不可用。"
+
+msgid "Fill in %s before enabling the relay."
+msgstr "启用转推前，请填写%s。"
+
+msgid "Fill in %s or clear all settings in this group."
+msgstr "请填写%s，或清空这组设置。"
+
+msgid "Fixed streaming URL"
+msgstr "固定推流地址"
+
+msgid "Font size, display time and blocked words"
+msgstr "字号、显示时长和屏蔽词"
+
+msgid "For Bilibili, enter the approved subcategory ID or paste a category link containing areaId. For other services, enter a category as needed."
+msgstr "哔哩哔哩应用填写获批的二级分区 ID，或粘贴包含 areaId 的分区链接。其他服务按需填写。"
+
+msgid "For a custom certificate, check the first 32 characters of its SHA-256 fingerprint in a trusted browser."
+msgstr "自定义证书需在可信浏览器中核对实际证书的 SHA-256 前 32 个字符。"
+
+msgid "For a separate connection to this broadcast, go live on Bilibili first, then select an approved web app or live tool. Chat from Live Management appears automatically."
+msgstr "只在本场单独接入。先在 B 站开播，再选择获批的网站应用或直播工具。直播管理已有的弹幕会自动显示。"
+
+msgid "For chat only, leave the destination disabled. To broadcast, edit this app under Broadcast destinations and enter your approved business code and category."
+msgstr "仅接收弹幕无需启用目标。要开播，请先在「直播目标」编辑此应用，填写获批的业务码和分区。"
+
+msgid "For example, https://live.example.org or local loopback http://127.0.0.1:18087. For Bilibili, leave blank to submit callbacks manually."
+msgstr "示例 https://live.example.org 或本机回环 http://127.0.0.1:18087。B 站可留空并手动提交回调。"
+
+msgid "Form"
+msgstr "表单"
+
+msgid "Full callback URL"
+msgstr "完整回调网址"
+
+msgid "Full callback URL after authorization"
+msgstr "授权后的完整回调地址"
+
+msgid "Full numeric channel ID"
+msgstr "完整数字房间号"
+
+msgid "Full screen"
+msgstr "全屏"
+
+msgid "Full streaming URL for this broadcast"
+msgstr "本场完整推流地址"
+
+msgid "Generate authorization link"
+msgstr "生成授权链接"
+
+msgid "Generate pairing code"
+msgstr "生成配对码"
+
+msgid "Get channel details"
+msgstr "读取房间"
+
+msgid "Get this from the Bilibili interactive app center"
+msgstr "从 B 站互动应用中心获取"
+
+msgid "HTTP-FLV link for this broadcast"
+msgstr "本场 HTTP-FLV 播放链接"
+
+msgid "HTTP-FLV playback link"
+msgstr "HTTP-FLV 播放链接"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Hide %s"
+msgstr "隐藏%s"
+
+msgid "Hold for %d s"
+msgstr "保留 %d 秒"
+
+msgid "How does the controller vibration feel?"
+msgstr "手柄的震动反馈怎么样？"
+
+msgid "I checked the address and allow only this device to view chat for this broadcast."
+msgstr "我已核对地址，只允许这台设备查看本场弹幕。"
+
+msgid "I checked the address and allow only this device to view the demo."
+msgstr "我已核对地址，只允许这台设备查看本次演示。"
+
+msgid "I have a code"
+msgstr "已有配对码"
+
+msgid "I have the right to share this content and permission to stream to any selected platform"
+msgstr "我有权传播这些内容，向平台推流时也已获得平台授权"
+
+msgid "I have the right to share this video and audio. The platform allows third-party streaming for this broadcast."
+msgstr "我有权传播画面和声音，平台允许本场第三方推流。"
+
+msgid "I use the Android TV app"
+msgstr "我用的是 Android 电视客户端"
+
+msgid "I want to see the next level"
+msgstr "想看下一关"
+
+msgid "IP address of the streaming computer or encoder"
+msgstr "推流电脑或编码器的 IP 地址"
+
+msgid "IP address shown on the device"
+msgstr "设备上显示的 IP 地址"
+
+msgid "IPv4 address of the device running the approved app"
+msgstr "获批应用所在设备 IPv4"
+
+msgid "IPv4 connection established on port 11935."
+msgstr "已建立到 11935 的 IPv4 连接。"
+
+msgid "Identity codes are for approved live tools projects. Starting the project receives chat for this broadcast only. Ending this session leaves the broadcast running."
+msgstr "身份码用于已获批的直播工具项目。开启项目只接收本场弹幕，结束会话不会关闭直播间。"
+
+msgid "If you select the entire LAN, anyone on the same subnet with the link can watch. Keep the link private."
+msgstr "选择整个局域网后，同一子网内拿到链接的设备都能观看。请勿对外分享。"
+
+msgid "In VLC on the selected computer, open the network stream udp://@:12340 to watch when the broadcast starts."
+msgstr "在指定电脑的 VLC 中打开网络串流 udp://@:12340，开播后即可观看。"
+
+msgid "In use by a broadcast"
+msgstr "场次使用中"
+
+msgid "Increase font size"
+msgstr "增大字号"
+
+msgid "Initial font size"
+msgstr "初始字号"
+
+msgid "Input %s"
+msgstr "输入 %s"
+
+msgid "Input error"
+msgstr "输入异常"
+
+msgid "Input error. Check the listening port, streaming software settings and FFmpeg."
+msgstr "输入端异常，请检查监听端口、推流软件设置和 FFmpeg。"
+
+msgid "Install an offline Chinese voice on this device to read messages aloud."
+msgstr "没有可用的本机中文语音，请先安装离线中文语音包。"
+
+msgid "Keeping this broadcast open while the sender reconnects"
+msgstr "暂留本场，等待发送端重连"
+
+msgid "Last 20 events since the service started"
+msgstr "本次服务最近 20 条事件"
+
+msgid "Last confirmed %s"
+msgstr "上次确认 %s"
+
+msgid "Leave blank if the URL includes the key"
+msgstr "地址已含密钥时留空"
+
+msgid "Leave blank to paste the callback URL manually. The companion service can complete authorization automatically."
+msgstr "留空时手动粘贴回调网址。配套服务可自动完成授权。"
+
+msgid "Leave blank to use the configuration name."
+msgstr "留空时显示配置名。"
+
+msgid "Leave this blank if the URL above already includes the stream key."
+msgstr "如果上面填的是包含推流码的完整地址，这里留空。"
+
+msgid "Link unavailable. Check the relay status."
+msgstr "暂时无法获取链接，请检查转推状态。"
+
+msgid "Live"
+msgstr "直播中"
+
+msgid "Live Dashboard"
+msgstr "直播看板"
+
+msgid "Live Management"
+msgstr "直播管理"
+
+msgid "Live Management — %d of %d destinations streaming"
+msgstr "直播管理 %d / %d 路推流中"
+
+msgid "Live Open Platform Access Key ID"
+msgstr "直播开放平台开发密钥 ID"
+
+msgid "Live bitrate (last two minutes)"
+msgstr "实时码率（最近两分钟）"
+
+msgid "Live project ID"
+msgstr "直播项目 ID"
+
+msgid "Local HTTPS endpoint"
+msgstr "本机 HTTPS 接收地址"
+
+msgid "Local time"
+msgstr "本地时间"
+
+msgid "Manage connected devices only. You need your own approved mobile app and companion service. The standard Douyin app cannot receive these requests."
+msgstr "仅管理已接入的设备。需要自备获批的手机应用和配套服务，普通抖音 App 无法接收请求。"
+
+msgid "Maximum simultaneous connections"
+msgstr "最多同时观看的连接数"
+
+msgid "Message display time"
+msgstr "弹幕显示时长"
+
+msgid "Messages received %d, filtered %d"
+msgstr "收到 %d 条，已过滤 %d 条"
+
+msgid "More tools"
+msgstr "更多工具"
+
+msgid "Multiple destinations"
+msgstr "多平台设置"
+
+msgid "Multiple platforms or temporary URLs"
+msgstr "多平台或临时地址"
+
+msgid "Network settings"
+msgstr "网络设置"
+
+msgid "Network unavailable"
+msgstr "网络不可用"
+
+msgid "New destination name"
+msgstr "新目标配置名"
+
+msgid "Nickname %s"
+msgstr "昵称 %s"
+
+msgid "No app configured"
+msgstr "尚未配置应用"
+
+msgid "No callback service configured. Manually submit the callback received by the approved app."
+msgstr "未配置回调服务，请手动提交获批应用收到的回调。"
+
+msgid "No chat connected yet. Check the chat sources or try the demo."
+msgstr "还没有接入弹幕。可以检查弹幕来源，或先用示例试一下。"
+
+msgid "No contact with the phone for over 30 seconds"
+msgstr "手机上次联系超过 30 秒"
+
+msgid "No device online. Open the approved app on your phone and keep it in the foreground."
+msgstr "未找到在线设备。请在手机打开获批的应用并保持前台运行。"
+
+msgid "No input access rule found. Check the network and service status."
+msgstr "未发现输入访问规则。请检查网络和服务状态。"
+
+msgid "No listener or connection detected on port 11935 yet."
+msgstr "暂未发现 11935 监听或连接。"
+
+msgid "No private IPv4 address available on the selected network. Check network settings."
+msgstr "所选网络暂时没有可用的私有 IPv4 地址，请核对网络设置。"
+
+msgid "No progress for two minutes. The app has requested an end to the broadcast it started. Check the network and platform permissions."
+msgstr "连续两分钟没有转推进度，已请求关闭插件创建的该场直播。请检查网络和平台权限。"
+
+msgid "No redirected connection yet. Check that the PS5 is broadcasting and its address matches the settings."
+msgstr "还没有收到重定向后的连接。请确认 PS5 已开始播送，且地址与配置一致。"
+
+msgid "No usable H.264 keyframe found, or the media format is incompatible."
+msgstr "未识别可转推的 H.264 关键帧或音视频不兼容。"
+
+msgid "No valid authorization received. Check the app settings and permissions, then try again."
+msgstr "未获得有效授权，请检查应用设置和权限后重试。"
+
+msgid "No video progress for over 20 seconds"
+msgstr "超过 20 秒没有视频进度"
+
+msgid "OBS or similar (RTMP)"
+msgstr "OBS 等推流软件（RTMP）"
+
+msgid "Obtain this from the platform for one-click broadcasting. For chat only, leave blank and turn off automatic activation."
+msgstr "一键开播需要从运营方获取。仅用于弹幕授权时可留空并关闭自动启用。"
+
+msgid "Obtaining account authorization"
+msgstr "正在换取账号授权"
+
+msgid "Official Bilibili chat"
+msgstr "哔哩哔哩官方弹幕"
+
+msgid "Offline"
+msgstr "未开播"
+
+msgid "Offline or restricted"
+msgstr "未开播或受限"
+
+msgid "On the PS5, select Broadcast → Twitch to start."
+msgstr "在 PS5 上选择「播送 → Twitch」即可开始。"
+
+msgid "On the router, enable the dashboard under Services → ConsoleLive → Live Dashboard."
+msgstr "请先在路由器「服务 → ConsoleLive → 直播看板」启用看板。"
+
+msgid "On the router’s Live Dashboard page, check the address below and select Allow and generate code."
+msgstr "请在路由器的「直播看板」管理页核对下方地址，点「允许并生成配对码」。"
+
+msgid "On the same LAN, scan with your phone or open the URL below in a TV browser. Select Request connection."
+msgstr "在同一局域网内，用手机扫码或在电视浏览器打开下方网址，点「申请连接」。"
+
+msgid "On this router only. Use the same token for Bearer authentication when sending chat messages."
+msgstr "仅限路由器本机。使用同一密钥，以 Bearer 方式提交弹幕。"
+
+msgid "Once the broadcast starts, open the link in a player such as VLC. The link expires when the service restarts."
+msgstr "开播后用 VLC 等播放器打开，链接服务重启后失效。"
+
+msgid "Once this output starts, the app will pause other destinations and request an end to other broadcasts it started. Switch now?"
+msgstr "这一路出现输出进度后，将暂停其他目标并请求关闭插件创建的其他直播。继续切换？"
+
+msgid "One more round!"
+msgstr "再来一局吧"
+
+msgid "Only accepts Douyin chat sent by your own approved app. A channel ID or account alone cannot provide chat."
+msgstr "仅接收自备的获批应用发来的抖音弹幕。需要发送应用，无法只用房间号或账号连接。"
+
+msgid "Only applies to broadcasts started by this app. The app requests an end to the broadcast on timeout, pause or shutdown. Set to 0 to skip the wait."
+msgstr "仅适用于插件创建的直播。超时、暂停或停用插件时请求关播，填 0 不等待。"
+
+msgid "Only checks your nickname. It cannot start a broadcast, obtain a streaming URL or read chat."
+msgstr "只用于核对昵称，不能开播、获取推流地址或读取弹幕。"
+
+msgid "Only devices you approve on the same LAN can connect."
+msgstr "只能连接同一局域网内经你确认的设备。"
+
+msgid "Only enter a secret for an app you manage. The router stores this secret in plain text."
+msgstr "只填写自己管理的应用密钥。路由器会明文保存该密钥。"
+
+msgid "Only for this broadcast"
+msgstr "仅本场使用"
+
+msgid "Only new messages will be read. Use headphones so your microphone does not pick them up."
+msgstr "只读新弹幕。请戴耳机，避免直播麦克风收音。"
+
+msgid "Only the selected device can watch"
+msgstr "仅指定设备可看"
+
+msgid "Only this computer will receive the video. No playback link will be created."
+msgstr "开启后只发给这台电脑，不生成播放链接。"
+
+msgid "Open Bilibili authorization in a browser"
+msgstr "在浏览器中打开 B 站授权页"
+
+msgid "Open Bilibili authorization page"
+msgstr "打开 B 站授权页"
+
+msgid "Open Douyin QR sign-in"
+msgstr "打开抖音扫码登录页"
+
+msgid "Open Platform"
+msgstr "开放平台"
+
+msgid "Open Platform app"
+msgstr "开放平台应用"
+
+msgid "Open dashboard settings over HTTPS"
+msgstr "用 HTTPS 打开看板管理"
+
+msgid "Open the ConsoleLive dashboard on your TV. Check the router address below and select Check router."
+msgstr "打开电视上的 ConsoleLive 看板，核对下方路由器地址，点「检查路由器」。"
+
+msgid "Open the connected phone app. Under Sign-in requests, check the configuration name and confirm. This only confirms sign-in. No streaming URL will be requested."
+msgstr "请打开已连接的手机应用，在「登录请求」中核对配置名称并确认。此次操作只确认登录，不申请推流地址。"
+
+msgid "Open the link in a player such as VLC. The link expires when the broadcast ends."
+msgstr "用 VLC 等播放器打开，链接停播后失效。"
+
+msgid "Open the link in a player such as VLC. The link expires when the service restarts."
+msgstr "用 VLC 等播放器打开，链接服务重启后失效。"
+
+msgid "Open the official Douyin authorization page and scan its QR code with the Douyin app. Only access to your public profile is requested."
+msgstr "打开抖音官方授权页，用抖音 App 扫描页面上的二维码。仅申请读取公开资料的权限。"
+
+msgid "Open this URL on a phone or TV browser on the same LAN, then select Request connection."
+msgstr "用同一局域网内的手机或电视浏览器打开下方网址，点「申请连接」。"
+
+msgid "Open this page directly using a trusted HTTPS URL."
+msgstr "请通过可信的 HTTPS 地址直接打开此页。"
+
+msgid "Optional. Enter the HTTPS base URL of the companion service for automatic callbacks. Leave blank to submit callbacks manually."
+msgstr "选填。填配套服务的 HTTPS 根地址可自动接收授权结果。留空时手动提交回调。"
+
+msgid "Output connection lost."
+msgstr "输出连接中断。"
+
+msgid "PS5 LAN IP address"
+msgstr "PS5 的局域网 IP"
+
+msgid "PS5 broadcast"
+msgstr "PS5 原生播送"
+
+msgid "PS5 broadcast reception is on. TCP traffic on port 1935 from the configured address is redirected to local port 11935."
+msgstr "已开启 PS5 原生播送接收：来自配置地址的 TCP 1935 会转到本机 11935。"
+
+msgid "PS5 chat bridge stopped"
+msgstr "PS5 弹幕桥未运行"
+
+msgid "PS5 chat connected"
+msgstr "PS5 弹幕已连接"
+
+msgid "PS5 chat display is on. TCP traffic on port 6667 from the configured address stays local. No console messages go to Twitch chat."
+msgstr "已开启 PS5 弹幕显示：来自配置地址的 TCP 6667 会转到本机，主机弹幕不会发往 Twitch 聊天室。"
+
+msgid "Packets to local port 11935 that passed the source check — %d."
+msgstr "发往本机 11935 端口并通过来源检查的数据包共 %d 个。"
+
+msgid "Pairing code expires in %d s."
+msgstr "配对码还可用 %d 秒。"
+
+msgid "Pairing expires in %d min"
+msgstr "配对剩余 %d 分钟"
+
+msgid "Pairing failed. Check the address and 8 digits. Request a new code if it expired."
+msgstr "配对失败。请核对地址和 8 位数字，过期后重新申请。"
+
+msgid "Pairing needs a trusted HTTPS connection. Check the router certificate."
+msgstr "配对需要可信的 HTTPS 连接。请核对路由器证书。"
+
+msgid "Paste the URL from the authorization you just completed. Cancel authorization first if you need a new link."
+msgstr "粘贴刚才授权后的地址。需要新链接时，请先取消授权。"
+
+msgid "Paste the entire callback URL including code and state"
+msgstr "粘贴包含 code 和 state 的完整回调网址"
+
+msgid "Paste the full URL including code and state"
+msgstr "粘贴含 code 与 state 的完整网址"
+
+msgid "Paste the full callback URL with code and state"
+msgstr "粘贴含 code 和 state 的完整回调网址"
+
+msgid "Paste the verified broadcast callback JSON for this session"
+msgstr "粘贴本场已验证的开播回调 JSON"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Pause this destination and clear the account token stored on the router?"
+msgstr "暂停该目标并清除路由器保存的账号令牌？"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Permission to read account details was not granted. Check app permissions and authorize again."
+msgstr "未授予读取账号资料的权限，请核对应用权限后重新授权。"
+
+msgid "Phone online"
+msgstr "手机在线"
+
+msgid "Phone or TV IP address"
+msgstr "填写手机或电视显示的地址"
+
+msgid "Plain RTMP requires extra confirmation. Use RTMPS whenever possible."
+msgstr "使用明文 RTMP 需要额外确认，请优先使用 RTMPS。"
+
+msgid "Platform API error. Use the error code to check permissions, signature and parameters."
+msgstr "平台接口返回错误，请按错误码核对权限、签名和参数。"
+
+msgid "Platform reports the channel is live"
+msgstr "平台返回直播中"
+
+msgid "Platform reports the channel is offline"
+msgstr "平台返回未开播"
+
+msgid "Platform server URL"
+msgstr "平台推流地址"
+
+msgid "Platform session ended"
+msgstr "平台场次已结束"
+
+msgid "Platform session records — %d. If status looks wrong, check the platform for active broadcasts."
+msgstr "有 %d 个平台会话记录。状态异常时请核实平台是否仍在直播。"
+
+msgid "Platform settings have changed. Save and apply them before authorizing."
+msgstr "接入设置有改动。请先「保存并应用」，再完成授权。"
+
+msgid "Platform stream key"
+msgstr "平台串流密钥"
+
+msgid "Platform streaming details"
+msgstr "平台推流信息"
+
+msgid "Platforms"
+msgstr "平台接入"
+
+msgid "Pop out"
+msgstr "弹幕小窗"
+
+msgid "Port unavailable"
+msgstr "端口不可用"
+
+msgid "Prefer an RTMPS URL issued by the platform. Fixed URLs and keys are stored in plain text on this router."
+msgstr "优先用平台签发的 RTMPS 地址。固定地址和密钥会以明文保存在本机配置中。"
+
+msgid "Prefer rtmps://…"
+msgstr "优先使用 rtmps://…"
+
+msgid "Prepare to receive video"
+msgstr "准备接收视频"
+
+msgid "Preset title"
+msgstr "预设标题"
+
+msgid "Preset title %s"
+msgstr "预设标题 %s"
+
+msgid "Previous pairing expired. Request a new connection on the display."
+msgstr "上次配对已失效。请在显示设备上重新申请连接。"
+
+msgid "Profile access"
+msgstr "用户信息权限"
+
+msgid "Read ConsoleLive credentials, configure outputs, control live sessions and manage dashboard"
+msgstr "读取 ConsoleLive 凭据、配置输出、控制直播和管理看板"
+
+msgid "Read aloud"
+msgstr "本机朗读"
+
+msgid "Read new messages with a local Chinese voice only. Use headphones."
+msgstr "仅用本机中文语音读出新弹幕，请戴耳机"
+
+msgid "Reading settings"
+msgstr "阅读设置"
+
+msgid "Reading stopped. Check your local Chinese voice."
+msgstr "朗读已停止，请检查本机中文语音。"
+
+msgid "Reading stopped. No local Chinese voice is available."
+msgstr "本机中文语音不可用，已停止朗读。"
+
+msgid "Reading video"
+msgstr "正在读取画面"
+
+msgid "Receive Douyin chat from your own app"
+msgstr "接收自备应用发送的抖音弹幕"
+
+msgid "Receive chat from an authorized service running on this router."
+msgstr "接收路由器上已授权的本地服务发送的弹幕。"
+
+msgid "Receive chat with an approved Bilibili app"
+msgstr "用获批的 B 站应用接收弹幕"
+
+msgid "Receive video"
+msgstr "接收视频"
+
+msgid "Receiving URL"
+msgstr "接收地址"
+
+msgid "Receiving chat from the app."
+msgstr "正在接收应用发送的弹幕。"
+
+msgid "Receiving computer LAN IP address"
+msgstr "接收电脑的局域网 IP"
+
+msgid "Receiving video"
+msgstr "已收到视频"
+
+msgid "Recent chat"
+msgstr "最近弹幕"
+
+msgid "Recent input and output bitrates. Use the left and right arrow keys to review earlier readings"
+msgstr "近期输入和各路输出码率，可用左右方向键查看历史读数"
+
+msgid "Recent messages"
+msgstr "最近的弹幕"
+
+msgid "Reconnect attempts %d"
+msgstr "重连 %d 次"
+
+msgid "Reconnecting"
+msgstr "正在重连"
+
+msgid "Reconnecting in %d s"
+msgstr "%d 秒后重连"
+
+msgid "Registered HTTPS callback URL"
+msgstr "已登记的 HTTPS 回调地址"
+
+msgid "Relay interrupted. Check the input format and destination"
+msgstr "转推中断，请核对输入格式与目标"
+
+msgid "Relaying video"
+msgstr "转推中"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Remove “%s” and its broadcast destination? Applying this change clears local authorization. Select a new chat source if it uses this configuration."
+msgstr "移除「%s」及其直播目标？应用后会清除本机授权。使用此配置的弹幕来源也需重新选择。"
+
+msgid "Request a connection to show this device address on the router’s Live Dashboard page."
+msgstr "申请后，路由器的「直播看板」管理页会收到这台设备的地址。"
+
+msgid "Request again"
+msgstr "重新申请"
+
+msgid "Request again if the device no longer appears on the dashboard, or enter your existing code."
+msgstr "如果管理页已看不到这台设备的申请，请重新申请。已有配对码可以直接输入。"
+
+msgid "Request connection"
+msgstr "申请连接"
+
+msgid "Request denied. Check API permissions or the callback service key."
+msgstr "请求被拒绝，请核对接口权限或回调服务密钥。"
+
+msgid "Request failed. Try again."
+msgstr "请求失败，请重试。"
+
+msgid "Request incomplete. Check the service."
+msgstr "请求未完成，请检查服务。"
+
+msgid "Requesting a streaming URL from the platform"
+msgstr "正在向平台申请推流地址"
+
+msgid "Requesting an end to the broadcast"
+msgstr "正在请求关播"
+
+msgid "Required connection component missing"
+msgstr "缺少长连接依赖"
+
+msgid "Requirements"
+msgstr "接入条件"
+
+msgid "Requires a Bilibili Open Platform app with permission to read live chat."
+msgstr "需要已获直播间消息权限的开放平台应用。"
+
+msgid "Requires an approved Open Platform app. Set up the app, then authorize the broadcaster. Chat and broadcasting need separate permissions."
+msgstr "需要获批的开放平台应用。先配置应用，再授权主播账号。弹幕和开播需分别获权。"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Restrict to channel (optional)"
+msgstr "限定直播间（可选）"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Retry ending broadcast"
+msgstr "重试关播"
+
+msgid "Reuse this link for future broadcasts"
+msgstr "下次直播沿用这个链接"
+
+msgid "Revoke pairing"
+msgstr "撤销配对"
+
+msgid "Router key for the callback service"
+msgstr "回调服务路由器密钥"
+
+msgid "Router key for the callback service (optional)"
+msgstr "回调服务路由器密钥（可选）"
+
+msgid "Sample"
+msgstr "示例"
+
+msgid "Sample chat"
+msgstr "示例弹幕"
+
+msgid "Sample chat (%d min left)"
+msgstr "示例弹幕（剩余 %d 分钟）"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save & Apply"
+msgstr "保存并应用"
+
+msgid "Save and apply the account settings first."
+msgstr "请先保存并应用账号设置。"
+
+msgid "Save and apply to see the server address for your streaming software."
+msgstr "保存并应用后，这里会显示推流软件需要的服务器地址。"
+
+msgid "Save and apply, then return here to complete sign-in. To remove the app configuration, clear all fields in this group."
+msgstr "保存并应用后，回到此处完成登录。移除应用配置时请清空整组信息。"
+
+msgid "Saving. Try again shortly."
+msgstr "正在保存，请稍后再试。"
+
+msgid "Scan to check nickname"
+msgstr "扫码核对昵称"
+
+msgid "Scan to open the dashboard"
+msgstr "扫码打开看板网址"
+
+msgid "Scan with your phone browser or sign in to Bilibili in a new window. You still need to confirm each broadcast separately after authorizing this account."
+msgstr "用手机浏览器扫码，或在新窗口中登录 B 站。此处只授权账号，开播时还需单独确认。"
+
+msgid "Scan with your phone browser to sign in on the Bilibili authorization page."
+msgstr "使用手机浏览器扫码登录。授权页面由 B 站提供。"
+
+msgid "Screen cleared. Check whether the project has ended"
+msgstr "已清屏，请核对项目是否结束"
+
+msgid "Seconds to wait for the sender to reconnect"
+msgstr "等待发送端重连的秒数"
+
+msgid "Secure connection failed. Check certificates and system time."
+msgstr "加密连接建立失败，请检查证书和系统时间。"
+
+msgid "Select Enable Live Dashboard, then Save & Apply. Try it without going live."
+msgstr "打开「启用直播看板」，点「保存并应用」。无需开播就能试用。"
+
+msgid "Select Save & Apply to activate your settings. Use only on a trusted LAN."
+msgstr "点「保存并应用」后生效。只在可信的局域网内使用。"
+
+msgid "Select Show QR code to try again."
+msgstr "请点显示二维码重试。"
+
+msgid "Select a device or enter a LAN IP address"
+msgstr "选择设备或填写局域网 IP"
+
+msgid "Select a device or enter an address"
+msgstr "选择设备或手动输入"
+
+msgid "Select an authorized app"
+msgstr "请选择已授权的应用"
+
+msgid "Select one device on the same subnet"
+msgstr "指定一台同网段设备"
+
+msgid "Selected device only"
+msgstr "仅指定设备"
+
+msgid "Selected. Copy it manually"
+msgstr "已选中，请手动复制"
+
+msgid "Send directly to one computer (UDP)"
+msgstr "直接发送到指定电脑（UDP）"
+
+msgid "Send to a computer"
+msgstr "发送到电脑"
+
+msgid "Sender LAN IP address"
+msgstr "发送设备的局域网 IP"
+
+msgid "Sender missing from the neighbor table. Check that the device is online and verify its IP address."
+msgstr "邻居表中未找到发送端。请检查设备是否在线，并核对 IP 地址。"
+
+msgid "Sender started streaming"
+msgstr "发送端开始推流"
+
+msgid "Sent %s MiB in %d s"
+msgstr "已转出 %s MiB，用时 %d 秒"
+
+msgid "Separate words with commas. Messages containing any of these words will be discarded."
+msgstr "使用逗号分隔。正文含任一关键词时整条丢弃。"
+
+msgid "Server URL for your streaming software"
+msgstr "填写到推流软件的服务器地址"
+
+msgid "Server address for your streaming software"
+msgstr "发送端的服务器地址"
+
+msgid "Service stopped"
+msgstr "服务未运行"
+
+msgid "Service unavailable"
+msgstr "服务不可用"
+
+msgid "Set a temporary URL"
+msgstr "设置本场地址"
+
+msgid "Set up LAN video playback"
+msgstr "设置局域网视频播放"
+
+msgid "Set up a Bilibili app"
+msgstr "配置哔哩哔哩应用"
+
+msgid "Set up a Bilibili app under Platforms and authorize the broadcaster, then select the app here."
+msgstr "请先到「平台接入」配置哔哩哔哩应用，授权主播账号后选择应用。"
+
+msgid "Set up app"
+msgstr "配置应用"
+
+msgid "Set up chat"
+msgstr "去设置弹幕"
+
+msgid "Set up the app and authorize access"
+msgstr "配置应用与授权"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "Show %s"
+msgstr "显示%s"
+
+msgid "Show QR code"
+msgstr "显示二维码"
+
+msgid "Show certificate fingerprint"
+msgstr "显示证书指纹"
+
+msgid "Shown once"
+msgstr "仅本次显示"
+
+msgid "Shows up to 30 messages. Stopping the source clears the screen."
+msgstr "最多显示 30 条，停止来源时清空。"
+
+msgid "Sign-in confirmed"
+msgstr "已确认登录"
+
+msgid "Sign-in previously confirmed"
+msgstr "曾确认登录"
+
+msgid "Sign-in unconfirmed"
+msgstr "未确认登录"
+
+msgid "Status has not updated for a while. Check the service."
+msgstr "状态长时间未更新，请检查服务。"
+
+msgid "Status only. You may lack permission to configure the service, or settings may be unavailable."
+msgstr "仅查看直播状态。没有配置权限或配置暂时无法读取。"
+
+msgid "Stop all"
+msgstr "全部停止"
+
+msgid "Stop and end broadcast"
+msgstr "停止并关播"
+
+msgid "Stop reading"
+msgstr "停止朗读"
+
+msgid "Stop receiving"
+msgstr "停止接入"
+
+msgid "Stop relay"
+msgstr "停止转推"
+
+msgid "Stop this output and request an end to the broadcast started by the app?"
+msgstr "停止该路并请求关闭插件创建的本场直播？"
+
+msgid "Stored in plain text in the router configuration."
+msgstr "以明文保存在路由器配置中。"
+
+msgid "Stream key"
+msgstr "推流码（密钥）"
+
+msgid "Stream key provided separately by the platform"
+msgstr "平台单独提供的推流码"
+
+msgid "Stream to one platform"
+msgstr "直接推到一个平台"
+
+msgid "Streaming"
+msgstr "正在推流"
+
+msgid "Streaming URL"
+msgstr "推流地址"
+
+msgid "Streaming URL received"
+msgstr "已取得本场地址"
+
+msgid "Streaming device LAN IP address"
+msgstr "推流设备的局域网 IP"
+
+msgid "Submit callback"
+msgstr "提交回调"
+
+msgid "Submit callback manually"
+msgstr "手动提交回调"
+
+msgid "Switch to this destination"
+msgstr "切换到此路"
+
+msgid "Temporarily relay video from another device to one platform. Use a trusted LAN. This action does not connect chat."
+msgstr "把另一台设备发来的视频临时转推到一个平台。请用可信局域网，此操作不接入弹幕。"
+
+msgid "Temporary URL for one broadcast"
+msgstr "单场临时地址"
+
+msgid "Temporary video relay"
+msgstr "临时转推视频"
+
+msgid "Temporary video relay — %s."
+msgstr "临时视频转推%s。"
+
+msgid "The account does not match the Bilibili channel. Check the full channel ID or authorize the correct account."
+msgstr "账号与指定的 B 站直播间不符，请核对完整房间号或重新授权正确的账号。"
+
+msgid "The account or channel status changed during confirmation. This action has been stopped."
+msgstr "账号或房间状态在确认期间发生了变化，已停止本次操作。"
+
+msgid "The app has permission to read channel information and receive chat over a persistent connection. I may view this chat locally."
+msgstr "应用已获房间信息和消息长连权限，我有权在本场本地查看。"
+
+msgid "The app is approved for comments from this broadcast and for display on a LAN dashboard."
+msgstr "应用已获批，许可覆盖本场评论和局域网看板显示。"
+
+msgid "The authorized device has not checked in recently. Keep the app online so it can end the broadcast"
+msgstr "授权设备长时间未联系，请保持 App 在线以便关播"
+
+msgid "The callback does not match this request. Check the full response."
+msgstr "回调与当前请求不匹配，请核对完整内容。"
+
+msgid "The callback service returned an unexpected response."
+msgstr "回调服务响应不匹配。"
+
+msgid "The device or companion service does not support separate sign-in. Update both."
+msgstr "设备或配套服务不支持单独登录，请更新两端。"
+
+msgid "The device request or chat sources changed. Request a new connection on the device and check its address."
+msgstr "设备申请或弹幕来源已变化。请在设备上重新申请并核对地址。"
+
+msgid "The device will disconnect when the demo ends. Pair again to view live chat."
+msgstr "演示结束后会自动断开。查看真实弹幕时需重新配对。"
+
+msgid "The end of the broadcast is unconfirmed. The service will retry. Check the platform and keep the authorized app online."
+msgstr "关播尚未确认，服务会重试。请在平台核实，并保持授权应用在线。"
+
+msgid "The last connection failed. Waiting for a new broadcast"
+msgstr "上次连接异常，等待重新开播"
+
+msgid "The main broadcast has ended or changed. Verify the current session and try again."
+msgstr "主直播已经结束或已切换，请确认当前场次后重试。"
+
+msgid "The original broadcast ended or was interrupted. The screen has been cleared and the device disconnected."
+msgstr "原场次已结束或中断，已清屏并断开设备。"
+
+msgid "The picture and sound are clear"
+msgstr "画面和声音都很清楚"
+
+msgid "The platform has restricted broadcasting on this channel."
+msgstr "平台限制了当前房间开播。"
+
+msgid "The platform only supports plain RTMP. I understand the risk of an unencrypted connection."
+msgstr "平台仅支持明文 RTMP，我已了解链路风险。"
+
+msgid "The platform rejected the stream. Check your key and broadcast permissions."
+msgstr "平台拒绝推流，请核对密钥和直播资格。"
+
+msgid "The platform response differs from the documentation. Check the approved API."
+msgstr "平台响应与接入文档不符，请核对获批接口。"
+
+msgid "The platform session ended. Check the channel status."
+msgstr "平台会话已结束，请检查房间状态。"
+
+msgid "The playback link will appear here when video arrives."
+msgstr "收到画面后，这里会显示播放链接。"
+
+msgid "The previous action is still in progress. Try again shortly."
+msgstr "正在处理上一项操作，请稍后再试。"
+
+msgid "The relay is off."
+msgstr "转推已关闭。"
+
+msgid "The relay needs a valid destination. Choose an output, then select Save & Apply."
+msgstr "转推缺少有效的去向。请选择输出方式，然后点击「保存并应用」。"
+
+msgid "The screen can clear and the device can disconnect automatically when this broadcast ends."
+msgstr "本场直播结束时，可自动清屏并断开设备。"
+
+msgid "The screen will clear and the device will disconnect if the broadcast stops or changes."
+msgstr "直播中断或切换时，将自动清屏并断开设备。"
+
+msgid "The sender stopped sending video frames."
+msgstr "发送端没有继续发送视频帧。"
+
+msgid "The temporary relay only sends video. Set up a chat source to view messages on another screen."
+msgstr "临时转推只发送视频。要在副屏看弹幕，请先设置弹幕来源。"
+
+msgid "The token is only shown once. To get another token, stop receiving and request access again."
+msgstr "密钥只显示一次。需要新密钥时，请停止接入后重新申请。"
+
+msgid "These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends."
+msgstr "所有已开启的来源共用这些设置。只显示正文，停播后清除。"
+
+msgid "This account can only view status. Pairing a device requires administrator permissions."
+msgstr "当前账号只能查看状态。配对设备需要管理员权限。"
+
+msgid "This account is starting or ending a broadcast. Check the session in Live Management first."
+msgstr "正在使用此账号开播或关播，请先在直播管理中核实场次。"
+
+msgid "This action is unavailable for the selected destination."
+msgstr "当前目标不支持这项操作。"
+
+msgid "This action timed out. Start again."
+msgstr "本次操作已超时，请重新发起。"
+
+msgid "This app requires JSON heartbeats (form data by default)"
+msgstr "此应用要求心跳使用 JSON（默认使用表单）"
+
+msgid "This broadcast has ended"
+msgstr "本场已结束"
+
+msgid "This channel is already live. The app will leave the existing broadcast running."
+msgstr "直播间已在直播中。插件不会接管或关闭已有直播。"
+
+msgid "This channel is offline"
+msgstr "房间未开播"
+
+msgid "This destination requires your own approved mobile app and companion service. The standard Douyin app cannot respond."
+msgstr "此目标需要自备获批的手机应用和配套服务。普通抖音 App 无法响应。"
+
+msgid "This mode requires Python 3."
+msgstr "当前模式需要 Python 3。"
+
+msgid "This output was disconnected due to a backlog to protect other destinations."
+msgstr "输出积压，已断开该路以保护其他目标。"
+
+msgid "This page cannot show the code again. Cancel the current code and generate a new one."
+msgstr "此页无法再次查看配对码。请取消配对码后重新生成。"
+
+msgid "This project is approved, I am live in this channel and I allow chat to appear on my own devices."
+msgstr "本项目已获许可，我已在本房间开播，并允许在自己的设备上显示本场弹幕。"
+
+msgid "Those background sounds are great on headphones"
+msgstr "耳机里的环境音很有感觉"
+
+msgid "Time left for this request — %d s"
+msgstr "本次请求还剩 %d 秒"
+
+msgid "Title copied."
+msgstr "已复制标题。"
+
+msgid "Total output %s"
+msgstr "推流合计 %s"
+
+msgid "Try sample chat"
+msgstr "试用示例弹幕"
+
+msgid "Try sample chat first or connect chat for this broadcast in Live Management."
+msgstr "请先试用示例弹幕，或在直播管理中接入本场弹幕。"
+
+msgid "Turn off End with this broadcast before starting a temporary video relay."
+msgstr "要临时转推视频，请先取消随直播结束的设置。"
+
+msgid "URL expires in %d s"
+msgstr "地址剩余 %d 秒"
+
+msgid "Unauthorized"
+msgstr "未授权"
+
+msgid "Unexpected domain in the authorization link."
+msgstr "授权链接域名异常。"
+
+msgid "Unexpected response format"
+msgstr "返回格式不符"
+
+msgid "Unknown configuration"
+msgstr "未知配置"
+
+msgid "Up to 30 entries of 32 characters each."
+msgstr "每项不超过 32 个字符，最多 30 项。"
+
+msgid "Use a URL for this broadcast or stream to up to 8 authorized destinations."
+msgstr "使用本场地址，或同时转推至最多 8 个获准目标。"
+
+msgid "Use a fixed IP address. The router will accept video only from this device."
+msgstr "请使用设备的固定 IP，路由器只接收这台设备的画面。"
+
+msgid "Use an app approved for website QR sign-in and user_info access."
+msgstr "使用已开通网站扫码登录和 user_info 权限的应用。"
+
+msgid "Use an approved phone app with the Douyin broadcast SDK. Enter the companion service connection details, save, then select Save & Apply."
+msgstr "手机端需使用接入抖音开播 SDK 的获批应用。填写配套服务的连接信息，保存后请点「保存并应用」。"
+
+msgid "Use consolelive as the stream key. Never enter a platform key here. Do not start a Twitch broadcast on the PS5 in this mode."
+msgstr "串流密钥填 consolelive。请勿填写平台密钥。此模式下请勿在 PS5 上选择 Twitch 开播。"
+
+msgid "Use the format required by the approved API. Start requests are never retried automatically."
+msgstr "按获批接口约定选择。不会自动重复开播请求。"
+
+msgid "Use the same token as the local chat service, at least 32 characters long."
+msgstr "与本机弹幕服务使用同一密钥，至少 32 个字符。"
+
+msgid "Use the server URL provided by the platform."
+msgstr "使用平台提供的推流地址。"
+
+msgid "Use the system copy command to copy the selection."
+msgstr "请用系统的复制功能复制已选内容。"
+
+msgid "Use up to 8 destinations. Names must contain 1 to 48 letters, digits or underscores."
+msgstr "最多管理 8 个目标。名称限 1 至 48 个字母、数字或下划线。"
+
+msgid "Used for copying locally, stream metadata and confirmation on mobile. Check the actual title on the platform."
+msgstr "用于本地复制、推流元数据及移动端确认。平台标题以官方界面为准。"
+
+msgid "Valid until %s"
+msgstr "有效期至 %s"
+
+msgid "Verification pending"
+msgstr "待验证"
+
+msgid "Verify the server address on the sender. Even with a zero count, the PS5 may still be broadcasting externally. Check the console control center."
+msgstr "请核对发送端的接收地址。即使计数为零，PS5 仍可能在对外直播，请在主机控制中心确认。"
+
+msgid "Video interrupted or broadcast ended"
+msgstr "发送端视频中断或已停播"
+
+msgid "Video relay"
+msgstr "视频转推"
+
+msgid "Video relay is off"
+msgstr "转推已关闭"
+
+msgid "Video service component missing"
+msgstr "缺少视频服务组件"
+
+msgid "Video source"
+msgstr "画面来源"
+
+msgid "View ConsoleLive status, LAN preview link, live dashboard and filtered comments"
+msgstr "查看 ConsoleLive 状态、局域网播放链接、直播看板和过滤后的弹幕"
+
+msgid "View chat here"
+msgstr "在这里看弹幕"
+
+msgid "View chat on your phone or TV"
+msgstr "在手机或电视上看弹幕"
+
+msgid "View connection instructions"
+msgstr "查看接入方式"
+
+msgid "View request"
+msgstr "查看请求"
+
+msgid "Viewing device LAN IP address"
+msgstr "观看设备的局域网 IP"
+
+msgid "Wait for video from the sender before switching."
+msgstr "请在收到发送端视频后再切换。"
+
+msgid "Waiting for Bilibili broadcaster authorization"
+msgstr "等待哔哩哔哩主播授权"
+
+msgid "Waiting for PS5 broadcast"
+msgstr "等待 PS5 播送"
+
+msgid "Waiting for RTMP video on this router"
+msgstr "等待本机收到 RTMP 视频"
+
+msgid "Waiting for a chat source"
+msgstr "等待弹幕来源连接"
+
+msgid "Waiting for a connection"
+msgstr "等待连接"
+
+msgid "Waiting for a keyframe and platform connection"
+msgstr "等待关键帧和平台连接"
+
+msgid "Waiting for a streaming URL from the external service"
+msgstr "等待外部开播服务返回推流地址"
+
+msgid "Waiting for a temporary URL"
+msgstr "等待单场地址"
+
+msgid "Waiting for app settings"
+msgstr "等待应用设置"
+
+msgid "Waiting for authorization"
+msgstr "等待授权"
+
+msgid "Waiting for chat"
+msgstr "等待弹幕"
+
+msgid "Waiting for chat from Live Management. You can pair a device once connected."
+msgstr "正在等待直播管理同步弹幕，连接后即可配对设备。"
+
+msgid "Waiting for confirmation in the approved Douyin app"
+msgstr "等待获批的抖音应用确认"
+
+msgid "Waiting for confirmation to start this broadcast"
+msgstr "等待确认本场开播"
+
+msgid "Waiting for data from the approved app. You can pair a device once data arrives."
+msgstr "正在等待获批应用发送数据。收到后即可配对设备。"
+
+msgid "Waiting for messages"
+msgstr "等待新弹幕"
+
+msgid "Waiting for messages…"
+msgstr "正在等弹幕"
+
+msgid "Waiting for new messages…"
+msgstr "等待新弹幕…"
+
+msgid "Waiting for phone confirmation"
+msgstr "等待手机确认"
+
+msgid "Waiting for streaming software to connect to local port 11935."
+msgstr "等待推流软件连接本机 11935。"
+
+msgid "Waiting for the PS5 to connect to chat"
+msgstr "等待 PS5 连接弹幕"
+
+msgid "Waiting for the callback service to respond."
+msgstr "正在等待回调服务自动返回。"
+
+msgid "Waiting for the callback service. You can also submit the callback received by the approved app manually."
+msgstr "等待回调服务自动返回。也可手动提交获批应用收到的回调。"
+
+msgid "Waiting for the next message…"
+msgstr "等待下一条弹幕…"
+
+msgid "Waiting for this destination to take over"
+msgstr "等待此路接替"
+
+msgid "Waiting for video"
+msgstr "等待视频"
+
+msgid "Waiting for video from the sender"
+msgstr "等待发送端视频"
+
+msgid "Waiting to pair"
+msgstr "等待配对"
+
+msgid "Watch on a phone, TV or computer."
+msgstr "在手机、电视或电脑上观看。"
+
+msgid "Watch on your LAN"
+msgstr "局域网观看"
+
+msgid "Watching on your LAN or already have a streaming URL? Go straight to Video relay."
+msgstr "只在局域网观看，或已有平台推流地址？直接到「视频转推」设置即可。"
+
+msgid "Web authorization"
+msgstr "网页授权"
+
+msgid "Website callback URL"
+msgstr "网站回调地址"
+
+msgid "What a turn!"
+msgstr "刚才那个转身太漂亮了！"
+
+msgid "Where should the video go?"
+msgstr "把画面发到哪里？"
+
+msgid "Which route are you taking today?"
+msgstr "今天用的是什么路线？"
+
+msgid "Who can watch"
+msgstr "谁可以观看"
+
+msgid "Window and connection"
+msgstr "窗口与连接"
+
+msgid "You can enable both"
+msgstr "可同时开启"
+
+msgid "Your channel ID"
+msgstr "自己的直播间号"
+
+msgid "Your full numeric channel ID"
+msgstr "自己的完整数字房间号"
+
+msgid "qrencode is missing. Use the link to authorize."
+msgstr "缺少 qrencode，授权时请使用链接。"

@@ -51,30 +51,42 @@ sh ./install.sh
 
 After installation, open **Services → ConsoleLive** in LuCI to access **Live Management** and **Live Dashboard** (see the [dashboard guide](docs/panel.md), in Chinese).
 
+The local bundle includes Simplified Chinese. The management pages follow LuCI. If Chinese is missing from the language menu, install `luci-i18n-base-zh-cn` and select it in LuCI. The standalone display and TV follow their own device language. English is the fallback.
+
 ### 3. Configure and Go Live in LuCI
 
-1. Open **Services → ConsoleLive → Live Management → Video Relay**.
-2. Under **Input Video**, select **PS5 Native Broadcast** and enter the **PS5's fixed LAN IP**. Open **Network settings** only to change the LAN.
-   - For OBS or other streaming software, choose **OBS or other streaming software (RTMP)**. After saving and applying, copy the server address from **Input Video**. Use `consolelive` as the stream key. Keep the platform key out of this field.
-3. Choose an output mode:
-   - **LAN Viewing** provides a playback link for a player or streaming software on the selected device. To share the link with multiple devices, change **Who can watch** to **Entire Selected LAN**.
-   - **Push Directly to One Platform**: enter the RTMP/RTMPS address and stream key issued by the platform.
-   - **Multi-platform or Temporary Address**: manage up to 8 destinations, temporary single-session addresses, and authorized open-platform broadcasts.
-4. Enable **Enable Relay**, check the authorization confirmation, and click **Save & Apply**.
-5. With the PS5 address and routing verified, wait for **Waiting for PS5 broadcast** before selecting **Broadcast → Twitch**. For software input, start the encoder instead. **Video received** confirms router input only. Check the picture and sound at your intended destination.
+1. Open **Services → ConsoleLive → Live Management → Video relay**.
+2. Under **Receive video**, select **PS5 broadcast** and enter the **PS5's fixed LAN IP**. Open **Network settings** only to change the LAN.
+   - For OBS or other streaming software, choose **OBS or similar (RTMP)**. After saving and applying, copy the server address from **Receive video**. Use `consolelive` as the stream key. Keep the platform key out of this field.
+3. Choose where to send the video.
+   - **Watch on your LAN** provides a playback link for a player or streaming software on the selected device. To share the link with multiple devices, change **Who can watch** to **Entire selected LAN**.
+   - With **Stream to one platform**, enter the RTMP/RTMPS address and stream key issued by the platform.
+   - **Multiple platforms or temporary URLs** lets you manage up to 8 destinations, single-session URLs and authorized broadcasts.
+4. Select **Enable video relay**, confirm your permissions and click **Save & Apply**.
+5. With the PS5 address and routing verified, wait for **Waiting for PS5 broadcast** before selecting **Broadcast → Twitch**. For software input, start the encoder instead. **Receiving video** confirms router input only. Check the picture and sound at your intended destination.
 
 ## Watching on the LAN
 
-Under **LAN Viewing → HTTP-FLV playback link**, select **Copy link**. Open this HTTP-FLV stream as a network URL in a compatible player. Most browsers cannot play it directly.
+Under **Watch on your LAN → HTTP-FLV playback link**, select **Copy link**. Open this HTTP-FLV stream as a network URL in a compatible player. Most browsers cannot play it directly.
 
 - **macOS**: [IINA](https://iina.io/), `mpv`, VLC. If playback keeps loading on macOS, check **System Settings → Privacy & Security → Local Network** and allow the player.
 - **Windows / Linux**: PotPlayer, `mpv`, VLC, `ffplay`
 - **Mobile / tablet / TV**: VLC for Mobile, `mpv-android`
 - **Streaming software**: add a **Media Source / Network Video Source** in the official desktop streaming software or OBS and enter the link.
 
-> The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link next broadcast** under **Advanced settings** to copy it in advance. Restarting the relay invalidates the link. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
+> The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link for future broadcasts** under **Advanced settings** to copy it in advance. Restarting the relay invalidates the link. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
 
-To send directly to one computer, open **LAN Viewing → Advanced Settings**, enable **Send directly to the selected computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link. Existing UDP configurations stay active after an upgrade.
+To send directly to one computer, open **Watch on your LAN → Advanced settings**, enable **Send directly to one computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link. Existing UDP configurations stay active after an upgrade.
+
+## Try chat on a second screen
+
+1. In LuCI over HTTPS, open **Services → ConsoleLive → Live Dashboard → Dashboard settings**. Enable the dashboard, choose the trusted LAN and select **Save & Apply**.
+2. Select **Try sample chat**. The five-minute demo works without a platform account or a live broadcast.
+3. On the same LAN, scan the QR code with your phone or open the dashboard URL in your TV browser. Select **Request connection**.
+4. Check that the address on the management page matches your device, then select **Allow and generate code**. Enter the 8 digits on the device and select **Connect to dashboard**.
+5. Select **End demo** to disconnect. For live chat, set up an authorized source in **Live Management → Chat display** and pair again. Real messages retain their original text.
+
+Bilibili chat requires an approved app and permission to receive messages. Broadcast permission is separate. Douyin website authorization only checks a nickname. Broadcasting requires an approved mobile integration or a streaming URL issued by the platform.
 
 ## FAQ
 
@@ -110,6 +122,9 @@ Newly joined players and relay targets wait for the next video keyframe before o
 ├── Makefile          # Standard OpenWrt / LuCI package definition (luci-app-consolelive)
 ├── LICENSE           # Apache-2.0 license
 ├── build.sh          # Local apk-tools 3 packaging and signature verification
+├── po/               # LuCI message template and untranslated seed
+├── locales/          # Simplified Chinese for local bundles
+├── viewer_i18n.py    # Build-time translations for the standalone viewer
 ├── htdocs/           # LuCI frontend, dashboard pages, and CGI (/www)
 ├── root/             # Router backend services, init scripts, and rpcd (/)
 ├── companion/        # Companion HTTPS callback service, mobile host protocol, and Android TV client
@@ -120,10 +135,13 @@ Newly joined players and relay targets wait for the next video keyframe before o
 
 Building and running the full test suite requires Linux, Python 3.11 or later, websockets, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Dashboard loopback tests also need [libavformat 60 or 63](docs/panel.md). Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
 
+Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
+
 ```sh
 python3 -B scripts/compliance.py
 python3 -B tests/compliance.py
 python3 -B tests/install.py
+python3 -B tests/i18n.py
 python3 -B tests/playback.py
 node tests/luci.js
 python3 -B tests/accounts.py

@@ -32,7 +32,7 @@ import org.robolectric.shadows.ShadowSettings;
 import org.junit.Assume;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk=35)
+@Config(sdk=35, qualifiers="zh-rCN")
 @LooperMode(LooperMode.Mode.PAUSED)
 public class DisplayTest {
     @After public void clear(){
@@ -83,7 +83,7 @@ public class DisplayTest {
         assertTrue(view.demo);
         JSONObject answer=view.feed();
         assertTrue(answer.getBoolean("demo"));
-        assertFalse(new Messages().current(answer,100).isEmpty());
+        assertFalse(new Messages(RuntimeEnvironment.getApplication().getResources()).current(answer,100).isEmpty());
         view.leave();
         assertThrows(java.io.IOException.class,view::feed);
     }
@@ -108,17 +108,17 @@ public class DisplayTest {
         JSONObject data=payload(1,2);
         data.getJSONArray("rows").getJSONObject(0).put("source","ext");
         data.getJSONArray("rows").getJSONObject(1).put("source","unknown");
-        Messages state=new Messages();
+        Messages state=new Messages(RuntimeEnvironment.getApplication().getResources());
         List<Messages.Line> lines=state.current(data,0);
         assertEquals(1,lines.size());
         assertEquals("直播管理",lines.get(0).source);
         assertEquals("消息1",lines.get(0).text);
         assertTrue(state.current(payload(),1).isEmpty());
         assertTrue(state.current(data,2).isEmpty());
-        assertTrue(new Messages().current(data.put("demo",true),0).isEmpty());
+        assertTrue(new Messages(RuntimeEnvironment.getApplication().getResources()).current(data.put("demo",true),0).isEmpty());
     }
     @Test public void rowsAreTemporaryBoundedAndNotReplayed() throws Exception {
-        Messages state=new Messages();
+        Messages state=new Messages(RuntimeEnvironment.getApplication().getResources());
         List<Messages.Line> rows=state.current(payload(1,2,3,4,5),0);
         assertEquals(3,rows.size());
         assertEquals("消息3",rows.get(0).text);
@@ -131,7 +131,7 @@ public class DisplayTest {
         assertThrows(Exception.class,()->state.current(payload(10,9),12104));
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void remoteCanReachControlsAndPermissionIsRequired() {
         ShadowSettings.setCanDrawOverlays(false);
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
@@ -160,7 +160,7 @@ public class DisplayTest {
         controller.pause().stop().destroy();
     }
 
-    @Test @Config(qualifiers="w360dp-h760dp-port")
+    @Test @Config(qualifiers="zh-rCN-w360dp-h760dp-port")
     public void handheldStartsUnpaired(){
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
         View root=controller.get().getWindow().getDecorView();
@@ -171,7 +171,7 @@ public class DisplayTest {
         controller.pause().stop().destroy();
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void appSwitchKeepsOnlyTheForegroundService() {
         ShadowSettings.setCanDrawOverlays(true);
         ActivityController<MainActivity> activity=Robolectric.buildActivity(MainActivity.class).setup();
@@ -199,7 +199,7 @@ public class DisplayTest {
         activity.destroy();
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void separateScreenNeedsNoPermissionAndClearsWhenLeaving() {
         ShadowSettings.setCanDrawOverlays(false);
         ActivityController<MainActivity> activity=Robolectric.buildActivity(MainActivity.class).setup();
@@ -218,7 +218,7 @@ public class DisplayTest {
         activity.destroy();
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void backLeavesTheBoardAndClearsText(){
         ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).setup();
         View root=c.get().getWindow().getDecorView();
@@ -231,7 +231,7 @@ public class DisplayTest {
         c.pause().stop().destroy();
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void changingDisplayModeResetsConsentAndCode(){
         ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a=c.get();
@@ -263,7 +263,7 @@ public class DisplayTest {
         assertFalse(OverlayService.active());
     }
 
-    @Test @Config(qualifiers="w960dp-h540dp-land-television")
+    @Test @Config(qualifiers="zh-rCN-w960dp-h540dp-land-television")
     public void realFeedRendersInServiceAndClearsOnRevoke() throws Exception {
         String dir=System.getProperty("displayFixture");
         Assume.assumeNotNull(dir);
@@ -322,5 +322,32 @@ public class DisplayTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         assertTrue(OverlayService.status,OverlayService.status.contains("权限变化"));
         service.destroy();
+    }
+
+    @Test @Config(qualifiers="en-rUS-w960dp-h540dp-land-television")
+    public void englishPairingAndSamplesDoNotTranslateLiveChat() throws Exception {
+        ActivityController<MainActivity> activity=Robolectric.buildActivity(MainActivity.class).setup();
+        View root=activity.get().getWindow().getDecorView();
+        assertTrue(find(root,"Check router").isEnabled());
+        find(root,"Try full screen").performClick();
+        Board board=(Board)find(root,"Disconnect and go back").getParent();
+        assertEquals("The picture and sound are clear",((TextView)board.getChildAt(1)).getText().toString());
+        activity.pause().stop().destroy();
+
+        Messages messages=new Messages(RuntimeEnvironment.getApplication().getResources());
+        JSONObject data=payload(1).put("demo",true);
+        JSONObject row=data.getJSONArray("rows").getJSONObject(0);
+        row.put("source","demo").put("sample",1);
+        List<Messages.Line> sample=messages.current(data,0);
+        assertEquals("Demo",sample.get(0).source);
+        assertEquals("What a turn!",sample.get(0).text);
+        row.put("sample",999);
+        assertEquals("消息1",messages.current(data,1).get(0).text);
+        row.put("source","bili").put("sample",1);
+        assertTrue(messages.current(data,2).isEmpty());
+        row.put("id",2);
+        Messages.Line live=messages.current(data.put("demo",false),3).get(0);
+        assertEquals("Bilibili Live",live.source);
+        assertEquals("消息1",live.text);
     }
 }

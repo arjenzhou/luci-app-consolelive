@@ -130,6 +130,8 @@ class Sessions(IsolatedAsyncioTestCase):
         paired = await self.read("pair", code=code)
         self.assertTrue(paired["demo"])
         self.assertEqual(len(paired["rows"]), 1)
+        self.assertEqual(paired["rows"][0]["sample"], 0)
+        self.assertEqual(paired["rows"][0]["text"], "画面和声音都很清楚")
         with self.assertRaises(Refused):
             await self.read("pair", code=code)
         token = paired["token"]

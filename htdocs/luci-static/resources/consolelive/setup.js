@@ -4,27 +4,27 @@
 // Short, task-based labels. The keys are the existing UCI values.
 const video = {
 	http: {
-		title: '局域网观看',
-		hint: '在手机、电视或电脑上观看。',
-		heading: 'HTTP-FLV 播放链接'
+		title: _('Watch on your LAN'),
+		hint: _('Watch on a phone, TV or computer.'),
+		heading: _('HTTP-FLV playback link')
 	},
 	rtmp: {
-		title: '直接推到一个平台',
-		hint: '使用平台提供的推流地址。',
-		heading: '平台推流信息',
-		next: '填入平台提供的推流信息。开播后，到平台确认画面和声音。'
+		title: _('Stream to one platform'),
+		hint: _('Use the server URL provided by the platform.'),
+		heading: _('Platform streaming details'),
+		next: _('Enter the streaming details from the platform. Check the picture and sound there once the broadcast starts.')
 	},
 	studio: {
-		title: '多平台或临时地址',
-		hint: '使用本场地址，或同时转推至最多 8 个获准目标。',
-		heading: '多平台设置',
-		next: '添加直播目标并保存。开播前，请逐一确认要启用的平台。'
+		title: _('Multiple platforms or temporary URLs'),
+		hint: _('Use a URL for this broadcast or stream to up to 8 authorized destinations.'),
+		heading: _('Multiple destinations'),
+		next: _('Add and save destinations. Before broadcasting, check which platforms you want to enable.')
 	}
 };
 
 const directPlayback = {
-	heading: '发送到电脑',
-	next: '在指定电脑的 VLC 中打开网络串流 udp://@:12340，开播后即可观看。'
+	heading: _('Send to a computer'),
+	next: _('In VLC on the selected computer, open the network stream udp://@:12340 to watch when the broadcast starts.')
 };
 
 const paths = {
@@ -138,10 +138,10 @@ function passwordButtons(root) {
 		input.spellcheck = false;
 		const button = input.parentNode.querySelector('button');
 		if (!button) continue;
-		const name = input.closest('.cbi-value')?.querySelector('.cbi-value-title')?.textContent || '内容';
+		const name = input.closest('.cbi-value')?.querySelector('.cbi-value-title')?.textContent || _('Content');
 		const caption = shown => {
-			button.textContent = shown ? '隐藏' : '显示';
-			button.title = button.textContent + name;
+			button.textContent = shown ? _('Hide') : _('Show');
+			button.title = (shown ? _('Hide %s') : _('Show %s')).format(name);
 			button.setAttribute('aria-label', button.title);
 		};
 		caption(false);
@@ -155,7 +155,7 @@ function stageSettings(map) {
 	const parse = map.parse;
 	const data = map.data;
 	map.parse = async function(...args) {
-		if (this.data !== data) throw new Error('正在保存，请稍后再试。');
+		if (this.data !== data) throw new Error(_('Saving. Try again shortly.'));
 		const edits = [];
 		const draft = Object.create(data);
 		for (const method of ['set', 'unset'])
@@ -218,7 +218,7 @@ function layout(section, accounts, select) {
 				dropdown.setAttribute('role', 'group');
 				dropdown.setAttribute('aria-labelledby', label.id);
 				const custom = dropdown.querySelector('input[type="text"]');
-				if (custom) custom.setAttribute('aria-label', '手动输入' + label.textContent);
+				if (custom) custom.setAttribute('aria-label', _('Enter %s manually').format(label.textContent));
 			}
 			const description = row.querySelector('.cbi-value-description');
 			const control = checkbox || dropdown || row.querySelector('select, input:not([type="hidden"])');
@@ -234,10 +234,10 @@ function layout(section, accounts, select) {
 			const source = options.get('ps5_redirect');
 			const preview = options.get('preview');
 			const iface = section.map.data?.get('consolelive', id, 'interface');
-			const network = disclosure('网络设置', take('interface'), !!iface && iface !== 'lan');
+			const network = disclosure(_('Network settings'), take('interface'), !!iface && iface !== 'lan');
 			const previewTitle = E('h3', {}, video.http.heading);
 			options.get('_playback').prepend(previewTitle);
-			const advanced = disclosure('高级设置', take('_direct', 'reuse_link', 'http_limit'), !!toggle?.checked);
+			const advanced = disclosure(_('Advanced settings'), take('_direct', 'reuse_link', 'http_limit'), !!toggle?.checked);
 			advanced.classList.add('cl-lan-settings');
 			const heading = E('span');
 			const step = E('span');
@@ -249,20 +249,20 @@ function layout(section, accounts, select) {
 				const localPreview = value === 'studio' && preview.querySelector('input[type="checkbox"]')?.checked;
 				previewTitle.hidden = !localPreview;
 				advanced.hidden = value !== 'http' && !localPreview;
-				heading.textContent = item?.heading || '选择观看方式';
-				step.textContent = item ? item.next || '' : '请选择画面去向。';
+				heading.textContent = item?.heading || _('Choose how to watch');
+				step.textContent = item ? item.next || '' : _('Choose where to send the video.');
 				guidance.hidden = !step.textContent;
 				const ps5 = source.querySelector('select')?.value === '1';
 				const label = options.get('publisher').querySelector('.cbi-value-title');
-				if (label) label.textContent = ps5 ? 'PS5 的局域网 IP' : '推流设备的局域网 IP';
+				if (label) label.textContent = ps5 ? _('PS5 LAN IP address') : _('Streaming device LAN IP address');
 				const receiver = options.get('pc').querySelector('.cbi-value-title');
-				if (receiver) receiver.textContent = isDirect ? '接收电脑的局域网 IP' : '观看设备的局域网 IP';
+				if (receiver) receiver.textContent = isDirect ? _('Receiving computer LAN IP address') : _('Viewing device LAN IP address');
 			};
 			for (const row of [mode, source, direct, preview]) row.addEventListener('change', refresh);
 			refresh();
 			nodes.append(mode,
 				E('div', { class: 'cl-columns' }, [
-					fields('接收视频', [...take('ps5_redirect', 'publisher', '_ps5_hint', '_ingest'), network]),
+					fields(_('Receive video'), [...take('ps5_redirect', 'publisher', '_ps5_hint', '_ingest'), network]),
 					fields(heading, [...take('url', 'key', 'grace', 'preview', '_playback', 'http_scope', 'pc'), advanced])
 				]),
 				...take('_targets'), guidance,
@@ -276,25 +276,25 @@ function layout(section, accounts, select) {
 			const apps = bili.querySelector('select');
 			if (apps && apps.options.length < 2) apps.disabled = true;
 			if (!section.map.readonly) {
-				const shortcut = E('button', { type: 'button', class: 'btn cl-account-shortcut' }, '配置应用与授权');
+				const shortcut = E('button', { type: 'button', class: 'btn cl-account-shortcut' }, _('Set up the app and authorize access'));
 				shortcut.addEventListener('click', () => select('accounts', 'bili'));
 				bili.append(shortcut);
 			}
-			options.get('ext_chat_key').append(disclosure('查看接入方式', [
-				E('p', {}, '仅限路由器本机。使用同一密钥，以 Bearer 方式提交弹幕。'),
+			options.get('ext_chat_key').append(disclosure(_('View connection instructions'), [
+				E('p', {}, _('On this router only. Use the same token for Bearer authentication when sending chat messages.')),
 				E('code', { dir: 'ltr' }, 'POST http://127.0.0.1:18086/v1/comments')
 			]));
 			const sources = E('fieldset', { class: 'cl-question cl-chat-sources' }, [
-				E('legend', {}, ['弹幕来源', E('span', { class: 'cl-source-note' }, '可同时开启')]),
+				E('legend', {}, [_('Chat sources'), E('span', { class: 'cl-source-note' }, _('You can enable both'))]),
 				E('div', { class: 'cl-columns' }, [
-					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': '哔哩哔哩官方弹幕' },
+					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': _('Official Bilibili chat') },
 						take('bili_chat', 'bili_profile')),
-					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': '外部弹幕' },
+					E('div', { class: 'cl-fields cl-chat-source', role: 'group', 'aria-label': _('External chat') },
 						take('ext_chat', 'ext_chat_key'))
 				])
 			]);
-			const shared = fields('显示与过滤', [...take('ps5_chat', 'blocked'),
-				E('p', { class: 'cl-local-note' }, '所有已开启的来源共用这些设置。只显示正文，停播后清除。')]);
+			const shared = fields(_('Display and filters'), [...take('ps5_chat', 'blocked'),
+				E('p', { class: 'cl-local-note' }, _('These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends.'))]);
 			shared.classList.add('cl-chat-shared');
 			nodes.append(sources, shared);
 		}
@@ -308,10 +308,10 @@ function formActions(footer) {
 	if (actions) {
 		actions.classList.add('cl-actions');
 		for (const [selector, label] of Object.entries({
-			'.cbi-button-apply li[data-value="0"]': '保存并应用',
-			'.cbi-button-apply li[data-value="1"]': '应用（不自动回滚）',
-			'.cbi-button-save': '保存',
-			'.cbi-button-reset': '重置'
+			'.cbi-button-apply li[data-value="0"]': _('Save & Apply'),
+			'.cbi-button-apply li[data-value="1"]': _('Apply unchecked'),
+			'.cbi-button-save': _('Save'),
+			'.cbi-button-reset': _('Reset')
 		})) {
 			const item = actions.querySelector(selector);
 			if (item) item.textContent = label;

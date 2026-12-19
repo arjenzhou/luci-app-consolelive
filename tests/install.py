@@ -195,17 +195,25 @@ class PackagingAndInstaller(unittest.TestCase):
                            check=True, timeout=10)
             dest = luci / "applications/luci-app-consolelive"
             expected = set((ROOT / "scripts/package-files").read_text().splitlines())
-            expected.update({"Makefile", "po/templates/consolelive.pot", "po/zh_Hans/consolelive.po"})
+            expected.update({"Makefile", "viewer_i18n.py", "po/templates/consolelive.pot", "po/zh_Hans/consolelive.po"})
             self.assertEqual({str(f.relative_to(dest)) for f in dest.rglob("*") if f.is_file()}, expected)
             for rel in expected:
                 self.assertEqual((dest / rel).read_bytes(), (ROOT / rel).read_bytes())
             self.assertFalse((dest / "tests").exists())
             self.assertFalse((dest / "docs").exists())
+            self.assertFalse((dest / "locales").exists())
+            catalog = dest / "po/zh_Hans/consolelive.po"
+            catalog.write_text("# managed by Weblate\n")
+            other = dest / "po/de/consolelive.po"
+            other.parent.mkdir()
+            other.write_text("# other language\n")
             stale = dest / "root/stale"
             stale.write_text("old")
             subprocess.run(["sh", str(ROOT / "scripts/openwrt-sync.sh"), str(luci)],
                            check=True, timeout=10)
             self.assertFalse(stale.exists())
+            self.assertEqual(catalog.read_text(), "# managed by Weblate\n")
+            self.assertEqual(other.read_text(), "# other language\n")
 
     def test_makefile_and_build_dependencies_match(self):
         makefile = (ROOT / "Makefile").read_text()

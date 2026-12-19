@@ -6,13 +6,13 @@
     "depends": {"acl": ["luci-app-consolelive"]}
   },
   "admin/services/consolelive/main": {
-    "title": "直播管理",
+    "title": "Live Management",
     "order": 10,
     "action": {"type": "view", "path": "consolelive"},
     "depends": {"acl": ["luci-app-consolelive"]}
   },
   "admin/services/consolelive/panel": {
-    "title": "直播看板",
+    "title": "Live Dashboard",
     "order": 20,
     "action": {"type": "view", "path": "livepanel"},
     "depends": {

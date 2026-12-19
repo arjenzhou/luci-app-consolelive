@@ -37,16 +37,16 @@ function suggestHosts(field, hints) {
 }
 
 const mediaStates = {
-	stopped: '服务未运行', waiting: '等待本机收到 RTMP 视频', streaming: '已收到视频',
-	stalled: '超过 20 秒没有视频进度', retry: '上次连接异常，等待重新开播'
+	stopped: _('Service stopped'), waiting: _('Waiting for RTMP video on this router'), streaming: _('Receiving video'),
+	stalled: _('No video progress for over 20 seconds'), retry: _('The last connection failed. Waiting for a new broadcast')
 };
 const sourceStates = {
-	off: '弹幕已关闭', unavailable: '弹幕服务未运行', waiting: '等待视频',
-	connecting: '正在连接 B 站', ready: '弹幕已连接', config: '请检查哔哩哔哩应用配置',
-	reconnect: '连接异常，等待重试', offline: '房间未开播', ended: '已下播',
-	connection_ended: '弹幕长连已结束', restricted: '房间受限，已停止读取',
-	login: '请到「平台接入」授权哔哩哔哩主播账号', wrong_room: '直播间与授权账号不符，已停止读取',
-	permission: '请核对长连权限，确认后重新启用弹幕', missing: '缺少弹幕组件'
+	off: _('Chat is off'), unavailable: _('Chat service stopped'), waiting: _('Waiting for video'),
+	connecting: _('Connecting to Bilibili'), ready: _('Chat connected'), config: _('Check your Bilibili app settings'),
+	reconnect: _('Connection failed. Waiting to retry'), offline: _('This channel is offline'), ended: _('Broadcast ended'),
+	connection_ended: _('Chat connection closed'), restricted: _('Chat stopped because this channel is restricted'),
+	login: _('Authorize the Bilibili broadcaster under Platforms'), wrong_room: _('Chat stopped because the channel does not match the authorized account'),
+	permission: _('Check permissions for persistent connections, then enable chat again'), missing: _('Chat component missing')
 };
 
 function timeOf(seconds) {
@@ -62,12 +62,12 @@ function streamLink(label, action) {
 			if (!value) return;
 			try {
 				await navigator.clipboard.writeText(value);
-				if (field.value === value) copy.textContent = '已复制';
+				if (field.value === value) copy.textContent = _('Copied');
 			} catch (err) {
 				if (field.value !== value) return;
 				field.focus();
 				field.select();
-				copy.textContent = '已选中，请手动复制';
+				copy.textContent = _('Selected. Copy it manually');
 			}
 		}
 	}, action);
@@ -86,7 +86,7 @@ function streamLink(label, action) {
 }
 
 function dashboard(statusOnly) {
-	const video = E('span', { class: 'cl-status' }, '正在读取状态…');
+	const video = E('span', { class: 'cl-status' }, _('Checking status…'));
 	const source = E('span', { class: 'cl-status' });
 	const diagnostics = studio.diagnostics();
 	const header = E('div', { class: 'cl-header' }, [
@@ -96,8 +96,8 @@ function dashboard(statusOnly) {
 	]);
 	const hint = E('p');
 	const ps5Hint = E('p', { class: 'cl-local-note' });
-	const ingest = streamLink('发送端的服务器地址', '复制接收地址');
-	const playback = streamLink('本场 HTTP-FLV 播放链接', '复制链接');
+	const ingest = streamLink(_('Server address for your streaming software'), _('Copy server address'));
+	const playback = streamLink(_('HTTP-FLV link for this broadcast'), _('Copy link'));
 	const readonlyLink = statusOnly && E('div', { class: 'cl-fields' },
 		[E('h3', {}, setup.video.http.heading), playback.node]);
 	const comments = E('div', { class: 'cl-chat-list' });
@@ -106,11 +106,11 @@ function dashboard(statusOnly) {
 	function expand(on) {
 		expanded = on;
 		chatPanel.classList.toggle('cl-chat-expanded', on);
-		toggle.textContent = on ? '返回设置' : '大字查看';
+		toggle.textContent = on ? _('Back to settings') : _('Enlarge');
 	}
-	const toggle = E('button', { type: 'button', class: 'btn', click: () => expand(!expanded) }, '大字查看');
+	const toggle = E('button', { type: 'button', class: 'btn', click: () => expand(!expanded) }, _('Enlarge'));
 	const chatPanel = E('div', { class: 'cl-chat-panel', hidden: 'hidden' }, [
-		E('div', { class: 'cl-chat-head' }, [E('strong', {}, '本场弹幕（最新 30 条）'), toggle]), comments
+		E('div', { class: 'cl-chat-head' }, [E('strong', {}, _('Chat for this broadcast (last 30 messages)')), toggle]), comments
 	]);
 	function clearComments() {
 		if (expanded) expand(false);
@@ -132,60 +132,61 @@ function dashboard(statusOnly) {
 			fragment.appendChild(line);
 		}
 		comments.replaceChildren(fragment);
-		if (!response.rows.length) comments.textContent = '等待新弹幕…';
+		if (!response.rows.length) comments.textContent = _('Waiting for new messages…');
 		chatPanel.hidden = false;
 		lastFeed = key;
 	}
 	function update(r) {
-		video.textContent = mediaStates[r.state] || '读取状态失败';
+		video.textContent = mediaStates[r.state] || _('Could not get status');
 		video.dataset.state = r.state || 'error';
 		source.dataset.state = r.chat || 'off';
 		if (r.state === 'stopped' && r.enabled === false)
-			video.textContent = '转推已关闭';
+			video.textContent = _('Video relay is off');
 		else if (r.state === 'waiting' && r.ps5_redirect)
-			video.textContent = '等待 PS5 播送';
+			video.textContent = _('Waiting for PS5 broadcast');
 		if (r.state === 'streaming') {
 			const parts = [video.textContent];
-			if (r.duration > 0) parts.push('%d 秒'.format(r.duration));
-			if (r.fps > 0) parts.push('%d fps'.format(r.fps));
-			if (r.bitrate > 0) parts.push('%d kb/s'.format(r.bitrate));
+			if (r.duration > 0) parts.push(_('%d s').format(r.duration));
+			if (r.fps > 0) parts.push(_('%d fps').format(r.fps));
+			if (r.bitrate > 0) parts.push(_('%d kb/s').format(r.bitrate));
 			video.textContent = parts.join('  ');
 		}
-		const scope = r.http_scope === 'subnet' ? '整个所选局域网可看' : '仅指定设备可看';
+		const scope = r.http_scope === 'subnet' ? _('Everyone on the selected LAN can watch') : _('Only the selected device can watch');
 		const reserved = r.reuse_link && (r.state === 'waiting' || r.state === 'retry');
-		const audience = '%s，已连接 %d/%d。'.format(scope, r.clients || 0, r.http_limit || 4);
-		const expires = r.reuse_link ? '服务重启后失效' : '停播后失效';
-		const next = r.enabled === false ? '启用转推并保存设置，开播后即可复制链接。'
-			: r.state === 'stopped' || !r.state ? '暂时无法获取链接，请检查转推状态。'
-			: '收到画面后，这里会显示播放链接。';
+		const audience = _('%s. Connections in use %d/%d.').format(scope, r.clients || 0, r.http_limit || 4);
+		const instructions = reserved ? _('Once the broadcast starts, open the link in a player such as VLC. The link expires when the service restarts.')
+			: r.reuse_link ? _('Open the link in a player such as VLC. The link expires when the service restarts.') : _('Open the link in a player such as VLC. The link expires when the broadcast ends.');
+		const next = r.enabled === false ? _('Enable the relay and save the settings. You can copy the link when the broadcast starts.')
+			: r.state === 'stopped' || !r.state ? _('Link unavailable. Check the relay status.')
+			: _('The playback link will appear here when video arrives.');
 		playback.update(r.address, r.address
-			? (reserved ? '开播后' : '') + '用 VLC 等播放器打开，链接' + expires + '。\n当前' + audience : next);
+			? instructions + '\n' + audience : next);
 		ps5Hint.textContent = r.ps5_redirect && r.ingest && r.state === 'waiting'
-			? '在 PS5 上选择「播送 → Twitch」即可开始。'
-			: '保存并应用后，请等到显示「等待 PS5 播送」再从主机开播。';
+			? _('On the PS5, select Broadcast → Twitch to start.')
+			: _('After saving and applying, wait for “Waiting for PS5 broadcast” before starting on the console.');
 		ps5Hint.hidden = !!r.ps5_redirect && r.state === 'streaming';
 		const server = !r.ps5_redirect && r.ingest;
 		ingest.update(server, server
-			? '串流密钥填 consolelive。请勿填写平台密钥。此模式下请勿在 PS5 上选择 Twitch 开播。'
-			: '保存并应用后，这里会显示推流软件需要的服务器地址。');
+			? _('Use consolelive as the stream key. Never enter a platform key here. Do not start a Twitch broadcast on the PS5 in this mode.')
+			: _('Save and apply to see the server address for your streaming software.'));
 		if (statusOnly) {
 			readonlyLink.hidden = !r.address;
 			ingest.node.hidden = !server;
 		}
 		const details = [r.chat === 'waiting' && r.state === 'streaming'
-			? '等待弹幕来源连接' : sourceStates[r.chat]];
+			? _('Waiting for a chat source') : sourceStates[r.chat]];
 		if (r.chat === 'ready')
-			details.push('收到 %d 条，已过滤 %d 条'.format((r.count || 0) + (r.filtered || 0), r.filtered || 0));
+			details.push(_('Messages received %d, filtered %d').format((r.count || 0) + (r.filtered || 0), r.filtered || 0));
 		if (r.ps5_chat && r.enabled) {
-			if (r.irc === 'ready') details.push(r.irc_clients > 0 ? 'PS5 弹幕已连接' : '等待 PS5 连接弹幕');
-			else if (r.irc === 'error') details.push('PS5 弹幕端口启动失败');
-			else details.push('PS5 弹幕桥未运行');
+			if (r.irc === 'ready') details.push(r.irc_clients > 0 ? _('PS5 chat connected') : _('Waiting for the PS5 to connect to chat'));
+			else if (r.irc === 'error') details.push(_('Could not open the PS5 chat port'));
+			else details.push(_('PS5 chat bridge stopped'));
 		}
 		source.textContent = details.filter(Boolean).join('  ');
 		source.hidden = !source.textContent;
 		const missing = [];
-		if (r.http_installed === false) missing.push('缺少视频服务组件');
-		if (r.installed === false) missing.push('缺少弹幕组件');
+		if (r.http_installed === false) missing.push(_('Video service component missing'));
+		if (r.installed === false) missing.push(_('Chat component missing'));
 		hint.textContent = missing.join('  ');
 		hint.hidden = !hint.textContent;
 	}
@@ -231,31 +232,31 @@ return view.extend({
 		if (!settings) {
 			this.handleSave = this.handleSaveApply = this.handleReset = null;
 			return assemble(E('div', { class: 'cl-readonly' }, [display.ingest, display.readonlyLink,
-				E('p', {}, '仅查看直播状态。没有配置权限或配置暂时无法读取。')]), false);
+				E('p', {}, _('Status only. You may lack permission to configure the service, or settings may be unavailable.'))]), false);
 		}
 
 		const m = new form.Map('consolelive');
 		const s = m.section(form.NamedSection, 'main', 'relay');
-		s.tab('media', '视频转推');
-		s.tab('chat', '弹幕显示');
-		s.tab('accounts', '平台接入');
+		s.tab('media', _('Video relay'));
+		s.tab('chat', _('Chat display'));
+		s.tab('accounts', _('Platforms'));
 		const media = (...args) => s.taboption('media', ...args);
 		const chat = (...args) => s.taboption('chat', ...args);
 
-		const enabled = media(form.Flag, 'enabled', '启用转推',
-			'点「保存并应用」后生效。只在可信的局域网内使用。');
+		const enabled = media(form.Flag, 'enabled', _('Enable video relay'),
+			_('Select Save & Apply to activate your settings. Use only on a trusted LAN.'));
 		enabled.rmempty = false;
-		const approved = media(form.Flag, 'approved', '我有权传播这些内容，向平台推流时也已获得平台授权',
-			'变更来源或平台时请重新核对权限。');
+		const approved = media(form.Flag, 'approved', _('I have the right to share this content and permission to stream to any selected platform'),
+			_('Check your permissions again if you change the source or platform.'));
 		approved.depends('enabled', '1');
 		approved.retain = true;
 		approved.rmempty = false;
 		// LuCI passes the checkbox's HTML value even when it is unchecked.
-		approved.validate = id => enabled.formvalue(id) !== '1' || approved.formvalue(id) === '1' || '请先勾选授权确认';
+		approved.validate = id => enabled.formvalue(id) !== '1' || approved.formvalue(id) === '1' || _('Confirm your permissions first');
 		const parseApproved = approved.parse;
 		approved.parse = function(id) {
 			if (enabled.formvalue(id) === '1' && this.formvalue(id) !== '1')
-				return Promise.reject(new TypeError('启用转推前，请先勾选下方授权确认。'));
+				return Promise.reject(new TypeError(_('Confirm your permissions below before enabling the relay.')));
 			return parseApproved.call(this, id);
 		};
 		// Allow saving a partial configuration while the relay is off. Perform
@@ -265,13 +266,13 @@ return view.extend({
 			const parse = field.parse;
 			field.parse = function(id) {
 				if (this.isActive(id) && enabled.formvalue(id) === '1' && !this.formvalue(id))
-					return Promise.reject(new TypeError(message || '启用转推前，请填写' + this.title + '。'));
+					return Promise.reject(new TypeError(message || _('Fill in %s before enabling the relay.').format(this.title)));
 				return parse.call(this, id);
 			};
 		}
-		let o = media(form.ListValue, 'ps5_redirect', '画面来源');
-		o.value('1', 'PS5 原生播送');
-		o.value('0', 'OBS 等推流软件（RTMP）');
+		let o = media(form.ListValue, 'ps5_redirect', _('Video source'));
+		o.value('1', _('PS5 broadcast'));
+		o.value('0', _('OBS or similar (RTMP)'));
 		o.default = '1';
 		o.rmempty = false;
 		o.cfgvalue = function(id) {
@@ -285,16 +286,16 @@ return view.extend({
 		o = media(form.DummyValue, '_ingest');
 		o.depends('ps5_redirect', '0');
 		o.renderWidget = () => display.ingest;
-		o = media(widgets.NetworkSelect, 'interface', '设备所在网络');
+		o = media(widgets.NetworkSelect, 'interface', _('Device network'));
 		o.default = 'lan';
 		o.nocreate = true;
 		o.rmempty = false;
-		const publisher = media(form.Value, 'publisher', '发送设备的局域网 IP',
-			'请使用设备的固定 IP，路由器只接收这台设备的画面。');
+		const publisher = media(form.Value, 'publisher', _('Sender LAN IP address'),
+			_('Use a fixed IP address. The router will accept video only from this device.'));
 		suggestHosts(publisher, hints);
-		publisher.placeholder = '选择设备或填写局域网 IP';
+		publisher.placeholder = _('Select a device or enter a LAN IP address');
 		publisher.datatype = 'ip4addr("nomask")';
-		const privateIP = (_, v) => !v || /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(v) || '请填写私有 IPv4 地址';
+		const privateIP = (sectionID, v) => !v || /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(v) || _('Enter a private IPv4 address');
 		publisher.validate = privateIP;
 		requiredForRelay(publisher);
 		const mode = media(form.ListValue, 'mode');
@@ -302,8 +303,8 @@ return view.extend({
 		// settings on a configured relay still require an explicit choice.
 		if (!uci.get('consolelive', 'main', 'publisher') && uci.get('consolelive', 'main', 'enabled') !== '1' &&
 			!uci.get('consolelive', 'main', 'mode')) mode.default = 'http';
-		const direct = media(form.Flag, '_direct', '直接发送到指定电脑（UDP）',
-			'开启后只发给这台电脑，不生成播放链接。');
+		const direct = media(form.Flag, '_direct', _('Send directly to one computer (UDP)'),
+			_('Only this computer will receive the video. No playback link will be created.'));
 		direct.depends('mode', 'http');
 		direct.depends('mode', 'lan');
 		direct.load = id => uci.get('consolelive', id, 'mode') === 'lan' ? '1' : '0';
@@ -314,18 +315,18 @@ return view.extend({
 		mode.formvalue = id => output(id, readMode(id));
 		const renderMode = mode.renderWidget.bind(mode);
 		mode.renderWidget = (id, index, value) => renderMode(id, index, value === 'lan' ? 'http' : value);
-		setup.choices(mode, '把画面发到哪里？', setup.video);
-		requiredForRelay(mode, '启用转推前，请选择输出方式。');
+		setup.choices(mode, _('Where should the video go?'), setup.video);
+		requiredForRelay(mode, _('Choose a destination before enabling the relay.'));
 		mode.validate = (id, v) => !['studio', 'http'].includes(output(id, v)) ||
 			(v === 'studio' ? status.studio_installed : status.http_installed) !== false ||
-			enabled.formvalue(id) !== '1' || '请检查视频服务组件后再启用';
-		o = media(form.Value, 'grace', '等待发送端重连的秒数',
-			'仅适用于插件创建的直播。超时、暂停或停用插件时请求关播，填 0 不等待。');
+			enabled.formvalue(id) !== '1' || _('Check the video service components before enabling the relay');
+		o = media(form.Value, 'grace', _('Seconds to wait for the sender to reconnect'),
+			_('Only applies to broadcasts started by this app. The app requests an end to the broadcast on timeout, pause or shutdown. Set to 0 to skip the wait.'));
 		o.depends('mode', 'studio');
 		o.default = '15';
 		o.datatype = 'range(0,90)';
 		o.retain = true;
-		o = media(form.Flag, 'preview', '同时提供局域网播放链接');
+		o = media(form.Flag, 'preview', _('Also provide a LAN playback link'));
 		o.depends('mode', 'studio');
 		o.default = '0';
 		o.retain = true;
@@ -333,64 +334,64 @@ return view.extend({
 		o.depends('mode', 'http');
 		o.depends({mode: 'studio', preview: '1'});
 		o.renderWidget = () => display.playback;
-		o = media(form.ListValue, 'http_scope', '谁可以观看',
-			'选择整个局域网后，同一子网内拿到链接的设备都能观看。请勿对外分享。');
+		o = media(form.ListValue, 'http_scope', _('Who can watch'),
+			_('If you select the entire LAN, anyone on the same subnet with the link can watch. Keep the link private.'));
 		o.depends('mode', 'http');
 		o.depends({mode: 'studio', preview: '1'});
-		o.value('device', '仅指定设备');
-		o.value('subnet', '整个所选局域网');
+		o.value('device', _('Selected device only'));
+		o.value('subnet', _('Entire selected LAN'));
 		o.default = 'device';
 		o.rmempty = false;
 		o.retain = true;
-		o = media(form.Value, 'pc', '观看设备的局域网 IP');
+		o = media(form.Value, 'pc', _('Viewing device LAN IP address'));
 		o.depends('mode', 'lan');
 		o.depends({mode: 'http', http_scope: 'device'});
 		o.depends({mode: 'studio', preview: '1', http_scope: 'device'});
 		suggestHosts(o, hints);
-		o.placeholder = '选择设备或手动输入';
+		o.placeholder = _('Select a device or enter an address');
 		o.retain = true;
 		o.datatype = 'ip4addr("nomask")';
 		o.validate = privateIP;
 		requiredForRelay(o);
-		o = media(form.Value, 'http_limit', '最多同时观看的连接数',
-			'可填 1 到 32。每个播放连接都会占用一份视频带宽。');
+		o = media(form.Value, 'http_limit', _('Maximum simultaneous connections'),
+			_('Enter 1 to 32. Each connection uses the bandwidth of one video stream.'));
 		o.depends({mode: 'http', http_scope: 'subnet'});
 		o.depends({mode: 'studio', preview: '1', http_scope: 'subnet'});
 		o.default = '8';
 		o.datatype = 'and(uinteger,range(1,32))';
-		o.validate = (_, value) => /^(?:[1-9]|[12][0-9]|3[0-2])$/.test(value) || '请填写 1 到 32 之间的整数';
+		o.validate = (sectionID, value) => /^(?:[1-9]|[12][0-9]|3[0-2])$/.test(value) || _('Enter an integer from 1 to 32');
 		o.rmempty = false;
 		o.retain = true;
-		o = media(form.Flag, 'reuse_link', '下次直播沿用这个链接',
-			'开启后可提前复制，直到转推服务重启。');
+		o = media(form.Flag, 'reuse_link', _('Reuse this link for future broadcasts'),
+			_('Copy the link in advance and reuse it until the relay service restarts.'));
 		o.depends('mode', 'http');
 		o.depends({mode: 'studio', preview: '1'});
 		o.default = '0';
 		o.retain = true;
-		o = media(form.Value, 'url', '平台推流地址', '优先用平台签发的 RTMPS 地址。固定地址和密钥会以明文保存在本机配置中。');
+		o = media(form.Value, 'url', _('Platform server URL'), _('Prefer an RTMPS URL issued by the platform. Fixed URLs and keys are stored in plain text on this router.'));
 		o.depends('mode', 'rtmp');
 		o.retain = true;
 		o.placeholder = 'rtmp://example.com/live';
 		o.password = true;
-		o.validate = (_, v) => !v || /^rtmps?:\/\/[^/\s]+(?:\/\S*)?$/.test(v) || '请输入 RTMP 或 RTMPS 地址';
+		o.validate = (sectionID, v) => !v || /^rtmps?:\/\/[^/\s]+(?:\/\S*)?$/.test(v) || _('Enter an RTMP or RTMPS URL');
 		requiredForRelay(o);
-		o = media(form.Value, 'key', '推流码（密钥）', '如果上面填的是包含推流码的完整地址，这里留空。');
+		o = media(form.Value, 'key', _('Stream key'), _('Leave this blank if the URL above already includes the stream key.'));
 		o.depends('mode', 'rtmp');
-		o.placeholder = '平台单独提供的推流码';
+		o.placeholder = _('Stream key provided separately by the platform');
 		o.retain = true;
 		o.password = true;
 
-		const chatEnabled = chat(form.Flag, 'bili_chat', '哔哩哔哩官方弹幕',
-			'需要已获直播间消息权限的开放平台应用。');
+		const chatEnabled = chat(form.Flag, 'bili_chat', _('Official Bilibili chat'),
+			_('Requires a Bilibili Open Platform app with permission to read live chat.'));
 		chatEnabled.rmempty = false;
-		const biliProfile = chat(form.ListValue, 'bili_profile', '开放平台应用');
+		const biliProfile = chat(form.ListValue, 'bili_profile', _('Open Platform app'));
 		function populateBiliProfiles(select) {
 			if (Array.isArray(biliProfile.keylist)) biliProfile.keylist = [];
 			if (Array.isArray(biliProfile.vallist)) biliProfile.vallist = [];
-			const choices = [['', '请选择已授权的应用']];
+			const choices = [['', _('Select an authorized app')]];
 			for (const target of uci.sections('consolelive', 'target'))
 				if (target.kind === 'bili') choices.push([target['.name'], target.label || target['.name']]);
-			if (choices.length === 1) choices[0][1] = '尚未配置应用';
+			if (choices.length === 1) choices[0][1] = _('No app configured');
 			for (const [val, label] of choices) biliProfile.value(val, label);
 			if (!select) return;
 			const current = select.value;
@@ -405,25 +406,25 @@ return view.extend({
 		o.rmempty = false;
 		o.validate = (id, v) => chatEnabled.formvalue(id) !== '1' ||
 			(/^[a-zA-Z0-9_]{1,48}$/.test(v) && uci.get('consolelive', v, 'kind') === 'bili') ||
-			'请先到「平台接入」配置哔哩哔哩应用，授权主播账号后选择应用。';
-		const extChat = chat(form.Flag, 'ext_chat', '外部弹幕',
-			'接收路由器上已授权的本地服务发送的弹幕。');
+			_('Set up a Bilibili app under Platforms and authorize the broadcaster, then select the app here.');
+		const extChat = chat(form.Flag, 'ext_chat', _('External chat'),
+			_('Receive chat from an authorized service running on this router.'));
 		extChat.rmempty = false;
-		const extChatKey = chat(form.Value, 'ext_chat_key', '接入密钥',
-			'与本机弹幕服务使用同一密钥，至少 32 个字符。');
+		const extChatKey = chat(form.Value, 'ext_chat_key', _('Access token'),
+			_('Use the same token as the local chat service, at least 32 characters long.'));
 		extChatKey.depends('ext_chat', '1');
 		extChatKey.password = true;
 		extChatKey.rmempty = false;
 		extChatKey.retain = true;
 		extChatKey.validate = (id, v) => extChat.formvalue(id) !== '1' ||
-			/^[A-Za-z0-9._~-]{32,256}$/.test(v || '') || '请填写 32 至 256 个字母、数字或 . _ ~ - 字符';
-		const ps5Chat = chat(form.Flag, 'ps5_chat', '同时在 PS5 上显示',
-			'只在本地显示，不写入 Twitch 聊天室。');
+			/^[A-Za-z0-9._~-]{32,256}$/.test(v || '') || _('Enter 32 to 256 characters using letters, digits or . _ ~ -');
+		const ps5Chat = chat(form.Flag, 'ps5_chat', _('Also show chat on the PS5'),
+			_('Chat stays local. No messages are posted to Twitch.'));
 		ps5Chat.depends({ ps5_redirect: '1', bili_chat: '1' });
 		ps5Chat.depends({ ps5_redirect: '1', ext_chat: '1' });
 		ps5Chat.default = '0';
 		ps5Chat.rmempty = false;
-		o = chat(form.Value, 'blocked', '屏蔽词', '使用逗号分隔。正文含任一关键词时整条丢弃。');
+		o = chat(form.Value, 'blocked', _('Blocked words'), _('Separate words with commas. Messages containing any of these words will be discarded.'));
 		o.depends('bili_chat', '1');
 		o.depends('ext_chat', '1');
 		o.datatype = 'maxlength(512)';

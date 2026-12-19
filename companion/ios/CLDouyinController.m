@@ -1,6 +1,11 @@
 #import "CLDouyinController.h"
 #import <Security/Security.h>
 
+// English keys remain readable if a host omits the optional strings table.
+static NSString *CLText(NSString *key) {
+    return [[NSBundle mainBundle] localizedStringForKey:key value:key table:@"ConsoleLive"];
+}
+
 typedef void (^CLReply)(NSDictionary *reply);
 
 @interface CLNoRedirect : NSObject <NSURLSessionTaskDelegate>
@@ -156,7 +161,7 @@ static NSString *CLClaim(void) {
     if (_identifier && [[NSFileManager defaultManager] fileExistsAtPath:_journal.path] &&
         ![[NSFileManager defaultManager] removeItemAtURL:_journal error:nil]) {
         _busy = NO;
-        _status(@"关播记录清理失败，请检查本机存储");
+        _status(CLText(@"Could not clear the end record. Check local storage"));
         return;
     }
     _room = _address = _identifier = _claim = _title = _area = nil;
@@ -168,11 +173,11 @@ static NSString *CLClaim(void) {
     NSString *op = _uncertain ? @"uncertain" : @"ended";
     [self post:op fields:@{@"room_id":_room ?: @""} done:^(NSDictionary *r) {
         if ([r[@"state"] isEqual:op] || [r[@"state"] isEqual:@"expired"]) {
-            if (self->_uncertain) self->_status(@"开播结果未知，请在抖音核实");
-            else self->_status(self->_room ? @"已关播" : @"未开始推流");
+            if (self->_uncertain) self->_status(CLText(@"Check Douyin to see whether the broadcast started"));
+            else self->_status(self->_room ? CLText(@"Broadcast ended") : CLText(@"Streaming has not started"));
             [self resetJob];
         } else {
-            self->_status(@"关播结果未送达，正在重试");
+            self->_status(CLText(@"End result not delivered. Retrying"));
             self->_busy = NO;
         }
     }];
@@ -188,7 +193,7 @@ static NSString *CLClaim(void) {
     [_host closeHardwareBroadcastWithRoomId:_room completion:^(NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (error) {
-                self->_status(@"关播失败，将重试，请核实直播间状态");
+                self->_status(CLText(@"Could not end the broadcast. Check the channel while the app retries"));
                 self->_busy = NO;
             } else {
                 self->_closed = YES;
@@ -205,13 +210,13 @@ static NSString *CLClaim(void) {
     [self post:op fields:fields done:^(NSDictionary *r) {
         NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
         if (!r) {
-            self->_status(@"暂时无法连接回调服务");
+            self->_status(CLText(@"Cannot reach the callback service"));
             if (now - self->_contact >= 70) self->_closing = YES;
         } else {
             self->_contact = now;
             if ([r[@"state"] isEqual:@"live"] || [r[@"state"] isEqual:@"ready"]) {
                 self->_address = nil;
-                self->_status([r[@"state"] isEqual:@"live"] ? @"路由器已接收地址" : @"等待路由器接收");
+                self->_status([r[@"state"] isEqual:@"live"] ? CLText(@"The router received the URL") : CLText(@"Waiting for the router to receive the URL"));
             } else {
                 self->_closing = YES;
             }
@@ -232,7 +237,7 @@ static NSString *CLClaim(void) {
         self->_uncertain = YES;
         if (![self saveOwner]) {
             self->_uncertain = NO;
-            self->_status(@"未能保存开播请求，已取消本场");
+            self->_status(CLText(@"Could not save the request. Broadcast canceled"));
             [self closeOwnedRoom];
             return;
         }
@@ -244,7 +249,7 @@ static NSString *CLClaim(void) {
                 NSString *address = CLString(pushUrl);
                 if (error || !room.length) {
                     self->_uncertain = YES;
-                    self->_status(@"未取得开播结果，请在抖音核实状态");
+                    self->_status(CLText(@"No broadcast result received. Check Douyin"));
                     [self closeOwnedRoom];
                     return;
                 }
@@ -267,10 +272,10 @@ static NSString *CLClaim(void) {
         if (!r) {
             // Release our own claim if its reply was lost. Never repeat a
             // start or release a claim belonging to another device.
-            self->_status(@"无法确认任务领取结果，已取消开播");
+            self->_status(CLText(@"Could not confirm the assigned task. Broadcast canceled"));
             [self post:@"reject" fields:@{} done:^(NSDictionary *reply) { [self resetJob]; }];
         } else if (![r[@"state"] isEqual:@"claimed"]) {
-            self->_status(@"开播申请已失效或被其他设备接收");
+            self->_status(CLText(@"Broadcast request expired or was accepted by another device"));
             [self resetJob];
         } else if (self->_closing) {
             [self closeOwnedRoom];
@@ -298,8 +303,8 @@ static NSString *CLClaim(void) {
         self->_busy = NO;
         if (![r[@"id"] isEqual:request] ||
             ![r[@"state"] isEqual:(approved ? @"ready" : @"denied")])
-            self->_status(@"登录结果未确认，请到路由器检查");
-        else self->_status(approved ? @"已确认抖音登录，未开播" : @"已拒绝登录请求");
+            self->_status(CLText(@"Sign-in unconfirmed. Check the router"));
+        else self->_status(approved ? CLText(@"Douyin sign-in confirmed. No broadcast started") : CLText(@"Sign-in request declined"));
     }];
 }
 
@@ -322,16 +327,26 @@ static NSString *CLClaim(void) {
         _busy = NO;
         return;
     }
-    NSString *msg = [NSString stringWithFormat:@"%@\n%@\n%@",
-                     CLString(job[@"label"]), CLString(job[@"title"]), CLString(job[@"area"])];
-    if (loginOnly) msg = [NSString stringWithFormat:@"%@\n仅向已配对的路由器确认登录，不会开播或申请推流地址。",
-                          CLString(job[@"label"])];
-    NSString *heading = loginOnly ? @"允许确认抖音登录？" : @"允许路由器向抖音推流？";
+    NSString *label = CLString(job[@"label"]);
+    NSString *msg;
+    if (loginOnly) {
+        msg = [NSString stringWithFormat:CLText(@"Device  %@\n\nOnly sign in and send the result to the paired router. This will not start a broadcast or request a streaming URL."), label];
+    } else {
+        NSMutableArray *lines = [NSMutableArray arrayWithObject:
+                                 [NSString stringWithFormat:CLText(@"Destination  %@"), label]];
+        NSString *title = CLString(job[@"title"]), *area = CLString(job[@"area"]);
+        if (title.length) [lines addObject:[NSString stringWithFormat:CLText(@"Preset title  %@"), title]];
+        if (area.length) [lines addObject:[NSString stringWithFormat:CLText(@"Category  %@"), area]];
+        [lines addObject:@""];
+        [lines addObject:CLText(@"If you confirm, the app will request a streaming URL for this broadcast and send it to the paired router. Keep the app online.")];
+        msg = [lines componentsJoinedByString:@"\n"];
+    }
+    NSString *heading = loginOnly ? CLText(@"Confirm Douyin sign-in?") : CLText(@"Allow the router to stream to Douyin?");
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:heading
                                  message:msg preferredStyle:UIAlertControllerStyleAlert];
     for (NSNumber *approve in @[@NO, @YES]) {
-        NSString *accept = loginOnly ? @"确认登录" : @"授权本场";
-        UIAlertAction *button = [UIAlertAction actionWithTitle:approve.boolValue ? accept : @"拒绝"
+        NSString *accept = loginOnly ? CLText(@"Confirm sign-in") : CLText(@"Allow this broadcast");
+        UIAlertAction *button = [UIAlertAction actionWithTitle:approve.boolValue ? accept : CLText(@"Decline")
                   style:approve.boolValue ? UIAlertActionStyleDefault : UIAlertActionStyleCancel
                   handler:^(UIAlertAction *action) {
             self->_prompting = NO;
@@ -374,7 +389,7 @@ static NSString *CLClaim(void) {
             NSArray *logins = r[@"logins"];
             BOOL loginOnly = [logins isKindOfClass:NSArray.class] && logins.count > 0;
             NSArray *jobs = loginOnly ? logins : r[@"jobs"];
-            if (!r) self->_status(@"回调服务不可用，请检查网络或设备密钥");
+            if (!r) self->_status(CLText(@"Callback service unavailable. Check the network or device key"));
             [self offer:([jobs isKindOfClass:NSArray.class] ? jobs.firstObject : nil) loginOnly:loginOnly];
         }];
     } else _busy = NO;

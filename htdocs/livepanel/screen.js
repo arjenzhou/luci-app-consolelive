@@ -2,8 +2,59 @@
 
 (function () {
   const by = id => document.getElementById(id);
+  // Built from the same catalog as LuCI. Pairing must work without a LuCI login.
+  const catalogs = {};
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+  let translations = {};
+  for (const language of languages) {
+    const tag = language.toLowerCase();
+    const base = tag.split('-')[0];
+    if (base === 'en') break;
+    const key = tag in catalogs ? tag : base === 'zh' && !/^zh-(tw|hk|mo|hant)(-|$)/.test(tag)
+      ? 'zh-hans' : base;
+    if (Object.prototype.hasOwnProperty.call(catalogs, key)) {
+      translations = catalogs[key];
+      document.documentElement.lang = key;
+      break;
+    }
+  }
+  const _ = text => translations[text] || text;
+  document.title = _('ConsoleLive — Live Dashboard');
+  by('signal').textContent = _('Waiting to pair');
+  by('clock').setAttribute('aria-label', _('Local time'));
+  document.querySelector('h1').textContent = _('View chat here');
+  by('hint').textContent = _('Checking device address…');
+  by('request').textContent = _('Request connection');
+  by('manual').textContent = _('I have a code');
+  by('retry').textContent = _('Check again');
+  document.querySelector('label[for=code]').textContent = _('Enter the 8-digit code from the dashboard');
+  by('code').setAttribute('placeholder', _('8 digits'));
+  by('submit').textContent = _('Connect to dashboard');
+  by('empty').textContent = _('Waiting for messages');
+  by('feed').setAttribute('aria-label', _('Recent messages'));
+  document.querySelector('.tools [role=group]:first-child').setAttribute('aria-label', _('Reading settings'));
+  by('smaller').setAttribute('aria-label', _('Decrease font size'));
+  by('larger').setAttribute('aria-label', _('Increase font size'));
+  by('dark').textContent = _('Black');
+  by('read').setAttribute('title', _('Read new messages with a local Chinese voice only. Use headphones.'));
+  by('read').textContent = _('Read aloud');
+  document.querySelector('.tools [role=group]:last-child').setAttribute('aria-label', _('Window and connection'));
+  by('float').textContent = _('Pop out');
+  by('full').textContent = _('Full screen');
+  by('leave').textContent = _('Disconnect');
+  const samples = [
+    _('The picture and sound are clear'),
+    _('What a turn!'),
+    _('One more round!'),
+    _('Can you slow down a bit here?'),
+    _('I want to see the next level'),
+    _('Those background sounds are great on headphones'),
+    _('Which route are you taking today?'),
+    _('How does the controller vibration feel?')
+  ];
+
   const form = by('form'), code = by('code'), feed = by('feed');
-  const labels = { demo:'示例', bili:'B 站', douyin:'抖音', ext:'直播管理' };
+  const labels = { demo:_('Sample'), bili:_('Bilibili Live'), douyin:_('Douyin'), ext:_('Live Management') };
   const request = by('request'), manual = by('manual'), retry = by('retry');
   const problem = by('problem'), hint = by('hint');
   let token = '', job = 0, generation = 0, wake = null, base = 32, zoom = 0, retryAt = 0;
@@ -51,7 +102,7 @@
     spoken = 0;
     voice = null;
     if (stop) speech.cancel();
-    by('read').textContent = '本机朗读';
+    by('read').textContent = _('Read aloud');
     by('read').setAttribute('aria-pressed', 'false');
   }
 
@@ -69,7 +120,7 @@
     const selected = localVoices().find(v => v.voiceURI === voice.voiceURI);
     if (!selected) {
       silence();
-      feedback('本机中文语音不可用，已停止朗读。');
+      feedback(_('Reading stopped. No local Chinese voice is available.'));
       return;
     }
     if (spoken && !rows.some(row => row.id === spoken)) {
@@ -85,7 +136,7 @@
     line.onerror = () => {
       if (spoken !== last.id || !voice) return;
       silence();
-      feedback('朗读已停止，请检查本机中文语音。');
+      feedback(_('Reading stopped. Check your local Chinese voice.'));
     };
     try { speech.speak(line); } catch (_) { line.onerror(); }
   }
@@ -97,7 +148,7 @@
     current.feed.textContent = '';
     current.state.textContent = '';
     if (!current.win.closed) current.win.close();
-    by('float').textContent = '弹幕小窗';
+    by('float').textContent = _('Pop out');
     by('float').setAttribute('aria-pressed', 'false');
   }
 
@@ -112,8 +163,8 @@
       win = await pip.requestWindow({width:440, height:254});
       if (owner !== token || win.closed) { win.close(); return; }
       const doc = win.document;
-      doc.documentElement.lang = 'zh-CN';
-      doc.title = 'ConsoleLive 弹幕';
+      doc.documentElement.lang = document.documentElement.lang;
+      doc.title = _('ConsoleLive Chat');
       // The new window starts at about:blank. Reuse the trusted, loaded stylesheet.
       const rules = document.querySelector('link[rel=stylesheet]').sheet.cssRules;
       const style = new win.CSSStyleSheet();
@@ -122,19 +173,19 @@
       doc.body.className = document.body.classList.contains('black') ? 'mini black' : 'mini';
       const top = doc.createElement('header'), title = doc.createElement('strong');
       const state = doc.createElement('span'), stop = doc.createElement('button');
-      title.textContent = '直播看板';
-      state.textContent = '连接中';
-      stop.textContent = '断开';
+      title.textContent = _('Live Dashboard');
+      state.textContent = _('Connecting…');
+      stop.textContent = _('Disconnect');
       stop.onclick = leave;
       top.append(title, state, stop);
       const rows = doc.createElement('div'), empty = doc.createElement('div');
       rows.id = 'feed';
       rows.setAttribute('role','log');
       empty.id = 'empty';
-      empty.textContent = '等待新弹幕';
+      empty.textContent = _('Waiting for messages');
       doc.body.append(top, rows, empty);
       mini = {win, feed:rows, state, empty};
-      button.textContent = '收起小窗';
+      button.textContent = _('Close pop-out');
       button.setAttribute('aria-pressed', 'true');
       win.addEventListener('pagehide', () => {
         if (mini && mini.win === win) { closeMini(); syncVisibility(); }
@@ -145,7 +196,7 @@
       syncVisibility();
     } catch (_) {
       if (win && !win.closed) win.close();
-      if (owner === token) feedback('当前浏览器未能开启弹幕小窗，请尝试更新桌面浏览器。');
+      if (owner === token) feedback(_('Could not open the chat window. Try updating your desktop browser.'));
     } finally { button.disabled = false; }
   }
 
@@ -168,15 +219,19 @@
     by('board').hidden = false;
     base = data.size || 32;
     size(0);
-    signal(data.demo ? '示例弹幕' : data.sources.length ? '已连接' : '正在等弹幕',
+    signal(data.demo ? _('Sample chat') : data.sources.length ? _('Connected') : _('Waiting for messages…'),
            data.demo ? 'demo' : data.sources.length ? 'good' : '');
-    by('expiry').textContent = (data.demo ? '演示' : '配对') + '剩余 ' + Math.ceil(data.remain / 60) + ' 分钟';
-    if (!document.hidden) paint(feed, by('empty'), data.rows);
+    by('expiry').textContent = (data.demo ? _('Demo ends in %d min') : _('Pairing expires in %d min'))
+      .replace('%d', () => Math.ceil(data.remain / 60));
+    // Only the server's built-in samples have a translation index.
+    const rows = data.demo ? data.rows.map(row => row.source === 'demo' && Number.isInteger(row.sample)
+      ? { ...row, text:samples[row.sample] || row.text } : row) : data.rows;
+    if (!document.hidden) paint(feed, by('empty'), rows);
     if (visibleMini()) {
       mini.state.textContent = by('signal').textContent;
-      paint(mini.feed, mini.empty, data.rows.slice(-5));
+      paint(mini.feed, mini.empty, rows.slice(-5));
     }
-    speak(data.rows);
+    speak(rows);
   }
 
   function paint(container, empty, items) {
@@ -237,9 +292,9 @@
     form.hidden = true;
     clearTimeout(retryAt);
     request.hidden = manual.hidden = false;
-    request.textContent = '申请连接';
-    hint.textContent = '申请后，路由器的「直播看板」管理页会收到这台设备的地址。';
-    signal('等待配对');
+    request.textContent = _('Request connection');
+    hint.textContent = _('Request a connection to show this device address on the router’s Live Dashboard page.');
+    signal(_('Waiting to pair'));
   }
 
   async function poll() {
@@ -251,31 +306,31 @@
       render(data);
       job = setTimeout(poll, 1800);
     } catch (err) {
-      if (rev === generation) reset('连接已断开。确认看板还有弹幕后，重新申请连接。');
+      if (rev === generation) reset(_('Disconnected. Check that the dashboard still has chat, then request a new connection.'));
     }
   }
 
   async function identify() {
     if (window !== window.top || location.protocol !== 'https:') {
-      hint.textContent = '请通过可信的 HTTPS 地址直接打开此页。';
+      hint.textContent = _('Open this page directly using a trusted HTTPS URL.');
       return;
     }
     const rev = ++generation;
     retry.hidden = true;
     problem.textContent = '';
-    hint.textContent = '正在确认设备地址…';
+    hint.textContent = _('Checking device address…');
     try {
       const info = await send({ action:'identify' });
       if (rev !== generation) return;
-      hint.textContent = '申请后，路由器的「直播看板」管理页会收到这台设备的地址。';
+      hint.textContent = _('Request a connection to show this device address on the router’s Live Dashboard page.');
       by('ip').textContent = info.ip;
       by('ip').hidden = request.hidden = manual.hidden = false;
       code.disabled = by('submit').disabled = false;
     } catch (err) {
       if (rev !== generation) return;
       hint.textContent = err.message === 'stopped'
-        ? '请先在路由器「服务 → ConsoleLive → 直播看板」启用看板。'
-        : '无法连接看板。请连接路由器选定的局域网，并核对看板网址。';
+        ? _('On the router, enable the dashboard under Services → ConsoleLive → Live Dashboard.')
+        : _('Cannot reach the dashboard. Join the LAN selected on the router and check the dashboard URL.');
       retry.hidden = false;
     }
   }
@@ -284,17 +339,17 @@
     form.hidden = false;
     manual.hidden = true;
     hint.textContent = sent
-      ? '请在路由器的「直播看板」管理页核对下方地址，点「允许并生成配对码」。'
-      : '确认配对码是为下方地址生成的。配对码只能使用一次。';
+      ? _('On the router’s Live Dashboard page, check the address below and select Allow and generate code.')
+      : _('Check that the code was issued for the address below. Each code works only once.');
     request.hidden = sent;
-    signal(sent ? '已申请连接' : '等待配对');
+    signal(sent ? _('Connection requested') : _('Waiting to pair'));
     clearTimeout(retryAt);
     if (sent) retryAt = setTimeout(() => {
       if (token) return;
       request.hidden = false;
-      request.textContent = '重新申请';
-      signal('等待配对');
-      hint.textContent = '如果管理页已看不到这台设备的申请，请重新申请。已有配对码可以直接输入。';
+      request.textContent = _('Request again');
+      signal(_('Waiting to pair'));
+      hint.textContent = _('Request again if the device no longer appears on the dashboard, or enter your existing code.');
     }, 120000);
     problem.textContent = by('notice').textContent = code.value = '';
     code.focus();
@@ -313,7 +368,7 @@
       enterCode(true);
     } catch (_) {
       if (rev === generation)
-        problem.textContent = '暂时无法申请。请确认管理页已有弹幕且没有连接其他设备，或在管理页手动填写上方地址。';
+        problem.textContent = _('Check that chat is ready and no other device is connected. You can also enter the address above manually on the dashboard.');
     } finally {
       request.disabled = manual.disabled = code.disabled = by('submit').disabled = false;
     }
@@ -339,9 +394,9 @@
       }
     } catch (_) {
       if (rev === generation) {
-        by('notice').textContent = '配对失败。请核对地址和 8 位数字，过期后重新申请。';
+        by('notice').textContent = _('Pairing failed. Check the address and 8 digits. Request a new code if it expired.');
         request.hidden = false;
-        request.textContent = '重新申请';
+        request.textContent = _('Request again');
       }
     } finally {
       request.disabled = code.disabled = by('submit').disabled = false;
@@ -361,7 +416,7 @@
     by('read').hidden = !window.SpeechSynthesisUtterance || !voices.length;
     if (voice && !voices.some(v => v.voiceURI === voice.voiceURI)) {
       silence();
-      feedback('本机中文语音不可用，已停止朗读。');
+      feedback(_('Reading stopped. No local Chinese voice is available.'));
     }
   }
   if (speech && speech.getVoices) {
@@ -372,12 +427,12 @@
     if (voice) { silence(); feedback(''); return; }
     voice = localVoices()[0];
     if (!voice) {
-      feedback('没有可用的本机中文语音，请先安装离线中文语音包。');
+      feedback(_('Install an offline Chinese voice on this device to read messages aloud.'));
       return;
     }
-    by('read').textContent = '停止朗读';
+    by('read').textContent = _('Stop reading');
     by('read').setAttribute('aria-pressed', 'true');
-    feedback('只读新弹幕。请戴耳机，避免直播麦克风收音。');
+    feedback(_('Only new messages will be read. Use headphones so your microphone does not pick them up.'));
   };
   by('leave').onclick = leave;
   by('smaller').onclick = () => size(-4);
@@ -385,7 +440,7 @@
   window.addEventListener('resize', () => { if (token) size(0); });
   by('dark').onclick = () => {
     const black = document.body.classList.toggle('black');
-    by('dark').textContent = black ? '恢复深色' : '纯黑';
+    by('dark').textContent = black ? _('Dark') : _('Black');
     if (mini && !mini.win.closed) mini.win.document.body.classList.toggle('black', black);
   };
   by('full').hidden = !document.fullscreenEnabled;
@@ -394,7 +449,7 @@
     action.catch(() => {});
   };
   document.addEventListener('fullscreenchange', () => {
-    by('full').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+    by('full').textContent = document.fullscreenElement ? _('Exit full screen') : _('Full screen');
   });
   function syncVisibility() {
     if (!token) return;

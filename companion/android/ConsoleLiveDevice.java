@@ -2,6 +2,8 @@ package org.consolelive.bridge;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -16,6 +18,7 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -61,6 +64,7 @@ public final class ConsoleLiveDevice {
     }
 
     private final Host host;
+    private final Resources resources;
     private final URL endpoint;
     private final String key;
     private final SharedPreferences journal;
@@ -81,6 +85,7 @@ public final class ConsoleLiveDevice {
         this.endpoint = appEndpoint;
         this.key = deviceKey;
         this.host = host;
+        this.resources = context.getResources();
         journal = context.getSharedPreferences("consolelive_owner", Context.MODE_PRIVATE);
         id = journal.getString("id", "");
         room = journal.getString("room", "");
@@ -109,8 +114,49 @@ public final class ConsoleLiveDevice {
         closeRequested = true;
     }
 
-    private void status(String message) {
-        main.post(() -> host.status(message));
+    // This source-only bridge must also compile in apps with a different R package.
+    enum Text {
+        UNKNOWN("Check Douyin to see whether the broadcast started", "开播结果未知，请在抖音核实"),
+        ENDED("Broadcast request ended", "已结束本次开播请求"),
+        RECEIVED("The router received the URL", "路由器已接收地址"),
+        WAITING("Waiting for the router", "正在等待路由器"),
+        EXPIRED("Broadcast request expired", "开播请求已失效"),
+        VERIFY("Broadcast unconfirmed. Check the platform status", "未确认开播，请核实平台状态"),
+        RETRY("Sending the URL or ending the broadcast will be retried", "地址回传或关播待重试"),
+        LOGIN_EXPIRED("Sign-in request expired. Start again on the router", "登录请求已过期，请在路由器重新发起"),
+        SIGNED_IN("Douyin sign-in confirmed. No broadcast started", "已确认抖音登录，未开播"),
+        REJECTED("Sign-in request declined", "已拒绝登录请求"),
+        UNCONFIRMED("Sign-in unconfirmed. Check the router", "登录结果未确认，请到路由器检查"),
+        CLOSING("End of broadcast unconfirmed. Stay online and check the platform", "关播尚未确认，请保持应用在线并在平台核实"),
+        UNAVAILABLE("Cannot reach the callback service", "暂时无法连接回调服务"),
+        DEVICE("Device  %1$s\n\nOnly sign in and send the result to the paired router. This will not start a broadcast or request a streaming URL.", "设备  %1$s\n\n仅登录并告知已配对的路由器授权结果。本次不会开播或申请推流地址。"),
+        DESTINATION("Destination  %1$s", "目标  %1$s"),
+        TITLE("Preset title  %1$s", "预设标题  %1$s"),
+        CATEGORY("Category  %1$s", "分区  %1$s"),
+        APPROVE("If you confirm, the app will request a streaming URL for this broadcast and send it to the paired router. Keep the app online.", "确认后，应用将申请本场推流地址并交给已配对的路由器。请保持应用在线。"),
+        SIGN_IN("Confirm Douyin sign-in?", "允许确认抖音登录？"),
+        BROADCAST("Allow this Douyin broadcast?", "允许本场抖音直播？"),
+        CONFIRM("Confirm sign-in", "确认登录"),
+        ALLOW("Allow this broadcast", "授权本场"),
+        DECLINE("Decline", "拒绝");
+
+        private final String english, chinese;
+
+        Text(String english, String chinese) {
+            this.english = english;
+            this.chinese = chinese;
+        }
+
+        String in(Resources resources, Object... args) {
+            Locale locale = Build.VERSION.SDK_INT >= 24
+                    ? resources.getConfiguration().getLocales().get(0) : Locale.getDefault();
+            String value = "zh".equals(locale.getLanguage()) ? chinese : english;
+            return args.length == 0 ? value : String.format(locale, value, args);
+        }
+    }
+
+    private void status(Text message) {
+        main.post(() -> host.status(message.in(resources)));
     }
 
     private JSONObject post(String op, JSONObject data) throws Exception {
@@ -178,7 +224,7 @@ public final class ConsoleLiveDevice {
         if (!op.equals(state) && !"expired".equals(state)) throw new IOException();
         boolean unknown = uncertain;
         clear();
-        status(unknown ? "开播结果未知，请在抖音核实" : "已结束本次开播请求");
+        status(unknown ? Text.UNKNOWN : Text.ENDED);
     }
 
     private void monitor() throws Exception {
@@ -188,7 +234,7 @@ public final class ConsoleLiveDevice {
         contact = SystemClock.elapsedRealtime();
         if ("ready".equals(state) || "live".equals(state)) {
             address = null;
-            status("live".equals(state) ? "路由器已接收地址" : "正在等待路由器");
+            status("live".equals(state) ? Text.RECEIVED : Text.WAITING);
         } else {
             closeRequested = true;
             closeOwned();
@@ -212,7 +258,7 @@ public final class ConsoleLiveDevice {
             String state = post("claim", new JSONObject()).getString("state");
             if (!"claimed".equals(state)) {
                 clear();
-                status("开播请求已失效");
+                status(Text.EXPIRED);
                 return;
             }
             if (!finish && !closeRequested) {
@@ -239,14 +285,14 @@ public final class ConsoleLiveDevice {
         } catch (Exception failure) {
             if (uncertain) {
                 closeRequested = true;
-                status("开播结果未知，请在抖音核实");
+                status(Text.UNKNOWN);
             } else if (room.isEmpty()) {
                 // Do not repeat a start after an ambiguous response.
                 try { post("reject", new JSONObject()); } catch (Exception ignored) { }
                 id = claim = "";
-                status("未确认开播，请核实平台状态");
+                status(Text.VERIFY);
             } else {
-                status("地址回传或关播待重试");
+                status(Text.RETRY);
             }
         }
     }
@@ -259,12 +305,12 @@ public final class ConsoleLiveDevice {
                     .put("authorized", approved));
             if (!loginId.equals(result.optString("id")) ||
                     !(approved ? "ready" : "denied").equals(result.optString("state"))) {
-                status("登录请求已过期，请在路由器重新发起");
+                status(Text.LOGIN_EXPIRED);
                 return;
             }
-            status(approved ? "已确认抖音登录，未开播" : "已拒绝登录请求");
+            status(approved ? Text.SIGNED_IN : Text.REJECTED);
         } catch (Exception failure) {
-            status("登录结果未确认，请到路由器检查");
+            status(Text.UNCONFIRMED);
         } finally {
             prompting = false;
         }
@@ -329,7 +375,7 @@ public final class ConsoleLiveDevice {
         } catch (Exception failure) {
             if (!id.isEmpty() && SystemClock.elapsedRealtime() - contact >= 70000)
                 closeRequested = true;
-            status(closeRequested ? "关播尚未确认，请保持应用在线并在平台核实" : "暂时无法连接回调服务");
+            status(closeRequested ? Text.CLOSING : Text.UNAVAILABLE);
         }
     }
 }

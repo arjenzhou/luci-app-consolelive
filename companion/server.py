@@ -251,6 +251,27 @@ class Jobs:
         return {**response, "state": job["state"]}
 
 
+def callback_page(languages):
+    """Select static copy without reflecting any request or authorization data."""
+    chosen, best = "en", 0.0
+    for item in languages.lower().split(","):
+        match = re.fullmatch(r"\s*(en|zh)(?:-[a-z0-9]+)*(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*", item)
+        if match:
+            weight = float(match[2] or 1)
+            if weight > best:
+                chosen, best = match[1], weight
+    if chosen == "zh":
+        lang = "zh-Hans"
+        message = "已收到授权回调，可关闭此页。请回到路由器确认授权状态。"
+    else:
+        lang = "en"
+        message = ("Authorization response received. You can close this page. "
+                   "Return to the router to check authorization status.")
+    return (f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>ConsoleLive</title><p>{message}</p></html>')
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ConsoleLive"
     sys_version = ""
@@ -273,10 +294,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/bili/done", "/douyin/done"):
-            self.reply(200, '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
-                       '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                       '<title>ConsoleLive</title><p>已收到授权回调，可关闭此页。'
-                       '请回到路由器确认授权状态。</p></html>', html=True)
+            self.reply(200, callback_page(self.headers.get("Accept-Language", "")), html=True)
             return
         try:
             parsed = urlsplit(self.path)

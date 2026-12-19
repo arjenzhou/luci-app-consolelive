@@ -51,6 +51,8 @@ sh ./install.sh
 
 安装后在 LuCI 的 **服务 → ConsoleLive** 下即可使用「直播管理」与「直播看板」（详见 [直播看板说明](docs/panel.md)）。
 
+本地安装包自带简体中文。管理页跟随 LuCI 的界面语言。若设置中没有简体中文，请先安装 LuCI 基础中文语言包 `luci-i18n-base-zh-cn`，选择简体中文并刷新。副屏和电视跟随各自设备的语言，找不到匹配译文时使用英文。
+
 ### 3. 在 LuCI 配置并开播
 
 1. 打开路由器管理页 **服务 → ConsoleLive → 直播管理 → 视频转推**。
@@ -110,6 +112,9 @@ sh ./install.sh
 ├── Makefile          # OpenWrt / LuCI 标准软件包定义 (luci-app-consolelive)
 ├── LICENSE           # Apache-2.0 开源许可证
 ├── build.sh          # 本地 apk-tools 3 打包与验签脚本
+├── po/               # LuCI 词条模板和未翻译的初始语言文件
+├── locales/          # 本地安装包的简体中文译文
+├── viewer_i18n.py    # 构建时将副屏译文写入独立看板页面
 ├── htdocs/           # LuCI 前端、看板页面与 CGI (/www)
 ├── root/             # 路由器后端服务、init 脚本与 rpcd (/)
 ├── companion/        # 配套 HTTPS 回调服务、抽象移动端宿主协议与 Android TV 端
@@ -120,10 +125,13 @@ sh ./install.sh
 
 构建与完整测试需要 Linux、Python 3.11 或更高版本、websockets、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与 `apk-tools` 3。看板回环测试还需要 [libavformat 60 或 63](docs/panel.md)。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
 
+本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
+
 ```sh
 python3 -B scripts/compliance.py
 python3 -B tests/compliance.py
 python3 -B tests/install.py
+python3 -B tests/i18n.py
 python3 -B tests/playback.py
 node tests/luci.js
 python3 -B tests/accounts.py
