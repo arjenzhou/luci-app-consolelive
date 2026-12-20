@@ -740,6 +740,14 @@
 .cbi-page-actions.cl-actions .cbi-dropdown:not([open]) > ul > li { padding-inline: 15px; }
 
 @container (max-width: 700px) {
+	/* LuCI can measure the actions before the page padding is applied.
+	   Let the narrow row shrink below that cached inline minimum. */
+	.cl-page #cbi-consolelive-target .td.cbi-section-actions {
+		min-width: 0 !important;
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+	.cl-page #cbi-consolelive-target .cbi-section-actions > div { flex-wrap: wrap; }
 	.cl-page .cl-header { gap: 10px 6px; }
 	.cl-header .cl-statuses { flex-basis: 100%; order: 1; }
 	.cl-page .cl-header h2 { font-size: 19px; gap: 8px; }
