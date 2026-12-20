@@ -171,6 +171,53 @@ start_service
 
 
 class Rpc(unittest.TestCase):
+    def test_connection_status_has_only_selected_public_references(self):
+        script = RPC.read_text().replace(". /usr/share/libubox/jshn.sh", ":").replace(". /lib/functions.sh", ":")
+        stubs = """
+json_init() { :; }
+json_add_string() { printf '%s=%s\n' "$1" "$2"; }
+json_add_int() { json_add_string "$@"; }
+json_add_boolean() { json_add_string "$@"; }
+json_add_array() { printf 'array=%s\n' "$1"; }
+json_close_array() { :; }
+json_dump() { :; }
+uci() {
+    case "$3" in
+        consolelive.main.mode) echo studio ;;
+        consolelive.main.ext_chat) echo "$CHAT" ;;
+        consolelive.main.ext_chat_ref) echo "$REF" ;;
+        *key*) echo secret ;;
+        *) echo 0 ;;
+    esac
+}
+config_load() { [ "$1" = consolelive ]; }
+config_foreach() { for s in selected paused bad direct; do "$1" "$s"; done; }
+config_get() {
+    case "$2:$3" in
+        direct:kind) kind=rtmp ;;
+        *:kind) kind=external ;;
+        paused:enabled) enabled=0 ;;
+        *:enabled) enabled=1 ;;
+        selected:service_ref) ref=aaaaaaaaaaaaaaaaaaaaaaaa ;;
+        bad:service_ref) ref=nonpublic ;;
+        *:service_ref) ref=bbbbbbbbbbbbbbbbbbbbbbbb ;;
+        *) echo secret ;;
+    esac
+}
+"""
+        with tempfile.TemporaryDirectory() as name:
+            for enabled, ref, shown in (("0", "c" * 24, False), ("1", "bad", False), ("1", "c" * 24, True)):
+                result = subprocess.check_output(
+                    ["sh", "-c", stubs + script.replace("/var/run/consolelive", name),
+                     "rpc", "call", "status"], env={"CHAT": enabled, "REF": ref}, input="{}\n", text=True, timeout=3)
+                self.assertIn("connection_version=1", result)
+                self.assertIn("array=saved_services", result)
+                self.assertIn("=" + "a" * 24, result)
+                self.assertNotIn("b" * 24, result)
+                self.assertNotIn("nonpublic", result)
+                self.assertNotIn("secret", result)
+                self.assertEqual("ext_chat_ref=" in result, shown)
+
     def test_console_reports_delivery_only_for_a_joined_current_session(self):
         script = RPC.read_text().replace(". /usr/share/libubox/jshn.sh", ":")
         stubs = """

@@ -26,7 +26,14 @@
 	overflow-wrap: anywhere;
 }
 
-.cl-page { container-type: inline-size; }
+.cl-page { container-type: inline-size; background: var(--cl-canvas); }
+#view:has(.cl-page, .lp-root) {
+	box-sizing: border-box;
+	padding: 4px clamp(12px, 2vw, 24px) 20px;
+	min-block-size: calc(100svh - 7rem);
+	background: #F5F6F8;
+}
+:root[data-darkmode="true"] #view:has(.cl-page, .lp-root) { background: #090A0D; }
 :root[data-darkmode="true"] :is(.cl-page, .cl-actions, .cl-target-modal) {
 	--cl-canvas: #090A0D;
 	--cl-base: #090A0D;
@@ -44,7 +51,7 @@
 	--cl-signal-soft: rgba(43, 155, 255, 0.12);
 }
 
-.cl-page [hidden], .cl-page .hidden,
+.cl-page [hidden], .cl-page .hidden, .cbi-page-actions.cl-actions[hidden],
 .cl-page [data-tab-title]:not([data-tab-active="true"]) { display: none !important; }
 :is(.cl-page, .cl-actions, .cl-target-modal) :focus-visible { outline: 2px solid var(--cl-signal); outline-offset: 2px; }
 .cl-page svg { flex: none; }
@@ -71,15 +78,17 @@
 	gap: 10px;
 }
 .cl-emblem { width: 38px; height: 22px; display: block; }
-.cl-emblem-pad { stroke: var(--cl-ink); }
-.cl-emblem-arc { stroke: var(--cl-signal); }
-.cl-wordmark {
-	display: inline-flex;
-	align-items: baseline;
-	font-family: "Outfit", system-ui, -apple-system, sans-serif;
+.cl-emblem {
+	--mark-arc0: #2894FA; --mark-arc1: #1A7EE2; --mark-arc2: #0B68C9;
+	--mark-pad0: #141922; --mark-pad1: #252C39; --mark-pad2: #333C4B; --mark-outer: .65;
 }
-.cl-wordmark-prefix { font-weight: 600; letter-spacing: -0.02em; color: var(--cl-ink); }
-.cl-wordmark-suffix { font-weight: 300; letter-spacing: -0.015em; color: var(--cl-signal); }
+:root[data-darkmode="true"] .cl-emblem {
+	--mark-arc0: #60BEFF; --mark-arc1: #2B9BFF; --mark-arc2: #1372D4;
+	--mark-pad0: #FFFFFF; --mark-pad1: #DCE4EE; --mark-pad2: #96A3B6; --mark-outer: .72;
+}
+.cl-wordmark { display: block; flex: none; width: 5.25em; height: .8em; font-size: 20px; }
+.cl-wordmark-prefix { fill: var(--cl-ink); }
+.cl-wordmark-suffix { fill: var(--cl-signal); }
 
 /* Status readouts use crisp circular LED dots on open canvas (no pill badges). */
 .cl-status {
@@ -334,10 +343,37 @@
 .cl-page .cl-chat-source .cl-flag label.cbi-value-title { font-size: 16px; font-weight: 600; }
 .cl-page .cl-chat-shared:not(:has(.cbi-value:not(.hidden))) { display: none; }
 .cl-page .cl-chat-shared .cl-local-note { margin-top: 12px; }
-.cl-page .cl-ps5 { border-top: 0; padding-block-start: 0; }
+.cl-page .cl-ps5 { margin-block-start: 16px; }
 .cl-page .cl-ps5 .cl-flag label.cbi-value-title { font-size: 17px; font-weight: 600; }
-.cl-page .cl-ps5-link { display: inline-block; color: inherit; text-decoration: underline; padding-block: 8px; }
-.cl-page .cl-ps5-link:focus-visible { outline: 2px solid var(--cl-signal); outline-offset: 2px; }
+.cl-service-info { display: flex; align-items: flex-start; gap: 10px; padding-block: 12px; }
+.cl-service-info svg { color: var(--cl-muted); margin-block-start: 1px; }
+.cl-service-info strong { font-size: 16px; }
+.cl-connection { max-width: 44rem; }
+.cl-page.cl-draft :is(.cbi-tabmenu [data-tab="accounts"], .cl-account-shortcut,
+	.cl-target-settings, .cl-studio-actions, .cl-change-destination) { display: none !important; }
+.cl-page.cl-draft-chat .cbi-tabmenu [data-tab="media"] { display: none !important; }
+.cl-page .cl-target-settings .cbi-button:not([open]) {
+	box-shadow: none;
+	border: 0;
+	border-radius: var(--cl-radius-control);
+	min-height: 40px;
+	background: var(--cl-surface2);
+	color: var(--cl-ink);
+	text-shadow: none;
+}
+.cl-page .cl-target-settings .cbi-button:not([open]):hover {
+	background: var(--cl-signal-soft);
+	color: var(--cl-signal);
+}
+.cl-review { scroll-margin-block-start: 3rem; }
+.cl-page .cl-service-info p { margin: 4px 0 0; font-size: 14px; color: var(--cl-muted); }
+.cl-page .cl-service-info + .cl-advanced { margin-block-start: 0; }
+.cl-page .cl-service-choice { display: flex; gap: 10px; align-items: center; padding-block: 10px; min-height: 44px; }
+.cl-page .cl-service-choice input { flex: none; margin: 0; width: 18px; height: 18px; accent-color: var(--cl-signal); }
+.cl-service-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 16px; }
+.cl-page .cl-service-actions button { border: 0; border-radius: 8px; min-height: 44px; padding: 8px 16px; font-size: 14px; background: var(--cl-surface2); color: var(--cl-ink); }
+.cl-page .cl-service-actions .cl-primary { background: var(--cl-cta); color: #090B0E; font-weight: 600; }
+.cl-service-actions button:disabled { cursor: default; opacity: .6; }
 .cl-page .cl-chat-source .cl-advanced { font-size: 13px; color: var(--cl-muted); }
 .cl-page .cl-chat-source .cl-advanced p { margin: 0 0 6px; }
 .cl-page .cbi-value { border-bottom: 0; padding-bottom: 0; }
@@ -383,7 +419,8 @@
 	color: var(--cl-ink);
 }
 .cl-page .cl-fields :is(.cbi-input-text, .cbi-input-password, select, .cbi-dropdown):not(.cbi-input-invalid):not(:focus) {
-	border-color: var(--cl-edge);
+	border: 0;
+	box-shadow: none;
 }
 .cl-page .cl-fields .cbi-dropdown:not(.btn):not(.cbi-button) { padding: 0 7px; }
 .cl-page .cl-fields .ifacebadge {
@@ -401,7 +438,7 @@
 	background: var(--cl-surface2);
 	color: var(--cl-ink);
 	border-radius: 0 var(--cl-radius-control) var(--cl-radius-control) 0;
-	border-color: var(--cl-edge);
+	border: 0;
 }
 .cl-fields input::placeholder, .cl-page .cl-fields .cbi-dropdown:not(.btn):not(.cbi-button) > ul > li[placeholder] {
 	color: var(--cl-tertiary);
@@ -677,7 +714,7 @@
 	align-items: center;
 	gap: 8px;
 	padding: 14px 0;
-	background: none;
+	background: var(--cl-canvas);
 	border-top: 1px solid var(--cl-line);
 }
 .cbi-page-actions.cl-actions > .cbi-button {
@@ -697,7 +734,7 @@
 .cbi-page-actions.cl-actions > .cbi-button-apply:not([open]) {
 	background: var(--cl-cta);
 	color: #090A0D;
-	border-color: transparent;
+	border: 0;
 }
 .cbi-page-actions.cl-actions .cbi-dropdown > span.open { min-width: 28px; }
 .cbi-page-actions.cl-actions .cbi-dropdown:not([open]) > ul > li { padding-inline: 15px; }

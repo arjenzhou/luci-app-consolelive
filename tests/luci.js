@@ -128,8 +128,103 @@ async function saveRetryTest() {
 	assert.deepEqual(writes, [['set', 'consolelive', 'main', 'reuse_link', '1']]);
 }
 
+async function connectionsTest() {
+	const { plan, fill, receive } = bindings.connection;
+	const offer = {ref:'a'.repeat(24), label:'Room 1', port:18087, video:'v'.repeat(48), chat:'c'.repeat(64)};
+	const relay = {approved:'1', enabled:'1', mode:'http', http_scope:'device', ps5_chat:'0', bili_chat:'1'};
+	const endpoint = 'http://127.0.0.1:18087';
+	const invalid = [{ref:'abc'}, {ref:[offer.ref]}, {video:'bad'}, {chat:offer.video}, {label:'<script>'},
+		{label:'\u202eExample'}, {label:' '.repeat(49)}, {port:'18087'}, {port:1023}, {port:65536},
+		{video:null, chat:null}, {chat:'x'.repeat(257)}, {replaces:offer.ref}, {replaces:''}, {replaces:[offer.ref]}];
+	for (const bad of invalid) assert.ok(plan({...offer,...bad}, relay, []).error);
+	const videoOnly = plan({...offer, chat:null}, relay, []);
+	const chatOnly = plan({...offer, video:null, port:null}, relay, []);
+	assert.ok(videoOnly.video && !videoOnly.chat);
+	assert.ok(chatOnly.chat && !chatOnly.video);
+	const target = {'.name':'slot', label:'Saved', enabled:'1', kind:'external', broker:endpoint,
+		service_ref:offer.ref, broker_key:offer.video};
+	const saved = {...relay, mode:'studio', ext_chat:'1', ext_chat_ref:offer.ref, ext_chat_key:offer.chat};
+	const paired = plan(offer, saved, [target]);
+	assert.ok(paired.videoDone && paired.chatDone);
+	assert.ok(plan(offer, relay, Array(8).fill({})).videoError);
+	assert.ok(plan(offer, relay, [{enabled:'1', kind:'rtmp'}]).videoError);
+	for (const mode of ['lan', 'rtmp', 'invalid']) {
+		const blocked = plan(offer, {...relay,mode}, []);
+		assert.ok(blocked.videoError && !blocked.chatError);
+	}
+	for (const overrides of [{service_ref:'f'.repeat(24)}, {broker_key:'k'.repeat(32)}, {broker:'https://different.example'}])
+		assert.ok(plan(offer, relay, [{...target, ...overrides}]).videoError);
+	assert.ok(plan(offer, relay, [target, target]).videoError);
+	const conflict = plan(offer, {...relay, ext_chat_key:'k'.repeat(32)}, []);
+	assert.ok(conflict.chatError && !conflict.videoError);
+	const draft = {};
+	const data = {
+		get: (_, id) => draft[id],
+		add: (_, kind, id) => { assert.equal(kind, 'target'); draft[id] = {}; return id; },
+		set: (config,id,key,v) => { assert.equal(config,'consolelive'); (draft[id] ??= {})[key] = v; }
+	};
+	fill(data, saved, offer, paired, true, true);
+	const change = {...offer, label:'Room 2', ref:'d'.repeat(24), replaces:offer.ref,
+		video:'r'.repeat(48), chat:'s'.repeat(64)};
+	const replace = plan(change, saved, [target]);
+	assert.ok(replace.replaceChat && !replace.chatError && replace.replaceVideo && !replace.videoError);
+	assert.ok(plan(change, saved, [{...target, broker:'http://127.0.0.1:12555'}]).videoError);
+	assert.ok(plan(change, saved, [{...target, service_ref:undefined}]).videoError);
+	assert.ok(plan(change, {...saved, ext_chat_ref:undefined}, [target]).chatError);
+	const unknown = plan({...change,replaces:'e'.repeat(24)}, saved, [target]);
+	assert.ok(unknown.videoError && unknown.chatError);
+	fill(data, saved, change, replace, false, false);
+	fill(data, saved, change, unknown, true, true);
+	assert.deepEqual(draft, {});
+	fill(data, saved, change, replace, false, true);
+	assert.deepEqual(draft, {main:{ext_chat:'1', ext_chat_label:change.label, ext_chat_ref:change.ref, ext_chat_key:change.chat}});
+	delete draft.main;
+	fill(data, saved, change, replace, true, false);
+	assert.deepEqual(draft.main, {mode:'studio', approved:'0'});
+	assert.equal(draft.slot.service_ref, change.ref);
+	assert.equal(draft.slot.label, change.label);
+	assert.equal(draft.slot.broker_key, change.video);
+	delete draft.main;
+	delete draft.slot;
+	const review = plan({...offer,url:'https://unused.example'}, relay, []);
+	fill(data, relay, offer, review, false, false);
+	assert.deepEqual(draft, {});
+	fill(data, relay, offer, review, false, true);
+	assert.equal(draft.main.ext_chat_key, offer.chat);
+	assert.equal(draft.main.ext_chat_ref, offer.ref);
+	assert.equal(draft.main.ext_chat,'1');
+	assert.ok(!('approved' in draft.main) && !('mode' in draft.main));
+	delete draft.main;
+	fill(data, relay, offer, conflict, true, true);
+	assert.deepEqual(draft.main, {mode:'studio', approved:'0', preview:'1'});
+	assert.equal(draft['service_'+offer.ref].broker, endpoint);
+	assert.equal(draft['service_'+offer.ref].broker_key, offer.video);
+	assert.throws(() => fill(data, relay, offer, review, true, true), /conflict/);
+	assert.equal(bindings.setup.services({
+		get: (_,id,k) => saved[k], sections: () => [target]
+	}).video.length, 1);
+	const win = bindings.window;
+	assert.equal(receive(),null);
+	win.location = {hash:'#connect',protocol:'http:',origin:'http://router.example'};
+	assert.ok(receive().error);
+	win.location = {hash:'#connect',protocol:'https:',origin:'https://router.example'};
+	assert.ok(receive().error);
+	win.opener = { postMessage(m,origin,ports) {
+		assert.deepEqual(m,{type:'consolelive:settings:1'});
+		assert.equal(origin,win.location.origin);
+		ports[0].postMessage(offer);
+		ports[0].close();
+	} };
+	assert.ok(receive().error); // embedded page
+	win.top = win;
+	win.removeEventListener = () => {};
+	assert.deepEqual(await receive(),offer);
+	for (const k of ['location','opener','top','removeEventListener']) delete win[k];
+}
+
 async function test() {
-	for (const name of ['setup', 'studio', 'accounts']) bindings[name] = load('consolelive/' + name);
+	for (const name of ['setup', 'studio', 'accounts', 'connection']) bindings[name] = load('consolelive/' + name);
+	await connectionsTest();
 	await saveRetryTest();
 	const page = load('view/consolelive');
 	const readonly = await page.load();
@@ -140,6 +235,8 @@ async function test() {
 	const direct = fields.get('_direct');
 	assert.deepEqual(mode.choices, ['http', 'rtmp', 'studio']);
 	assert.equal(mode.default, 'http');
+	assert.equal(mode.rmempty, false);
+	assert.equal(mode.forcewrite, true);
 	assert.deepEqual(direct.deps, [['mode', 'http'], ['mode', 'lan']]);
 	for (const saved of [undefined, 'http', 'lan', 'rtmp', 'studio']) {
 		values.mode = saved;
@@ -248,6 +345,7 @@ async function test() {
 	assert.match(fields.get('publisher').description, /固定 IP/);
 	assert.deepEqual(fields.get('ps5_redirect').choices, ['1', '0']);
 	assert.equal(fields.get('ps5_redirect').default, '1');
+	assert.equal(fields.get('ps5_redirect').forcewrite, true);
 	delete values.publisher;
 	values.enabled = '0';
 	values.ps5_redirect = '0';
@@ -292,11 +390,11 @@ async function test() {
 	assert.equal(copy.textContent, '复制链接');
 	await header.lastElementChild.click();
 	const report = () => diagnosis.children.map(node => node.textContent).join(' ');
-	assert.match(report(), /11935.*0 个.*PS5 仍可能在对外直播/);
+	assert.match(report(), /尚未收到连接.*PS5 仍可能在对外直播/);
 	await header.lastElementChild.click();
 	diagnostic.matched = 42;
 	await header.lastElementChild.click();
-	assert.match(report(), /42 个/);
+	assert.doesNotMatch(report(), /11935|1935|6667|42 个/);
 	assert.doesNotMatch(report(), /计数为零/);
 	await header.lastElementChild.click();
 	diagnostic.mode = '';
@@ -349,24 +447,15 @@ async function panelTest() {
 	bindings.location = bindings.window.location = {protocol: 'https:', hostname: preview.host, port: '8443'};
 	bindings.document.addEventListener = () => {};
 	let read = true, control = true, loads = 0, stopped = false;
-	let address = '192.168.1.60', staged = {}, applied = 0;
+	let comments = {session:'test',feed:'current',rows:[{text:'本场正文',at:2}]};
 	const actions = [];
 	const host = {state: 'streaming', enabled: true, session: 'test', ps5_redirect: true,
 		ps5_chat: false, chat_sources: true, irc: 'ready', irc_clients: 0, chat: 'ready'};
-	uci.changes = async () => structuredClone(staged);
-	uci.callSet = async (config, section, data) => {
-		assert.deepEqual([config, section, Object.keys(data)], ['consolelive', 'main', ['ps5_chat']]);
-		staged = {consolelive: [['set', 'main', 'ps5_chat', data.ps5_chat]]};
-	};
-	uci.apply = async () => {
-		assert.deepEqual(Object.keys(staged), ['consolelive']);
-		host.ps5_chat = staged.consolelive[0][3] === '1';
-		staged = {};
-		applied++;
-	};
+	uci.callSet = uci.apply = () => assert.fail('dashboard must not change persistent relay preferences');
 	bindings.rpc.declare = ({object,method}) => async (key, input) => {
 		if (object === 'session') return key === 'ubus' ? control : read;
-		if (object === 'uci') return address;
+		if (object === 'uci') assert.fail('dashboard must not read sender settings');
+		if (object === 'consolelive' && method === 'comments') return structuredClone(comments);
 		if (object !== 'livepanel') return structuredClone(host);
 		if (stopped) return {ok:false, error:'stopped'};
 		if (method === 'status') return preview;
@@ -404,23 +493,39 @@ async function panelTest() {
 	assert.equal(group(page, 'lp-tools').open, undefined);
 	assert.ok(!group(secondary, 'lp-settings'));
 	assert.deepEqual(actions, []);
+	assert.ok(!group(secondary, 'lp-preview'));
+	assert.ok(dash.children.indexOf(group(page, 'lp-preview')) < dash.children.indexOf(secondary));
+	assert.ok(find(page, '测试正文'));
 	stopped = true;
+	host.feed = 'current';
 	await poller();
-	const enable = find(ps5, '开启 PS5 弹幕');
-	assert.equal(enable.hidden, false);
-	staged = {network: [['set', 'lan', 'mtu', '1400']]};
-	await enable.click();
-	assert.equal(applied, 0);
-	assert.ok(staged.network);
-	assert.match(group(page, 'lp-notice').textContent, /待应用/);
-	staged = {};
-	address = '192.168.1.61';
-	await enable.click();
-	assert.equal(applied, 0);
-	assert.match(group(page, 'lp-notice').textContent, /场次已变化/);
-	await enable.click();
-	assert.equal(applied, 1);
-	assert.ok(host.ps5_chat && find(ps5, '等待 PS5 聊天连接'));
+	const link = find(ps5, '设置 PS5 弹幕');
+	assert.ok(link.href.endsWith('/main#chat'));
+	assert.equal(link.name, 'a');
+	assert.ok(find(page, '本场正文'));
+	assert.deepEqual(actions, []);
+	// A paired but idle screen must not replace current PS5 messages with its old rows.
+	stopped = false;
+	preview.pair = 'paired';
+	preview.states.ext = 'off';
+	await poller();
+	assert.ok(find(page, '本场正文'));
+	assert.ok(!find(page, '测试正文'));
+	comments.session = 'other';
+	await poller();
+	assert.ok(group(page, 'lp-preview').hidden);
+	stopped = true;
+	preview.pair = 'off';
+	preview.states.ext = 'live';
+	secondary.open = false;
+	delete host.feed;
+	host.chat_sources = false;
+	await poller();
+	assert.ok(find(ps5, '选择弹幕来源').href.endsWith('/main#chat'));
+	host.chat_sources = true;
+	host.ps5_chat = true;
+	await poller();
+	assert.ok(find(ps5, '等待 PS5 聊天连接'));
 	host.irc_clients = 1;
 	await poller();
 	assert.ok(find(ps5, 'PS5 聊天已连接'));
@@ -437,9 +542,13 @@ async function panelTest() {
 	host.irc = 'ready';
 	host.ps5_redirect = false;
 	await poller();
-	assert.ok(find(ps5, '设置 PS5 播送').href.endsWith('/main#media'));
-	assert.ok(enable.hidden);
+	assert.ok(find(ps5, '本场弹幕'));
+	assert.ok(!find(ps5, '设置 PS5 播送'));
 	host.ps5_redirect = true;
+	host.chat = 'permission';
+	await poller();
+	assert.ok(find(ps5, '弹幕来源暂不可用'));
+	assert.ok(find(ps5, '哔哩哔哩应用缺少直播间消息权限。'));
 	host.chat_sources = false;
 	await poller();
 	assert.ok(find(ps5, '选择弹幕来源').href.endsWith('/main#chat'));
@@ -454,7 +563,7 @@ async function panelTest() {
 	assert.deepEqual(actions, []);
 	assert.ok(!group(page, 'lp-tools').open);
 	const directRow = group(ps5, 'lp-direct');
-	assert.ok(ps5.children.indexOf(directRow) < ps5.children.findIndex(row => row.children.includes(enable)));
+	assert.ok(ps5.children.includes(directRow));
 	await find(ps5, '本场将抖音弹幕推到 PS5').click();
 	assert.deepEqual(actions.at(-1), ['ps5_start',
 		{session:'test', sources:['douyin'], revision:'first', approved:true}]);
@@ -463,9 +572,9 @@ async function panelTest() {
 	delete preview.states.douyin;
 	group(page, 'lp-tools').open = false;
 	host.chat_sources = true;
-	await find(ps5, '关闭 PS5 弹幕').click();
-	assert.equal(applied, 2);
-	assert.equal(host.ps5_chat, false);
+	assert.ok(!find(ps5, '关闭 PS5 弹幕'));
+	assert.equal(host.ps5_chat, true);
+	host.ps5_chat = false;
 	actions.length = 0;
 	preview.requests = ['192.168.1.2'];
 	await poller();
@@ -548,7 +657,7 @@ async function panelTest() {
 	assert.equal(view.handleSave, null);
 	assert.equal(find(viewer, '试用示例弹幕').disabled, true);
 	assert.equal(find(viewer, '生成配对码').disabled, true);
-	assert.equal(find(viewer, '开启 PS5 弹幕').hidden, true);
+	assert.ok(!find(viewer, '开启 PS5 弹幕'));
 	control = false;
 	const denied = await load('view/livepanel').render(true);
 	await poller();
@@ -562,8 +671,7 @@ async function panelTest() {
 	assert.equal(group(plain, 'lp-tools').hidden, true);
 	assert.equal(find(plain, '生成配对码').disabled, true);
 	assert.ok(find(plain, '需要 HTTPS'));
-	assert.ok(find(plain, '开启 PS5 弹幕').hidden);
-	assert.equal(applied, 2);
+	assert.ok(!find(plain, '开启 PS5 弹幕'));
 
 	// Render from source without a catalog, as on a new English LuCI install.
 	bindings._ = text => text;

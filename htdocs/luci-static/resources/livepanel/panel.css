@@ -4,6 +4,7 @@
   --lp-border: rgba(15, 20, 30, 0.09); --lp-border-soft: rgba(15, 20, 30, 0.06);
   --lp-signal: #0E7AE5; --lp-cta: #0E7AE5; --lp-soft: rgba(14, 122, 229, 0.10);
   --lp-ready: #2FD18D; --lp-standby: #E89B3C; --lp-offline: #58606E; --lp-red: #E5535B;
+  background: var(--lp-canvas);
   min-width: 0;
 }
 .lp-dashboard, .lp-dashboard * { box-sizing: border-box; }
@@ -27,12 +28,8 @@
   border-bottom: 1px solid var(--lp-border); border-radius: 0;
 }
 .lp-head h2 { display: flex; align-items: center; gap: 10px; }
-.lp-head .cl-emblem { width: 38px; height: 22px; }
-.lp-head .cl-emblem-pad { stroke: var(--lp-fg); }
-.lp-head .cl-emblem-arc { stroke: var(--lp-signal); }
-.lp-head .cl-wordmark { display: inline-flex; align-items: baseline; font-family: Outfit, system-ui, sans-serif; }
-.lp-head .cl-wordmark-prefix { font-weight: 600; letter-spacing: -0.02em; }
-.lp-head .cl-wordmark-suffix { font-weight: 300; letter-spacing: -0.015em; color: var(--lp-signal); }
+.lp-head { --cl-ink: var(--lp-fg); --cl-signal: var(--lp-signal); }
+
 .lp-title { color: var(--lp-muted); font-size: 15px; font-weight: 500; }
 .lp-badge {
   display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500;
@@ -73,7 +70,8 @@
 .lp-pair, .lp-task { padding: 4px 0; }
 .lp-task > :is(a, button) { align-self: flex-start; }
 .lp-dashboard .lp-intro h3 { font-size: 20px; }
-.lp-preview { padding: 0 0 12px; border-bottom: 1px solid var(--lp-border); min-width: 0; }
+.lp-preview { padding-block: 10px 0; border-top: 1px solid var(--lp-border); min-width: 0; }
+.lp-preview > .lp-row { justify-content: space-between; margin-block-end: 8px; }
 .lp-address { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .lp-address .lp-stack { flex: 1 1 320px; }
 .lp-qr { flex: none; width: min(150px, 100%); }
@@ -97,7 +95,7 @@
 .lp-dashboard .lp-field label { width: auto; min-width: 0; padding: 0; float: none; margin: 0; color: inherit; text-align: start; font-size: 14px; }
 .lp-dashboard .lp-field input {
   min-width: 0; max-width: 100%; width: 100% !important; height: 39px; padding: 7px 10px;
-  color: var(--lp-fg); background: var(--lp-bg); border: 1px solid var(--lp-border);
+  color: var(--lp-fg); background: var(--lp-bg); border: 0; box-shadow: none;
   border-radius: 8px; font-size: 14px; box-shadow: none;
 }
 .lp-dashboard .lp-field input[readonly] { background: var(--lp-light); font-variant-numeric: tabular-nums; }

@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import json
+import re
 import secrets
 import time
 import uuid
@@ -30,6 +31,7 @@ class Target:
     def __init__(self, studio, name, options):
         self.studio, self.name, self.options = studio, name, options
         self.kind = options.get("kind", "rtmp")
+        self.service_ref = options.get("service_ref", "") if self.kind == "external" else ""
         self.label = clean(options.get("label"), 48) or name
         self.title = clean(options.get("title"))
         self.area = clean(options.get("area"), 32)
@@ -57,6 +59,9 @@ class Target:
         self.cause = None
         self.platform = "unknown"
         try:
+            if self.service_ref and (not isinstance(self.service_ref, str) or
+                                     not re.fullmatch("[a-f0-9]{24}", self.service_ref)):
+                raise Problem("config")
             if self.kind == "bili":
                 self.account = Bilibili(studio.work, name, options)
             elif self.kind == "rtmp":
@@ -65,8 +70,12 @@ class Target:
                 raise Problem("config")
             if self.kind in ("douyin", "external") or (self.account and options.get("broker")):
                 self.broker = CallbackService(options)
+                if self.service_ref and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", self.broker.endpoint):
+                    raise Problem("broker_config")
             identity = [self.kind, self.name, self.account.binding if self.account else "",
                         options.get("biz_code", ""), options.get("broker", "")]
+            if self.service_ref:
+                identity.append(self.service_ref)
             self.binding = hashlib.sha256(compact(identity).encode()).hexdigest()
             if self.journal.exists():
                 self.recover(json.loads(self.journal.read_text()))
@@ -116,6 +125,8 @@ class Target:
                 "retry_in": max(0, int(self.retry_at - now)),
                 "hold": max(0, int(self.hold_until - now)),
                 "expires": max(0, int(self.temp_until - now))}
+        if self.service_ref and not self.setup_error and self.broker:
+            info["service_ref"] = self.service_ref
         if self.account:
             info["login_revision"] = self.login_revision
             if self.challenge and self.challenge["kind"] == "oauth":
@@ -314,6 +325,8 @@ class Target:
         self.check(generation, login)
         if self.broker:
             try:
+                if kind == "external" and self.service_ref:
+                    params["service_ref"] = self.service_ref
                 opened = await self.broker_call("open", uid, kind=kind, **params)
             except Problem as err:
                 if kind in ("douyin", "external") and err.kind == "http" and err.code in (400, 403, 404, 409, 429, 503):

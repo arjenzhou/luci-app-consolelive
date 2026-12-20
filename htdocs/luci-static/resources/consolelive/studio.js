@@ -412,9 +412,11 @@ function livePanel(writable) {
 		const kbps = sending.reduce((n, row) => n + (row.bitrate || 0), 0);
 		chart.update(panel, kbps);
 		const log = Array.isArray(panel.events) ? panel.events : [];
+		const displayName = id => rows.find(row => row.id === id)?.label ||
+			(/^service_[a-f0-9]{24}$/.test(id) ? _('External broadcast service') : id);
 		recent.hidden = !log.length;
 		events.replaceChildren(...log.map(entry => text('div', [
-			new Date(entry.at * 1000).toLocaleTimeString(), entry.id, states[entry.state],
+			new Date(entry.at * 1000).toLocaleTimeString(), displayName(entry.id), states[entry.state],
 			errors[entry.error]
 		].filter(Boolean).join('  '))));
 		summary.textContent = [_('Live Management — %d of %d destinations streaming').format(sending.length, rows.length),
@@ -424,8 +426,8 @@ function livePanel(writable) {
 		if (Date.now() / 1000 - panel.updated > 12) warnings.push(_('Status has not updated for a while. Check the service.'));
 		if (panel.error) warnings.push(errors[panel.error]);
 		if (panel.input_error) warnings.push(errors[panel.input_error]);
-		if (panel.http_error) warnings.push(_('Cannot listen on preview port 18080. Other outputs are still available.'));
-		if (panel.closing?.length) warnings.push(_('Check the platform and restore the original settings for these configurations with pending end requests. %s').format(panel.closing.join(', ')));
+		if (panel.http_error) warnings.push(_('LAN playback is unavailable. Check the relay settings. Other destinations still work.'));
+		if (panel.closing?.length) warnings.push(_('Check the platform and restore the original settings for these configurations with pending end requests. %s').format(panel.closing.map(displayName).join(', ')));
 		if (!rows.length) warnings.push(_('Add destinations below, then save and apply.'));
 		alert.textContent = warnings.join(' ');
 		for (const [id, item] of contents) {
@@ -465,20 +467,16 @@ function diagnostics() {
 		if (!d.python3) lines.push(_('This mode requires Python 3.'));
 		if (d.mode === 'studio' && !d.qrencode) lines.push(_('qrencode is missing. Use the link to authorize.'));
 		if (d.configured === false) lines.push(_('Enter the LAN IPv4 address of the sender and confirm your permissions.'));
-		else if (!d.neighbor) lines.push(_('Sender missing from the neighbor table. Check that the device is online and verify its IP address.'));
+		else if (!d.neighbor) lines.push(_('Check that the sending device is online and its address is correct.'));
 		if (d.enabled === false) lines.push(_('The relay is off.'));
 		else if (!d.mode) lines.push(_('The relay needs a valid destination. Choose an output, then select Save & Apply.'));
 		else {
-			if (d.ps5_redirect) lines.push(_('PS5 broadcast reception is on. TCP traffic on port 1935 from the configured address is redirected to local port 11935.'));
-			if (d.ps5_redirect && d.ps5_chat) lines.push(_('PS5 chat display is on. TCP traffic on port 6667 from the configured address stays local. No console messages go to Twitch chat.'));
-			lines.push(d.matched == null ? _('No input access rule found. Check the network and service status.') :
-				_('Packets to local port 11935 that passed the source check — %d.').format(d.matched));
+			if (d.ps5_redirect && d.ps5_chat) lines.push(_('PS5 comments stay on this router. Nothing is posted to Twitch chat.'));
+			if (d.matched == null) lines.push(_('No input access rule found. Check the network and service status.'));
 			if (d.matched === 0)
-				lines.push(d.ps5_redirect
-					? _('No redirected connection yet. Check that the PS5 is broadcasting and its address matches the settings.')
-					: _('Verify the server address on the sender. Even with a zero count, the PS5 may still be broadcasting externally. Check the console control center.'));
-			lines.push(({ listening: _('Waiting for streaming software to connect to local port 11935.'), connected: _('IPv4 connection established on port 11935.'),
-				closed: _('No listener or connection detected on port 11935 yet.') })[d.port] || _('Cannot read port status.'));
+				lines.push(_('No incoming connection detected. Check the sender address. The PS5 may still be broadcasting externally. Check Control Center.'));
+			else if (d.port === 'connected') lines.push(_('The sending device is connected. Verify the picture and sound at the destination.'));
+			if (d.port === 'closed') lines.push(_('The receiver is not running. Check the video relay settings.'));
 		}
 		lines.push(_('About %d MiB of memory available.').format(d.memory));
 		if (d.owned) lines.push(_('Platform session records — %d. If status looks wrong, check the platform for active broadcasts.').format(d.owned));
@@ -512,17 +510,22 @@ function profiles(main, changed) {
 	section.anonymous = false;
 	section.addremove = true;
 	let editing = null;
+	const nameOf = id => main.map.data.get('consolelive', id, 'label') ||
+		(/^service_[0-9a-f]{24}$/.test(id) ? _('External broadcast service') : id);
+	section.sectiontitle = nameOf;
 	section.modaltitle = id => editing === 'bili' ? _('Set up a Bilibili app')
-		: editing === 'douyin' ? _('Connect a Douyin broadcasting device') : _('Broadcast destination %s').format(id);
+		: editing === 'douyin' ? _('Connect a Douyin broadcasting device') : _('Broadcast destination %s').format(nameOf(id));
 	section.addbtntitle = _('Add destination');
 	const renderTable = section.render.bind(section);
 	section.render = async function(...args) {
 		const node = await renderTable(...args);
 		const name = node.querySelector('thead th:first-child');
-		if (name) name.textContent = _('Configuration name');
+		if (name) name.textContent = _('Display name');
+		for (const button of node.querySelectorAll('button.cbi-button-edit')) button.textContent = button.title = _('Edit');
+		for (const button of node.querySelectorAll('button.cbi-button-remove')) button.textContent = button.title = _('Delete');
 		for (const input of node.querySelectorAll('td input[type="checkbox"]')) {
 			const id = input.closest('[data-section-id]')?.dataset.sectionId || '';
-			input.setAttribute('aria-label', _('Enable %s automatically').format(id));
+			input.setAttribute('aria-label', _('Enable %s automatically').format(nameOf(id)));
 		}
 		const table = node.querySelector('.cbi-section-table');
 		if (table && !this.cfgsections().length) table.hidden = true;
@@ -594,6 +597,23 @@ function profiles(main, changed) {
 	// dialog expose only credentials, leaving any broadcast settings intact.
 	section.addModalOptions = function(s, id) {
 		if (!editing) {
+			const saved = this.map.data.get('consolelive', id);
+			if (saved?.kind === 'external' && saved.service_ref) {
+				// Keep changes in the modal until validation succeeds. A manual
+				// destination must not continue to report the old service identity.
+				s.description = _('Changing the destination type, address or key switches to manual setup. Confirm your streaming permissions again.');
+				const keys = ['kind', 'broker', 'broker_key'];
+				const original = keys.map(k => saved[k]);
+				setup.stageSettings(s.map);
+				const parse = s.map.parse;
+				s.map.parse = async function(...args) {
+					await parse.apply(this, args);
+					if (keys.some((k, i) => this.data.get('consolelive', id, k) !== original[i])) {
+						this.data.unset('consolelive', id, 'service_ref');
+						this.data.set('consolelive', 'main', 'approved', '0');
+					}
+				};
+			}
 			// An approved mobile host is not shipped with this package. Only
 			// existing device targets can use or edit this integration.
 			if (this.map.data.get('consolelive', id, 'kind') !== 'douyin') {
@@ -669,6 +689,7 @@ function profiles(main, changed) {
 	};
 	o = section.option(form.ListValue, 'kind', _('Destination type'));
 	Object.entries(kinds).forEach(([key, label]) => o.value(key, label));
+	o.textvalue = function(id) { return kinds[this.cfgvalue(id)] || _('Unknown configuration'); };
 	o.default = 'rtmp';
 	o.rmempty = false;
 	function field(option, title, description, choices, required = false, password = false) {

@@ -102,9 +102,13 @@ function settings(view, section) {
 function select(tab, kind) {
 	const link = document.querySelector('.cl-page .cbi-tabmenu [data-tab="' + tab + '"] a');
 	if (!link) return;
+	if ((tab === 'accounts' && link.closest('.cl-draft')) ||
+	    (tab === 'media' && link.closest('.cl-draft-chat'))) return;
 	link.click();
 	const panel = kind && document.getElementById('cl-settings-' + kind);
 	const provider = kind && document.querySelector('.cl-accounts [data-provider="' + kind + '"]');
+	const fold = (panel || provider)?.closest('details');
+	if (fold) fold.open = true;
 	if (panel) {
 		if (panel.hidden) document.querySelector('[aria-controls="' + panel.id + '"]')?.click();
 		panel.scrollIntoView({ block: 'nearest' });
@@ -421,7 +425,9 @@ function manager(section, fields, onChange) {
 
 function init(node) {
 	const route = () => {
-		if (['#accounts', '#chat', '#media'].includes(location.hash)) select(location.hash.slice(1));
+		if (node.closest('.cl-draft-chat')) select('chat');
+		else if (location.hash === '#accounts' && node.closest('.cl-draft')) select('media');
+		else if (['#accounts', '#chat', '#media'].includes(location.hash)) select(location.hash.slice(1));
 	};
 	node.addEventListener('click', ev => {
 		const tab = ev.target.closest('.cbi-tabmenu li[data-tab]')?.dataset.tab;

@@ -4,6 +4,7 @@ htdocs/livepanel/index.html
 htdocs/livepanel/screen.css
 htdocs/livepanel/screen.js
 htdocs/luci-static/resources/consolelive/accounts.js
+htdocs/luci-static/resources/consolelive/connection.js
 htdocs/luci-static/resources/consolelive/consolelive.css
 htdocs/luci-static/resources/consolelive/setup.js
 htdocs/luci-static/resources/consolelive/studio.js

@@ -8,6 +8,7 @@
 'require consolelive.studio as studio';
 'require consolelive.setup as setup';
 'require consolelive.accounts as accounts';
+'require consolelive.connection as connection';
 
 const getStatus = rpc.declare({
 	object: 'consolelive', method: 'status', expect: { '': {} }
@@ -207,23 +208,52 @@ function dashboard(statusOnly) {
 
 return view.extend({
 	addFooter() {
-		return setup.formActions(this.super('addFooter', []));
+		const footer = setup.formActions(this.super('addFooter', []));
+		// LuCI appends the contents of a DocumentFragment, not the fragment.
+		this.footer = footer.querySelector('.cbi-page-actions');
+		if (this.footer) this.footer.hidden = !!this.connecting;
+		return footer;
 	},
 
 	async load() {
 		const state = getStatus().catch(() => ({}));
 		const read = await canAccess('uci', 'consolelive', 'read').catch(() => false);
-		if (read !== true) return [await state, {}, false];
-		return Promise.all([state, getHostHints().catch(() => ({})),
+		if (read !== true) {
+			connection.receive({denied:true});
+			return [await state, {}, false];
+		}
+		const data = await Promise.all([state, getHostHints().catch(() => ({})),
 			uci.load('consolelive').then(() => !!uci.get('consolelive', 'main')).catch(() => false)]);
+		if (data[2] && window.location?.hash === '#connect') {
+			const write = L.hasViewPermission() && await canAccess('uci', 'consolelive', 'write').catch(() => false);
+			const changes = write === true && await uci.changes().catch(() => null);
+			const blocked = write !== true ? {denied:true} : !changes || Object.keys(changes).length
+				? {pending:true} : !data[0].state || ['streaming', 'stalled'].includes(data[0].state) ? {busy:true} : null;
+			data.push(await connection.receive(blocked));
+		}
+		return data;
 	},
 
-	render([initial, hints, settings]) {
+	render([initial, hints, settings, offer]) {
+		if (offer && settings) {
+			this.connecting = true;
+			const region = E('div');
+			region.appendChild(connection.review(offer, initial, async (filled, tab) => {
+				this.prefilled = filled && tab;
+				history.replaceState(history.state, '', location.pathname + location.search + '#' + (tab || 'media'));
+				const node = await this.render([initial, hints, settings]);
+				region.replaceChildren(node);
+				this.connecting = false;
+				if (this.footer) this.footer.hidden = false;
+				node.querySelector('.cl-review')?.focus();
+			}));
+			return region;
+		}
 		const display = dashboard(!settings);
 		let status = initial, accountPanel;
 		display.update(status);
 
-		function assemble(node, writable) {
+		const assemble = (node, writable) => {
 			const manager = studio.livePanel(writable);
 			async function update() {
 				status = await getStatus().catch(() => ({}));
@@ -233,11 +263,44 @@ return view.extend({
 			}
 			poll.add(update, 2);
 			manager.refresh();
-			return E('div', { class: 'cl-page' }, [
+			const page = E('div', { class: 'cl-page' }, [
 				E('link', { rel: 'stylesheet', href: L.resource('consolelive/consolelive.css') }),
 				display.node, manager.root, node
 			]);
-		}
+			if (this.prefilled) {
+				const draft = E('p', {class:'cl-next cl-review', role:'status', tabindex:'-1'},
+					_('Review the settings, then select Save & Apply. Reset discards this draft.'));
+				node.before(draft);
+				// A grid or account dialog saves independently in LuCI. Keep those
+				// editors out of this draft until it is saved or discarded.
+				page.classList.add('cl-draft');
+				if (this.prefilled === 'chat') page.classList.add('cl-draft-chat');
+				const save = m.save.bind(m);
+				m.save = async (...args) => {
+					if (this.prefilled) {
+						const [changes, state] = await Promise.all([uci.changes(), getStatus()]);
+						if (!changes || Object.keys(changes).length)
+							throw new Error(_('Apply or revert pending changes in LuCI, then reconnect.'));
+						if (!state.state) throw new Error(_('Could not get status'));
+						if (['streaming', 'stalled'].includes(state.state))
+							throw new Error(_('End the current broadcast before changing connections.'));
+					}
+					const result = await save(...args);
+					this.prefilled = false;
+					draft.remove();
+					page.classList.remove('cl-draft', 'cl-draft-chat');
+					return result;
+				};
+				const reset = m.reset.bind(m);
+				m.reset = () => {
+					if (!this.prefilled) return reset();
+					uci.unload('consolelive');
+					location.reload();
+					return Promise.resolve();
+				};
+			}
+			return page;
+		};
 		if (!settings) {
 			this.handleSave = this.handleSaveApply = this.handleReset = null;
 			return assemble(E('div', { class: 'cl-readonly' }, [display.ingest, display.readonlyLink,
@@ -266,6 +329,9 @@ return view.extend({
 		approved.parse = function(id) {
 			if (enabled.formvalue(id) === '1' && this.formvalue(id) !== '1')
 				return Promise.reject(new TypeError(_('Confirm your permissions below before enabling the relay.')));
+			if (enabled.formvalue(id) !== '1' && this.formvalue(id) !== '1' &&
+			    this.map?.data.get('consolelive', id, 'approved') === '1')
+				this.map.data.set('consolelive', id, 'approved', '0');
 			return parseApproved.call(this, id);
 		};
 		// Allow saving a partial configuration while the relay is off. Perform
@@ -284,6 +350,9 @@ return view.extend({
 		o.value('0', _('OBS or similar (RTMP)'));
 		o.default = '1';
 		o.rmempty = false;
+		// The initial PS5 choice may differ from the packaged (inactive)
+		// value. LuCI would otherwise skip it when comparing with cfgvalue().
+		o.forcewrite = true;
 		o.cfgvalue = function(id) {
 			const configured = uci.get('consolelive', id, 'publisher') || uci.get('consolelive', id, 'enabled') === '1';
 			const saved = uci.get('consolelive', id, 'ps5_redirect');
@@ -326,6 +395,10 @@ return view.extend({
 		mode.renderWidget = (id, index, value) => renderMode(id, index, value === 'lan' ? 'http' : value);
 		setup.choices(mode, _('Where should the video go?'), setup.video);
 		requiredForRelay(mode, _('Choose a destination before enabling the relay.'));
+		if (mode.default === 'http') {
+			mode.rmempty = false;
+			mode.forcewrite = true;
+		}
 		mode.validate = (id, v) => !['studio', 'http'].includes(output(id, v)) ||
 			(v === 'studio' ? status.studio_installed : status.http_installed) !== false ||
 			enabled.formvalue(id) !== '1' || _('Check the video service components before enabling the relay');
@@ -427,6 +500,14 @@ return view.extend({
 		extChatKey.retain = true;
 		extChatKey.validate = (id, v) => extChat.formvalue(id) !== '1' ||
 			/^[A-Za-z0-9._~-]{32,256}$/.test(v || '') || _('Enter 32 to 256 characters using letters, digits or . _ ~ -');
+		const writeKey = extChatKey.write;
+		extChatKey.write = function(id, value) {
+			if (this.map.data.get('consolelive', id, 'ext_chat_key') !== value) {
+				this.map.data.unset('consolelive', id, 'ext_chat_ref');
+				this.map.data.unset('consolelive', id, 'ext_chat_label');
+			}
+			return writeKey.call(this, id, value);
+		};
 		const ps5Chat = chat(form.Flag, 'ps5_chat', _('Show chat on PS5'),
 			_('On PS5, open Control Center, select the broadcast card and turn on Display Chat.'));
 		ps5Chat.depends('ps5_redirect', '1');
@@ -443,6 +524,15 @@ return view.extend({
 			populateBiliProfiles(m.root?.querySelector?.('[data-name="bili_profile"] select'));
 		});
 		setup.layout(s, accountPanel, accounts.select);
+		if (this.prefilled === 'chat') {
+			// Connecting chat must not persist displayed defaults (or other
+			// edits) for an unconfigured video source.
+			for (const field of s.children) {
+				if (field.tab === 'chat') continue;
+				const parse = field.parse;
+				field.parse = (...args) => this.prefilled === 'chat' ? Promise.resolve() : parse.apply(field, args);
+			}
+		}
 		return m.render().then(node => {
 			accounts.init(node);
 			return assemble(node, !m.readonly);

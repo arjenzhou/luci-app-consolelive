@@ -34,6 +34,9 @@ msgstr "当前%s，已连接 %d/%d。"
 msgid "8 digits"
 msgstr "8 位数字"
 
+msgid "A different chat key is already saved. Review that source before replacing it."
+msgstr "已保留原来的弹幕密钥。请先核对当前弹幕来源。"
+
 msgid "About %d MiB of memory available."
 msgstr "可用内存约 %d MiB。"
 
@@ -94,6 +97,9 @@ msgstr "最多添加 30 项"
 msgid "Address on this LAN"
 msgstr "本局域网地址"
 
+msgid "Administrator permission is required to connect a service."
+msgstr "连接服务需要管理员权限。"
+
 msgid "Administrator permissions are required to set up platforms."
 msgstr "设置平台接入需要管理员权限。"
 
@@ -130,6 +136,9 @@ msgstr "有待核实的旧会话。请恢复对应应用配置，以便按原场
 msgid "Another active destination uses the same URL or channel. Pause the duplicate first."
 msgstr "同一个地址或直播间已有正在工作的目标，请先暂停重复的配置。"
 
+msgid "Another connection uses this address. Review the existing destination first."
+msgstr "该地址已有连接，请先核对原来的直播目标。"
+
 msgid "App Client ID"
 msgstr "应用 Client ID"
 
@@ -145,6 +154,9 @@ msgstr "应用密钥（Client Secret）"
 msgid "Application ID (Client ID)"
 msgstr "应用 ID（Client ID）"
 
+msgid "Apply or revert pending changes in LuCI, then reconnect."
+msgstr "请先应用或撤销 LuCI 中待应用的更改，再重新连接。"
+
 msgid "Apply unchecked"
 msgstr "应用（不自动回滚）"
 
@@ -153,6 +165,9 @@ msgstr "应用更改将断开显示设备，并停止本场看板和临时转推
 
 msgid "Approved live tools project"
 msgstr "已获批的直播工具项目"
+
+msgid "Ask an administrator to check Live Management."
+msgstr "请联系管理员检查直播管理设置。"
 
 msgid "Authorization callback"
 msgstr "授权回调"
@@ -204,6 +219,9 @@ msgstr "授权房间号"
 
 msgid "Authorized channel mismatch"
 msgstr "授权房间不符"
+
+msgid "Back to Live Management"
+msgstr "返回直播管理"
 
 msgid "Back to settings"
 msgstr "返回设置"
@@ -295,9 +313,6 @@ msgstr "平台连接失败"
 msgid "Cannot connect to the platform. Try again later."
 msgstr "无法连接平台，请稍后重试。"
 
-msgid "Cannot listen on preview port 18080. Other outputs are still available."
-msgstr "预览端口 18080 无法监听，其他输出仍可使用。"
-
 msgid "Cannot open the receiving port. Check the selected LAN and whether the port is in use."
 msgstr "无法打开接收端口，请检查所选局域网和端口占用。"
 
@@ -319,9 +334,6 @@ msgstr "无法读取账号状态，请检查管理员权限。"
 msgid "Cannot read diagnostics. Check permissions and try again."
 msgstr "无法读取诊断信息，请检查权限后重试。"
 
-msgid "Cannot read port status."
-msgstr "无法读取端口。"
-
 msgid "Cannot read the applied settings."
 msgstr "无法读取已应用的配置。"
 
@@ -337,8 +349,17 @@ msgstr "分区 %s"
 msgid "Category names can contain up to 32 characters"
 msgstr "分区名最多 32 个字符"
 
+msgid "Change or add chat sources"
+msgstr "修改或添加弹幕来源"
+
 msgid "Change temporary URL"
 msgstr "更换本场地址"
+
+msgid "Change video destination"
+msgstr "更换视频去向"
+
+msgid "Changing the destination type, address or key switches to manual setup. Confirm your streaming permissions again."
+msgstr "修改目标类型、地址或密钥后，将改用手动配置。请重新确认转推授权。"
 
 msgid "Channel %s"
 msgstr "房间 %s"
@@ -370,14 +391,23 @@ msgstr "弹幕显示"
 msgid "Chat filters"
 msgstr "弹幕过滤"
 
+msgid "Chat for this broadcast"
+msgstr "本场弹幕"
+
 msgid "Chat for this broadcast (last 30 messages)"
 msgstr "本场弹幕（最新 30 条）"
+
+msgid "Chat from %s"
+msgstr "弹幕来自 %s"
 
 msgid "Chat from Live Management appears automatically. Try the 5-minute demo without going live."
 msgstr "直播管理接入的弹幕会自动显示。还没开播也能试用 5 分钟。"
 
 msgid "Chat from Live Management will resume automatically. To stop syncing, disable the source in Live Management."
 msgstr "直播管理提供的弹幕会自动恢复。要停止同步，请到直播管理关闭对应来源。"
+
+msgid "Chat from a local service"
+msgstr "弹幕来自本机服务"
 
 msgid "Chat is off"
 msgstr "弹幕已关闭"
@@ -390,6 +420,9 @@ msgstr "已向 PS5 发送弹幕"
 
 msgid "Chat service stopped"
 msgstr "弹幕服务未运行"
+
+msgid "Chat source unavailable"
+msgstr "弹幕来源暂不可用"
 
 msgid "Chat sources"
 msgstr "弹幕来源"
@@ -405,9 +438,6 @@ msgstr "房间受限，已停止读取"
 
 msgid "Check %s."
 msgstr "请检查%s。"
-
-msgid "Check PS5 chat on the Live Dashboard"
-msgstr "在直播看板查看 PS5 弹幕状态"
 
 msgid "Check again"
 msgstr "重新检查"
@@ -438,6 +468,9 @@ msgstr "暂时无法申请。请确认管理页已有弹幕且没有连接其他
 
 msgid "Check that the code was issued for the address below. Each code works only once."
 msgstr "确认配对码是为下方地址生成的。配对码只能使用一次。"
+
+msgid "Check that the sending device is online and its address is correct."
+msgstr "请确认发送设备在线，且地址填写正确。"
 
 msgid "Check the PS5 address and relay settings in Live Management."
 msgstr "请在直播管理中检查 PS5 地址和视频转推设置。"
@@ -499,9 +532,6 @@ msgstr "正在读取状态…"
 msgid "Checking the router…"
 msgstr "正在检查路由器…"
 
-msgid "Choose a chat source, then enable PS5 chat. No phone or TV pairing is needed."
-msgstr "先选择弹幕来源，再开启 PS5 弹幕。无需配对手机或电视。"
-
 msgid "Choose a destination before enabling the relay."
 msgstr "启用转推前，请选择输出方式。"
 
@@ -511,8 +541,14 @@ msgstr "选择弹幕来源"
 msgid "Choose how to watch"
 msgstr "选择观看方式"
 
+msgid "Choose what to use. No streaming address or key is needed."
+msgstr "选择要连接的功能，无需填写推流地址或密钥。"
+
 msgid "Choose where to send the video."
 msgstr "请选择画面去向。"
+
+msgid "Choose whether to show chat on PS5 under Chat display."
+msgstr "可在「弹幕显示」选择是否在 PS5 上看弹幕。"
 
 msgid "Clear account authorization on this router? Related features will stop using this account. You can manage platform permissions on the platform itself."
 msgstr "清除路由器上的账号授权？相关功能将停止使用这个账号。平台端的授权可在平台管理。"
@@ -568,9 +604,6 @@ msgstr "完成授权并连接"
 msgid "Completing authorization"
 msgstr "正在完成授权"
 
-msgid "Configuration name"
-msgstr "配置名"
-
 msgid "Configuration name, e.g. bili_1"
 msgstr "配置名，例如 bili_1"
 
@@ -603,6 +636,9 @@ msgstr "已核实未开播或已结束"
 
 msgid "Connect a Douyin broadcasting device"
 msgstr "连接抖音开播设备"
+
+msgid "Connect a local service"
+msgstr "连接本机服务"
 
 msgid "Connect a phone or TV"
 msgstr "连接手机或电视"
@@ -651,6 +687,9 @@ msgstr "连接或媒体进度超时。"
 
 msgid "Connection refused. Check the server address and port."
 msgstr "服务器拒绝连接，请确认地址和端口。"
+
+msgid "Connection request expired or invalid. Start again from the service."
+msgstr "连接请求已失效，请从原服务重新发起。"
 
 msgid "Connection requested"
 msgstr "已申请连接"
@@ -709,9 +748,6 @@ msgstr "将密钥复制到获批应用，用后清空剪贴板。2 分钟内发�
 msgid "Copy title"
 msgstr "复制标题"
 
-msgid "Could not apply PS5 chat settings. Check permissions and pending changes in LuCI."
-msgstr "未能应用 PS5 弹幕设置。请检查管理权限和 LuCI 待应用的更改。"
-
 msgid "Could not confirm that the broadcast started. Check the platform. Clear this record only after confirming the channel is offline."
 msgstr "无法确认开播结果。请到平台核实。确认未开播或已结束后，再清除本次记录。"
 
@@ -727,6 +763,9 @@ msgstr "PS5 弹幕端口启动失败"
 msgid "Could not open the chat window. Try updating your desktop browser."
 msgstr "当前浏览器未能开启弹幕小窗，请尝试更新桌面浏览器。"
 
+msgid "Could not prepare the connection. Reload and retry."
+msgstr "连接准备失败，请刷新页面后重试。"
+
 msgid "Could not verify the authorization URL. Start sign-in again."
 msgstr "无法核实授权网址，请重新发起登录。"
 
@@ -738,6 +777,9 @@ msgstr "看板网址"
 
 msgid "Decrease font size"
 msgstr "减小字号"
+
+msgid "Delete"
+msgstr "删除"
 
 msgid "Demo active"
 msgstr "演示中"
@@ -808,6 +850,9 @@ msgstr "单场最长 4 小时。停止转推后请到目标平台确认关播。
 msgid "Each destination is a separate output. Use letters, digits and underscores in configuration names. Editing a live destination interrupts that output."
 msgstr "每个目标对应一路直播。配置名可用字母、数字和下划线。修改正在直播的目标会中断这一路。"
 
+msgid "Edit"
+msgstr "编辑"
+
 msgid "Edit app"
 msgstr "编辑应用"
 
@@ -819,12 +864,6 @@ msgstr "启用"
 
 msgid "Enable %s automatically"
 msgstr "自动启用 %s"
-
-msgid "Enable PS5 chat"
-msgstr "开启 PS5 弹幕"
-
-msgid "Enable PS5 chat, then choose to send this broadcast’s chat when the console connects."
-msgstr "先开启 PS5 弹幕，主机连上后再选择推送本场弹幕。"
 
 msgid "Enable automatically"
 msgstr "自动启用"
@@ -852,6 +891,9 @@ msgstr "结束演示"
 
 msgid "End of broadcast confirmed manually"
 msgstr "已手动确认关播"
+
+msgid "End the current broadcast before changing connections."
+msgstr "请先结束本场直播，再更换连接。"
 
 msgid "End the current session and wait a few seconds before trying again."
 msgstr "请先结束当前会话，等待几秒再试。"
@@ -1024,6 +1066,9 @@ msgstr "用于临时接入弹幕、临时转推和副屏。只在 PS5 上看直�
 msgid "Form"
 msgstr "表单"
 
+msgid "Forward video here automatically when broadcasting"
+msgstr "播送时自动转推画面"
+
 msgid "Full callback URL"
 msgstr "完整回调网址"
 
@@ -1102,14 +1147,8 @@ msgstr "设备上显示的 IP 地址"
 msgid "IPv4 address of the device running the approved app"
 msgstr "获批应用所在设备 IPv4"
 
-msgid "IPv4 connection established on port 11935."
-msgstr "已建立到 11935 的 IPv4 连接。"
-
 msgid "Identity codes are for approved live tools projects. Starting the project receives chat for this broadcast only. Ending this session leaves the broadcast running."
 msgstr "身份码用于已获批的直播工具项目。开启项目只接收本场弹幕，结束会话不会关闭直播间。"
-
-msgid "If you can see chat during Remote Play, no second screen is needed. Otherwise, check Display Chat on your PS5."
-msgstr "串流画面里能看到弹幕，就无需副屏。没看到时，请检查 PS5 的「显示聊天」。"
 
 msgid "If you select the entire LAN, anyone on the same subnet with the link can watch. Keep the link private."
 msgstr "选择整个局域网后，同一子网内拿到链接的设备都能观看。请勿对外分享。"
@@ -1140,6 +1179,15 @@ msgstr "没有可用的本机中文语音，请先安装离线中文语音包。
 
 msgid "Keeping this broadcast open while the sender reconnects"
 msgstr "暂留本场，等待发送端重连"
+
+msgid "LAN playback"
+msgstr "局域网观看"
+
+msgid "LAN playback is unavailable. Check the relay settings. Other destinations still work."
+msgstr "局域网播放暂不可用，请检查转推设置。其他目标仍可使用。"
+
+msgid "LAN playback keeps its current audience."
+msgstr "保留原来的局域网观看范围。"
 
 msgid "Last 20 events since the service started"
 msgstr "本次服务最近 20 条事件"
@@ -1189,6 +1237,9 @@ msgstr "本机 HTTPS 接收地址"
 msgid "Local time"
 msgstr "本地时间"
 
+msgid "Manage broadcast destinations"
+msgstr "管理直播目标"
+
 msgid "Manage connected devices only. You need your own approved mobile app and companion service. The standard Douyin app cannot receive these requests."
 msgstr "仅管理已接入的设备。需要自备获批的手机应用和配套服务，普通抖音 App 无法接收请求。"
 
@@ -1219,14 +1270,17 @@ msgstr "网络不可用"
 msgid "New destination name"
 msgstr "新目标配置名"
 
-msgid "New messages go to your PS5 (%s). Nothing is posted to Twitch chat."
-msgstr "新弹幕将发给 PS5（%s），不会发到 Twitch 聊天室。"
-
 msgid "Nickname %s"
 msgstr "昵称 %s"
 
+msgid "No additional app required"
+msgstr "无需另配平台应用"
+
 msgid "No app configured"
 msgstr "尚未配置应用"
+
+msgid "No app setup is needed for the same chat. You can add another source separately."
+msgstr "同一直播间无需再配置应用。也可以接入其他来源。"
 
 msgid "No callback service configured. Manually submit the callback received by the approved app."
 msgstr "未配置回调服务，请手动提交获批应用收到的回调。"
@@ -1243,20 +1297,20 @@ msgstr "手机上次联系超过 30 秒"
 msgid "No device online. Open the approved app on your phone and keep it in the foreground."
 msgstr "未找到在线设备。请在手机打开获批的应用并保持前台运行。"
 
+msgid "No incoming connection detected. Check the sender address. The PS5 may still be broadcasting externally. Check Control Center."
+msgstr "尚未收到连接，请核对发送设备地址。PS5 仍可能在对外直播，请在主机控制中心确认。"
+
 msgid "No input access rule found. Check the network and service status."
 msgstr "未发现输入访问规则。请检查网络和服务状态。"
 
-msgid "No listener or connection detected on port 11935 yet."
-msgstr "暂未发现 11935 监听或连接。"
+msgid "No need to enter a streaming URL or configure the same platform again."
+msgstr "无需再填写推流地址或重复配置同一平台。"
 
 msgid "No private IPv4 address available on the selected network. Check network settings."
 msgstr "所选网络暂时没有可用的私有 IPv4 地址，请核对网络设置。"
 
 msgid "No progress for two minutes. The app has requested an end to the broadcast it started. Check the network and platform permissions."
 msgstr "连续两分钟没有转推进度，已请求关闭插件创建的该场直播。请检查网络和平台权限。"
-
-msgid "No redirected connection yet. Check that the PS5 is broadcasting and its address matches the settings."
-msgstr "还没有收到重定向后的连接。请确认 PS5 已开始播送，且地址与配置一致。"
 
 msgid "No usable H.264 keyframe found, or the media format is incompatible."
 msgstr "未识别可转推的 H.264 关键帧或音视频不兼容。"
@@ -1318,14 +1372,14 @@ msgstr "再来一局吧"
 msgid "Only accepts Douyin chat sent by your own approved app. A channel ID or account alone cannot provide chat."
 msgstr "仅接收自备的获批应用发来的抖音弹幕。需要发送应用，无法只用房间号或账号连接。"
 
-msgid "Only an administrator can change PS5 chat settings."
-msgstr "只有管理员可以更改 PS5 弹幕设置。"
-
 msgid "Only applies to broadcasts started by this app. The app requests an end to the broadcast on timeout, pause or shutdown. Set to 0 to skip the wait."
 msgstr "仅适用于插件创建的直播。超时、暂停或停用插件时请求关播，填 0 不等待。"
 
 msgid "Only checks your nickname. It cannot start a broadcast, obtain a streaming URL or read chat."
 msgstr "只用于核对昵称，不能开播、获取推流地址或读取弹幕。"
+
+msgid "Only configure an app here if you want a separate platform connection."
+msgstr "仅在需要单独连接其他平台服务时配置应用。"
 
 msgid "Only devices you approve on the same LAN can connect."
 msgstr "只能连接同一局域网内经你确认的设备。"
@@ -1390,6 +1444,9 @@ msgstr "请通过可信的 HTTPS 地址直接打开此页。"
 msgid "Optional. Enter the HTTPS base URL of the companion service for automatic callbacks. Leave blank to submit callbacks manually."
 msgstr "选填。填配套服务的 HTTPS 根地址可自动接收授权结果。留空时手动提交回调。"
 
+msgid "Other automatic destinations will remain enabled: %s"
+msgstr "以下目标也将继续自动转推 %s"
+
 msgid "Output connection lost."
 msgstr "输出连接中断。"
 
@@ -1399,23 +1456,17 @@ msgstr "PS5 的局域网 IP"
 msgid "PS5 broadcast"
 msgstr "PS5 原生播送"
 
-msgid "PS5 broadcast reception is on. TCP traffic on port 1935 from the configured address is redirected to local port 11935."
-msgstr "已开启 PS5 原生播送接收：来自配置地址的 TCP 1935 会转到本机 11935。"
-
 msgid "PS5 chat bridge stopped"
 msgstr "PS5 弹幕桥未运行"
 
 msgid "PS5 chat connected"
 msgstr "PS5 聊天已连接"
 
-msgid "PS5 chat display is on. TCP traffic on port 6667 from the configured address stays local. No console messages go to Twitch chat."
-msgstr "已开启 PS5 弹幕显示：来自配置地址的 TCP 6667 会转到本机，主机弹幕不会发往 Twitch 聊天室。"
-
 msgid "PS5 chat unavailable"
 msgstr "PS5 弹幕暂不可用"
 
-msgid "Packets to local port 11935 that passed the source check — %d."
-msgstr "发往本机 11935 端口并通过来源检查的数据包共 %d 个。"
+msgid "PS5 comments stay on this router. Nothing is posted to Twitch chat."
+msgstr "PS5 聊天在本机处理，不会向 Twitch 聊天室发言。"
 
 msgid "Pairing code expires in %d s."
 msgstr "配对码还可用 %d 秒。"
@@ -1552,6 +1603,9 @@ msgstr "接收自备应用发送的抖音弹幕"
 msgid "Receive chat from an authorized service running on this router."
 msgstr "接收路由器上已授权的本地服务发送的弹幕。"
 
+msgid "Receive chat from this service"
+msgstr "接收弹幕"
+
 msgid "Receive chat with an approved Bilibili app"
 msgstr "用获批的 B 站应用接收弹幕"
 
@@ -1606,6 +1660,12 @@ msgstr "移除"
 msgid "Remove “%s” and its broadcast destination? Applying this change clears local authorization. Select a new chat source if it uses this configuration."
 msgstr "移除「%s」及其直播目标？应用后会清除本机授权。使用此配置的弹幕来源也需重新选择。"
 
+msgid "Replace chat source “%s” with this one"
+msgstr "将弹幕来源从“%s”换到这里"
+
+msgid "Replace video destination “%s” with this one"
+msgstr "将转推目标从“%s”换到这里"
+
 msgid "Request a connection to show this device address on the router’s Live Dashboard page."
 msgstr "申请后，路由器的「直播看板」管理页会收到这台设备的地址。"
 
@@ -1659,6 +1719,15 @@ msgstr "重试关播"
 
 msgid "Reuse this link for future broadcasts"
 msgstr "下次直播沿用这个链接"
+
+msgid "Review other automatic destinations before switching video output."
+msgstr "请先核对其他自动启用的直播目标，再切换视频去向。"
+
+msgid "Review settings"
+msgstr "核对设置"
+
+msgid "Review the settings, then select Save & Apply. Reset discards this draft."
+msgstr "尚未保存。核对后点「保存并应用」，或点「重置」放弃本次填写。"
 
 msgid "Revoke pairing"
 msgstr "撤销配对"
@@ -1732,9 +1801,6 @@ msgstr "选择设备或手动输入"
 msgid "Select an authorized app"
 msgstr "请选择已授权的应用"
 
-msgid "Select an authorized source to send new messages to PS5."
-msgstr "选择已获授权的弹幕来源，收到新消息后会推送到 PS5。"
-
 msgid "Select one device on the same subnet"
 msgstr "指定一台同网段设备"
 
@@ -1755,9 +1821,6 @@ msgstr "发送到电脑"
 
 msgid "Sender LAN IP address"
 msgstr "发送设备的局域网 IP"
-
-msgid "Sender missing from the neighbor table. Check that the device is online and verify its IP address."
-msgstr "邻居表中未找到发送端。请检查设备是否在线，并核对 IP 地址。"
 
 msgid "Sender started streaming"
 msgstr "发送端开始推流"
@@ -1792,20 +1855,20 @@ msgstr "设置局域网视频播放"
 msgid "Set up PS5 broadcast"
 msgstr "设置 PS5 播送"
 
+msgid "Set up PS5 chat"
+msgstr "设置 PS5 弹幕"
+
 msgid "Set up a Bilibili app"
 msgstr "配置哔哩哔哩应用"
 
 msgid "Set up a Bilibili app under Platforms and authorize the broadcaster, then select the app here."
 msgstr "请先到「平台接入」配置哔哩哔哩应用，授权主播账号后选择应用。"
 
+msgid "Set up another connection"
+msgstr "单独配置平台应用"
+
 msgid "Set up app"
 msgstr "配置应用"
-
-msgid "Set up chat"
-msgstr "去设置弹幕"
-
-msgid "Set up the PS5 video source first. You only need to start the broadcast on the console."
-msgstr "先设置 PS5 视频来源。设置好后，只需在主机上点「播送」。"
 
 msgid "Set up the app and authorize access"
 msgstr "配置应用与授权"
@@ -1897,6 +1960,9 @@ msgstr "推流地址"
 msgid "Streaming URL received"
 msgstr "已取得本场地址"
 
+msgid "Streaming address supplied by %s"
+msgstr "由 %s 提供推流地址"
+
 msgid "Streaming device LAN IP address"
 msgstr "推流设备的局域网 IP"
 
@@ -1921,11 +1987,11 @@ msgstr "临时转推视频"
 msgid "Temporary video relay — %s."
 msgstr "临时视频转推%s。"
 
+msgid "The Bilibili app does not have permission to read chat."
+msgstr "哔哩哔哩应用缺少直播间消息权限。"
+
 msgid "The PS5 chat connection changed. Check the broadcast and try again."
 msgstr "PS5 聊天连接已变化，请检查播送状态后重试。"
-
-msgid "The PS5 or broadcast changed. Check the current device and try again."
-msgstr "PS5 或直播场次已变化，请确认设备后重试。"
 
 msgid "The account does not match the Bilibili channel. Check the full channel ID or authorize the correct account."
 msgstr "账号与指定的 B 站直播间不符，请核对完整房间号或重新授权正确的账号。"
@@ -1947,9 +2013,6 @@ msgstr "回调与当前请求不匹配，请核对完整内容。"
 
 msgid "The callback service returned an unexpected response."
 msgstr "回调服务响应不匹配。"
-
-msgid "The current source is a streaming app. Select PS5 broadcast to use the console chat overlay."
-msgstr "当前使用推流软件。要在主机上看弹幕，请将视频来源改为「PS5 原生播送」。"
 
 msgid "The dashboard service is stopped. Check the settings for extra sources and second screens."
 msgstr "看板服务未运行，请检查「其他来源与副屏设置」。"
@@ -1999,6 +2062,9 @@ msgstr "收到画面后，这里会显示播放链接。"
 msgid "The previous action is still in progress. Try again shortly."
 msgstr "正在处理上一项操作，请稍后再试。"
 
+msgid "The receiver is not running. Check the video relay settings."
+msgstr "接收服务未运行，请检查视频转推设置。"
+
 msgid "The relay is off."
 msgstr "转推已关闭。"
 
@@ -2011,8 +2077,17 @@ msgstr "本场直播结束时，可自动清屏并断开设备。"
 msgid "The screen will clear and the device will disconnect if the broadcast stops or changes."
 msgstr "直播中断或切换时，将自动清屏并断开设备。"
 
+msgid "The sender changed. Confirm permission again and choose whether to show chat on this PS5."
+msgstr "发送设备已更换。请重新确认授权，并选择是否在这台 PS5 上看弹幕。"
+
 msgid "The sender stopped sending video frames."
 msgstr "发送端没有继续发送视频帧。"
+
+msgid "The sending device is connected. Verify the picture and sound at the destination."
+msgstr "发送设备已连接。请在接收端核对音画。"
+
+msgid "The source or destination changed. Confirm permission again."
+msgstr "来源或目标已更换，请重新确认授权。"
 
 msgid "The temporary relay only sends video. Set up a chat source to view messages on another screen."
 msgstr "临时转推只发送视频。要在副屏看弹幕，请先设置弹幕来源。"
@@ -2038,6 +2113,9 @@ msgstr "本次操作已超时，请重新发起。"
 msgid "This app requires JSON heartbeats (form data by default)"
 msgstr "此应用要求心跳使用 JSON（默认使用表单）"
 
+msgid "This broadcast destination is already configured."
+msgstr "这个直播目标已配置。"
+
 msgid "This broadcast has ended"
 msgstr "本场已结束"
 
@@ -2046,6 +2124,9 @@ msgstr "直播间已在直播中。插件不会接管或关闭已有直播。"
 
 msgid "This channel is offline"
 msgstr "房间未开播"
+
+msgid "This chat source is already configured."
+msgstr "这个弹幕来源已配置。"
 
 msgid "This destination requires your own approved mobile app and companion service. The standard Douyin app cannot respond."
 msgstr "此目标需要自备获批的手机应用和配套服务。普通抖音 App 无法响应。"
@@ -2085,9 +2166,6 @@ msgstr "请先试用示例弹幕，或在直播管理中接入本场弹幕。"
 
 msgid "Turn off End with this broadcast before starting a temporary video relay."
 msgstr "要临时转推视频，请先取消随直播结束的设置。"
-
-msgid "Turn off PS5 chat"
-msgstr "关闭 PS5 弹幕"
 
 msgid "URL expires in %d s"
 msgstr "地址剩余 %d 秒"
@@ -2137,6 +2215,9 @@ msgstr "使用平台提供的推流地址。"
 msgid "Use the system copy command to copy the selection."
 msgstr "请用系统的复制功能复制已选内容。"
 
+msgid "Use up to 8 destinations."
+msgstr "最多可设置 8 个直播目标。"
+
 msgid "Use up to 8 destinations. Names must contain 1 to 48 letters, digits or underscores."
 msgstr "最多管理 8 个目标。名称限 1 至 48 个字母、数字或下划线。"
 
@@ -2148,9 +2229,6 @@ msgstr "有效期至 %s"
 
 msgid "Verification pending"
 msgstr "待验证"
-
-msgid "Verify the server address on the sender. Even with a zero count, the PS5 may still be broadcasting externally. Check the console control center."
-msgstr "请核对发送端的接收地址。即使计数为零，PS5 仍可能在对外直播，请在主机控制中心确认。"
 
 msgid "Video interrupted or broadcast ended"
 msgstr "发送端视频中断或已停播"
@@ -2248,9 +2326,6 @@ msgstr "等待新弹幕…"
 msgid "Waiting for phone confirmation"
 msgstr "等待手机确认"
 
-msgid "Waiting for streaming software to connect to local port 11935."
-msgstr "等待推流软件连接本机 11935。"
-
 msgid "Waiting for the PS5 to connect to chat"
 msgstr "等待 PS5 连接弹幕"
 
@@ -2308,11 +2383,11 @@ msgstr "窗口与连接"
 msgid "You can enable both"
 msgstr "可同时开启"
 
-msgid "You have pending changes in LuCI. Apply or revert them before changing PS5 chat."
-msgstr "LuCI 还有待应用的更改。请先应用或撤销，再更改 PS5 弹幕。"
-
 msgid "Your channel ID"
 msgstr "自己的直播间号"
+
+msgid "Your current video output has been kept. Review the video destination before switching."
+msgstr "已保留原来的视频输出，请先核对视频去向再切换。"
 
 msgid "Your full numeric channel ID"
 msgstr "自己的完整数字房间号"

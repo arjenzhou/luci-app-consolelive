@@ -54,6 +54,8 @@ The local bundle includes Simplified Chinese. The management pages follow LuCI. 
 
 ### 3. Configure and Go Live in LuCI
 
+If an authorized local service opens a connection request, choose automatic video relay, chat, or both. Select **Review settings**, check the channel, device and permissions, then **Save & Apply**. The puzzle icon marks settings supplied by the service. You can skip entering a streaming URL or registering another app for the same channel.
+
 1. Open **Services → ConsoleLive → Live Management → Video relay**.
 2. Under **Receive video**, select **PS5 broadcast** and enter the **PS5's fixed LAN IP**. Open **Network settings** only to change the LAN.
    - For OBS or other streaming software, choose **OBS or similar (RTMP)**. After saving and applying, copy the server address from **Receive video**. Use `consolelive` as the stream key. Keep the platform key out of this field.
@@ -79,8 +81,8 @@ To send directly to one computer, open **Watch on your LAN → Advanced settings
 
 ## Read chat on your PS5
 
-1. Connect an authorized source in **Live Management → Chat display**, then select **Save & Apply**.
-2. Open **Live Dashboard** over HTTPS. Check the console address and select **Enable PS5 chat**. Chat from Live Management works with the dashboard service disabled and no paired device.
+1. Check the source in **Live Management → Chat display**. A puzzle icon identifies settings supplied by a service. If your source is already listed, skip the app setup for that channel.
+2. Turn on **Show chat on PS5** on the same page and select **Save & Apply**. **Live Dashboard** shows the connection status over HTTPS. Chat from Live Management works with the dashboard service disabled and no paired device.
 3. Once you have checked the media path and started broadcasting on the PS5, open **Control Center → Broadcast card → Display Chat**.
 
 **Chat sent to PS5** confirms that the router sent a message. Check your console or Remote Play client to see whether it displays the overlay. The router does not post to Twitch chat or render chat into the HTTP-FLV or UDP video.

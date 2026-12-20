@@ -418,6 +418,29 @@ class Destinations(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(t.temp)
         self.assertFalse(t.owned)
 
+    async def test_service_reference_is_local_and_scoped_to_open(self):
+        settings = dict(kind="external", broker="http://127.0.0.1:18087",
+                        broker_key="k" * 48, enabled="1")
+        for ref in ("", "a" * 24):
+            target = self.target(settings=dict(settings, service_ref=ref))
+            report = target.view()
+            self.assertNotIn(settings["broker_key"], json.dumps(report))
+            self.assertEqual(report.get("service_ref", ""), ref)
+            uid = str(uuid.uuid4())
+            target.broker_call = AsyncMock(side_effect=[{"state": "waiting"},
+                                                       {"state": "ready", "result": {"room_id": "own"}}])
+            await target.confirm("external", uid, target.generation)
+            first, second = target.broker_call.await_args_list
+            self.assertEqual(first.args, ("open", uid))
+            self.assertEqual(first.kwargs, {"kind": "external", **({"service_ref": ref} if ref else {})})
+            self.assertEqual(second.args, ("poll", uid))
+            self.assertFalse(second.kwargs)
+        for opts in ({"service_ref": "broken"}, {"service_ref": ["x"]},
+                     {"service_ref": "a" * 24, "broker": "https://callbacks.example"}):
+            target = self.target(settings={**settings, **opts})
+            self.assertTrue(target.setup_error)
+            self.assertNotIn("service_ref", target.view())
+
     async def test_unconfirmed_external_close_keeps_ownership(self):
         target = self.target(settings=dict(kind="external", broker="http://127.0.0.1:18087",
                                            broker_key="k" * 48, enabled="1"))

@@ -117,6 +117,42 @@ if [ "$(uci -q get consolelive.main.bili_chat)" = 1 ] || [ "$(uci -q get console
 	chat_sources=1
 fi
 json_add_boolean chat_sources "$chat_sources"
+# A local service may offer settings through the authenticated LuCI view.
+# This is a UI capability, independent of the live status of any destination.
+json_add_int connection_version 1
+# When the relay is off there is no studio report. Provide only the opaque
+# references of selected local services so a stopped relay does not look
+# unconfigured. Never export credentials, labels or addresses.
+if [ ! -S "$work/control.sock" ] && [ "$(uci -q get consolelive.main.mode)" = studio ]; then
+	refs=$(
+		. /lib/functions.sh
+		local_service() {
+			local kind enabled ref
+			config_get kind "$1" kind
+			config_get enabled "$1" enabled
+			[ "$kind" = external ] && [ "$enabled" = 1 ] || return 0
+			config_get ref "$1" service_ref
+			case "$ref" in
+				*[!a-f0-9]*) return 0 ;;
+			esac
+			[ "${#ref}" -ne 24 ] || printf '%s\n' "$ref"
+		}
+		config_load consolelive && config_foreach local_service target
+	)
+	if [ -n "$refs" ]; then
+		json_add_array saved_services
+		for ref in $refs; do json_add_string "" "$ref"; done
+		json_close_array
+	fi
+fi
+# Optional public correlation tag for a saved source. Never return its key.
+if [ "$(uci -q get consolelive.main.ext_chat)" = 1 ]; then
+	chat_ref=$(uci -q get consolelive.main.ext_chat_ref)
+	case "$chat_ref" in
+		*[!a-f0-9]*) ;;
+		*) [ "${#chat_ref}" -ne 24 ] || json_add_string ext_chat_ref "$chat_ref" ;;
+	esac
+fi
 http_installed=0
 [ ! -f /usr/libexec/consolelive-http.py ] || http_installed=1
 json_add_boolean http_installed "$http_installed"
