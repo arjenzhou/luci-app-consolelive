@@ -19,9 +19,6 @@ const getComments = rpc.declare({
 const getHostHints = rpc.declare({
 	object: 'luci-rpc', method: 'getHostHints', expect: { '': {} }
 });
-const canAccess = rpc.declare({
-	object: 'session', method: 'access', params: ['scope', 'object', 'function'], expect: { access: false }
-});
 
 function suggestHosts(field, hints) {
 	const choices = new Map();
@@ -208,34 +205,33 @@ function dashboard(statusOnly) {
 
 return view.extend({
 	addFooter() {
-		const footer = setup.formActions(this.super('addFooter', []));
-		// LuCI appends the contents of a DocumentFragment, not the fragment.
-		this.footer = footer.querySelector('.cbi-page-actions');
-		if (this.footer) this.footer.hidden = !!this.connecting;
-		return footer;
+		// Without the Map, LuCI would permanently disable the buttons based
+		// on the status menu. Let it inspect the mounted settings form.
+		if (this.connecting) return document.createDocumentFragment();
+		return setup.formActions(this.super('addFooter', []));
 	},
 
 	async load() {
 		const state = getStatus().catch(() => ({}));
-		const read = await canAccess('uci', 'consolelive', 'read').catch(() => false);
-		if (read !== true) {
-			connection.receive({denied:true});
-			return [await state, {}, false];
-		}
+		const blocked = await connection.access('read');
+		if (blocked) return [await state, {}, false, await connection.receive(blocked)];
 		const data = await Promise.all([state, getHostHints().catch(() => ({})),
 			uci.load('consolelive').then(() => !!uci.get('consolelive', 'main')).catch(() => false)]);
-		if (data[2] && window.location?.hash === '#connect') {
-			const write = L.hasViewPermission() && await canAccess('uci', 'consolelive', 'write').catch(() => false);
-			const changes = write === true && await uci.changes().catch(() => null);
-			const blocked = write !== true ? {denied:true} : !changes || Object.keys(changes).length
-				? {pending:true} : !data[0].state || ['streaming', 'stalled'].includes(data[0].state) ? {busy:true} : null;
-			data.push(await connection.receive(blocked));
+		if (window.location?.hash === '#connect') {
+			let issue = data[2] ? await connection.access('write') : {unavailable:true};
+			if (!issue) {
+				const changes = await uci.changes().catch(() => null);
+				if (!changes) issue = {unavailable:true};
+				else if (Object.keys(changes).length) issue = {pending:true};
+				else if (!data[0].state || ['streaming', 'stalled'].includes(data[0].state)) issue = {busy:true};
+			}
+			data.push(await connection.receive(issue));
 		}
 		return data;
 	},
 
 	render([initial, hints, settings, offer]) {
-		if (offer && settings) {
+		if (offer && (settings || offer.denied || offer.unavailable)) {
 			this.connecting = true;
 			const region = E('div');
 			region.appendChild(connection.review(offer, initial, async (filled, tab) => {
@@ -244,7 +240,7 @@ return view.extend({
 				const node = await this.render([initial, hints, settings]);
 				region.replaceChildren(node);
 				this.connecting = false;
-				if (this.footer) this.footer.hidden = false;
+				region.after(this.addFooter());
 				node.querySelector('.cl-review')?.focus();
 			}));
 			return region;
@@ -278,6 +274,8 @@ return view.extend({
 				const save = m.save.bind(m);
 				m.save = async (...args) => {
 					if (this.prefilled) {
+						const error = await connection.accessError();
+						if (error) throw new Error(error);
 						const [changes, state] = await Promise.all([uci.changes(), getStatus()]);
 						if (!changes || Object.keys(changes).length)
 							throw new Error(_('Apply or revert pending changes in LuCI, then reconnect.'));

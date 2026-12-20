@@ -84,7 +84,7 @@ class Form {
 
 const bindings = {
 	_: text => { assert.ok(Object.hasOwn(translations, text), text); return translations[text]; },
-	E: element, L: {resource: x => x, toArray: v => v || [], url: (...parts) => '/' + parts.join('/')},
+	E: element, L: {hasViewPermission: () => true, resource: x => x, toArray: v => v || [], url: (...parts) => '/' + parts.join('/')},
 	document: {createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
 	window: {addEventListener() {}}, requestAnimationFrame() {},
 	uci, form: {Map: Form}, widgets: {}, ui: {}, poll: {add(fn) { poller = fn; }},
@@ -128,7 +128,75 @@ async function saveRetryTest() {
 	assert.deepEqual(writes, [['set', 'consolelive', 'main', 'reuse_link', '1']]);
 }
 
-async function chatChoiceTest(offer, main) {
+async function connectAccessTest() {
+	for (const [menu, read, write, expected] of [
+		[false, true, true, 'allowed'], [true, true, true, 'allowed'],
+		[true, true, false, 'denied'], [false, true, false, 'denied'],
+		[null, true, true, 'denied'], [false, false, true, 'denied'],
+		[false, true, 'offline', 'unavailable'], [false, 'offline', true, 'unavailable'],
+		[false, true, undefined, 'unavailable'], [false, true, '1', 'unavailable']
+	]) {
+		const checked = [];
+		let loads = 0, transfers = 0;
+		const context = {
+			...bindings, L:{...bindings.L, hasViewPermission:() => menu},
+			window:{location:{hash:'#connect', protocol:'https:', origin:'https://router.example'},
+				addEventListener() {}, removeEventListener() {}, opener:{
+					postMessage(msg, origin, ports) {
+						assert.equal(origin, 'https://router.example');
+						if (msg.blocked) return assert.equal(ports, undefined);
+						transfers++;
+						ports[0].postMessage({allowed:true});
+						ports[0].close();
+					}
+				}},
+			uci:{load:async () => { loads++; }, get:() => ({}), changes:async () => ({})},
+			rpc:{declare:({object, method, filter, reject}) => async (scope, config, action) => {
+				if (method === 'status') return {state:'waiting'};
+				if (method !== 'access') return {};
+				assert.deepEqual([object, scope, config], ['session', 'uci', 'consolelive']);
+				checked.push(action);
+				const permission = action === 'read' ? read : write;
+				if (permission === 'offline') throw new Error('unavailable');
+				assert.equal(reject, true);
+				return filter({access:permission});
+			}}
+		};
+		context.window.top = context.window;
+		context.connection = load('consolelive/connection', context);
+		const view = load('view/consolelive', context);
+		const result = await view.load();
+		assert.equal(transfers, Number(expected === 'allowed'), 'menu=' + menu + ', config write=' + write);
+		assert.equal(result[3]?.[expected], true);
+		assert.equal(loads, Number(menu !== null && read === true));
+		assert.deepEqual(checked, menu === null ? [] : read === true ? ['read', 'write'] : ['read']);
+	}
+}
+
+async function connectionFooterTest() {
+	for (const filled of [true, false]) {
+		let finish, actions;
+		const view = load('view/consolelive', {
+			...bindings, history:{replaceState() {}}, location:{pathname:'/', search:''},
+			connection:{review(offer, initial, callback) { finish = callback; return element('div'); }}
+		});
+		const region = await view.render([{state:'waiting'}, {}, true, {}]);
+		const map = element('form'), footer = element('fragment');
+		// LuCI derives write access from the mounted form when it creates the buttons.
+		view.super = method => {
+			assert.equal(method, 'addFooter');
+			assert.equal(region.children[0], map);
+			return footer;
+		};
+		region.after = node => { assert.equal(actions, undefined); actions = node; };
+		assert.equal(view.addFooter().children.length, 0);
+		view.render = async () => map;
+		await finish(filled, filled ? 'chat' : undefined);
+		assert.equal(actions, footer);
+	}
+}
+
+async function chatChoiceTest(offer, main, writable) {
 	const draft = {};
 	const data = {
 		get: () => main, sections: () => [], changes: async () => ({}),
@@ -139,7 +207,9 @@ async function chatChoiceTest(offer, main) {
 		}
 	};
 	const { review } = load('consolelive/connection', {
-		...bindings, uci:data, window:{addEventListener() {}, removeEventListener() {}}
+		...bindings, uci:data, window:{addEventListener() {}, removeEventListener() {}},
+		L:{...bindings.L,hasViewPermission:() => false},
+		rpc:{declare:({filter}) => async (scope, config, action) => filter({access:action === 'read' || writable})}
 	});
 	const done = [];
 	const page = review(offer, {state:'waiting'}, (...args) => done.push(args));
@@ -160,6 +230,13 @@ async function chatChoiceTest(offer, main) {
 		assert.ok(!next.disabled);
 		assert.deepEqual(draft, {});
 		await next.click();
+		if (!writable) {
+			assert.deepEqual(done, []);
+			assert.deepEqual(draft, {});
+			assert.ok(chat.disabled && next.hidden);
+			assert.match(walk(page).find(n => n.attrs.role === 'alert').textContent, /无法修改直播管理设置/);
+			return;
+		}
 		assert.deepEqual(done, [[true, 'chat']]);
 		assert.deepEqual(draft, {ext_chat:'1', ext_chat_key:offer.chat,
 			ext_chat_ref:offer.ref, ext_chat_label:offer.label});
@@ -172,7 +249,8 @@ async function connectionsTest() {
 	const { plan, fill, receive } = bindings.connection;
 	const offer = {ref:'a'.repeat(24), label:'Room 1', port:18087, video:'v'.repeat(48), chat:'c'.repeat(64)};
 	const relay = {approved:'1', enabled:'1', mode:'http', http_scope:'device', ps5_chat:'0', bili_chat:'1'};
-	await chatChoiceTest(offer, relay);
+	await chatChoiceTest(offer, relay, true);
+	await chatChoiceTest(offer, relay, false);
 	const endpoint = 'http://127.0.0.1:18087';
 	const invalid = [{ref:'abc'}, {ref:[offer.ref]}, {video:'bad'}, {chat:offer.video}, {label:'<script>'},
 		{label:'\u202eExample'}, {label:' '.repeat(49)}, {port:'18087'}, {port:1023}, {port:65536},
@@ -265,6 +343,8 @@ async function connectionsTest() {
 
 async function test() {
 	for (const name of ['setup', 'studio', 'accounts', 'connection']) bindings[name] = load('consolelive/' + name);
+	await connectAccessTest();
+	await connectionFooterTest();
 	await connectionsTest();
 	await saveRetryTest();
 	const page = load('view/consolelive');

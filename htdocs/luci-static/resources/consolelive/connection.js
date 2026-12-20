@@ -1,7 +1,35 @@
 'use strict';
 'require baseclass';
+'require rpc';
 'require uci';
 'require consolelive.setup as setup';
+
+const canAccess = rpc.declare({
+	object:'session', method:'access', params:['scope', 'object', 'function'],
+	filter:result => result?.access, reject:true
+});
+
+// The menu depends on the status group, which has no write operation.
+// LuCI's form checks the UCI file itself. Use that same scope here and
+// keep an inaccessible menu distinct from a visible, read-only menu.
+async function access(action) {
+	if (L.hasViewPermission() == null) return {denied:true};
+	const allowed = await canAccess('uci', 'consolelive', action).catch(() => null);
+	if (allowed === true) return null;
+	return allowed === false ? {denied:true} : {unavailable:true};
+}
+
+function accessMessage(issue) {
+	if (issue?.denied)
+		return _('This LuCI account cannot edit Live Management settings. Sign in with an account that can edit them and reconnect.');
+	if (issue?.unavailable)
+		return _('Could not check access to Live Management settings. Refresh LuCI and reconnect.');
+	return '';
+}
+
+async function accessError() {
+	return accessMessage(await access('read') || await access('write'));
+}
 
 // A local service can offer a draft for the two existing connections. Only
 // accept an explicit, same-origin HTTPS handoff. No secrets in URLs, storage,
@@ -102,18 +130,18 @@ function fill(data, main, offer, review, video, chat) {
 }
 
 function review(offer, initial, finish) {
-	const main = { ...uci.get('consolelive', 'main') };
-	const targets = uci.sections('consolelive', 'target');
+	const blocked = accessMessage(offer);
+	const main = blocked ? {} : { ...uci.get('consolelive', 'main') };
+	const targets = blocked ? [] : uci.sections('consolelive', 'target');
 	const config = plan(offer, main, targets);
 	const next = E('button', { type:'button', class:'cl-primary' }, _('Review settings'));
 	const cancel = E('button', { type:'button' }, _('Back to Live Management'));
 	const note = E('p', { role:'alert' });
 	const choices = [];
 	const active = ['streaming', 'stalled'].includes(initial.state);
-	const message = offer.denied ? _('Administrator permission is required to connect a service.') :
-		offer.pending ? _('Apply or revert pending changes in LuCI, then reconnect.') :
+	const message = blocked || (offer.pending ? _('Apply or revert pending changes in LuCI, then reconnect.') :
 		!initial.state ? _('Could not get status') :
-		active ? _('End the current broadcast before changing connections.') : config.error;
+		active ? _('End the current broadcast before changing connections.') : config.error);
 	function option(label, reason, done) {
 		if (reason || done) {
 			choices.push(E('p', {}, reason || done));
@@ -150,7 +178,7 @@ function review(offer, initial, finish) {
 		clearTimeout(timer);
 		window.removeEventListener('pagehide', cleanup);
 	};
-	const timer = setTimeout(() => {
+	const timer = next.hidden ? null : setTimeout(() => {
 		cleanup();
 		note.textContent = _('Connection request expired or invalid. Start again from the service.');
 	}, 120000);
@@ -161,6 +189,13 @@ function review(offer, initial, finish) {
 		pending = true;
 		refresh();
 		try {
+			const error = await accessError();
+			if (expired) return;
+			if (error) {
+				cleanup();
+				note.textContent = error;
+				return;
+			}
 			const changes = await uci.changes();
 			if (expired) return;
 			if (!changes || Object.keys(changes).length) {
@@ -186,4 +221,4 @@ function review(offer, initial, finish) {
 	]);
 }
 
-return baseclass.extend({ receive, plan, fill, review });
+return baseclass.extend({ access, accessError, receive, plan, fill, review });

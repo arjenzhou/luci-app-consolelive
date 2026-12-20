@@ -97,9 +97,6 @@ msgstr "最多添加 30 项"
 msgid "Address on this LAN"
 msgstr "本局域网地址"
 
-msgid "Administrator permission is required to connect a service."
-msgstr "连接服务需要管理员权限。"
-
 msgid "Administrator permissions are required to set up platforms."
 msgstr "设置平台接入需要管理员权限。"
 
@@ -747,6 +744,9 @@ msgstr "将密钥复制到获批应用，用后清空剪贴板。2 分钟内发�
 
 msgid "Copy title"
 msgstr "复制标题"
+
+msgid "Could not check access to Live Management settings. Refresh LuCI and reconnect."
+msgstr "暂时无法核对直播管理权限。请刷新路由器管理页后重新连接。"
 
 msgid "Could not confirm that the broadcast started. Check the platform. Clear this record only after confirming the channel is offline."
 msgstr "无法确认开播结果。请到平台核实。确认未开播或已结束后，再清除本次记录。"
@@ -2097,6 +2097,9 @@ msgstr "密钥只显示一次。需要新密钥时，请停止接入后重新申
 
 msgid "These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends."
 msgstr "所有已开启的来源共用这些设置。只显示正文，停播后清除。"
+
+msgid "This LuCI account cannot edit Live Management settings. Sign in with an account that can edit them and reconnect."
+msgstr "当前路由器账号无法修改直播管理设置。请使用有配置权限的管理员账号登录后重新连接。"
 
 msgid "This account can only view status. Pairing a device requires administrator permissions."
 msgstr "当前账号只能查看状态。配对设备需要管理员权限。"
