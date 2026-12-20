@@ -43,6 +43,9 @@ while IFS= read -r source; do
     install -D -m "$mode" "$source" "$tmp/tree/$dest"
 done < scripts/package-files
 
+# Exercise the LuCI files actually selected for this local package.
+node tests/luci.js "$tmp/tree/www/luci-static/resources"
+
 # Use LuCI's native compiler for the single-package distribution. The LuCI
 # feed builds its own separate language packages from Weblate instead.
 python3 -IB viewer_i18n.py locales "$tmp/tree/www/livepanel/screen.js"

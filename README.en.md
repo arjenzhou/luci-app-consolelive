@@ -144,6 +144,8 @@ Newly joined players and relay targets wait for the next video keyframe before o
 
 Building and running the full test suite requires Linux, Python 3.11 or later, websockets, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Dashboard loopback tests also need [libavformat 60 or 63](docs/panel.md). Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
 
+For local packages, `build.sh` uses Node.js to run the [interaction tests](tests/luci.js) on the staged LuCI scripts. A failure stops the build before it produces a new package. This check adds no Node.js requirement to the router or the LuCI feed build.
+
 Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
 
 ```sh

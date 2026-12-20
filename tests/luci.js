@@ -7,7 +7,7 @@ const path = require('node:path');
 const catalog = fs.readFileSync(path.join(__dirname, '../locales/zh_Hans/consolelive.po'), 'utf8');
 const translations = Object.fromEntries(Array.from(catalog.replace(/"\r?\n"/g, '')
 	.matchAll(/^msgid (".+")\r?\nmsgstr (".+")$/gm), m => [JSON.parse(m[1]), JSON.parse(m[2])]));
-const root = path.join(__dirname, '../htdocs/luci-static/resources');
+const root = process.argv[2] || path.join(__dirname, '../htdocs/luci-static/resources');
 const fields = new Map();
 const values = {};
 const calls = [];
@@ -33,7 +33,7 @@ function element(name, attrs = {}, content = []) {
 		prepend(...nodes) { this.children.unshift(...nodes); },
 		replaceChildren(...nodes) { this.children = nodes; },
 		querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
-		addEventListener(event, handler) { if (['click', 'input', 'toggle'].includes(event)) this[event] = handler; },
+		addEventListener(event, handler) { if (['click', 'input', 'change', 'toggle'].includes(event)) this[event] = handler; },
 		getContext() { return null; }
 	};
 }
@@ -97,9 +97,9 @@ const bindings = {
 	}; }},
 	baseclass: {extend: x => x}, view: {extend: x => x}
 };
-function load(file) {
+function load(file, context = bindings) {
 	const body = fs.readFileSync(path.join(root, file + '.js'), 'utf8');
-	return new Function(...Object.keys(bindings), body)(...Object.values(bindings));
+	return new Function(...Object.keys(context), body)(...Object.values(context));
 }
 
 async function saveRetryTest() {
@@ -128,10 +128,51 @@ async function saveRetryTest() {
 	assert.deepEqual(writes, [['set', 'consolelive', 'main', 'reuse_link', '1']]);
 }
 
+async function chatChoiceTest(offer, main) {
+	const draft = {};
+	const data = {
+		get: () => main, sections: () => [], changes: async () => ({}),
+		set(config, id, name, value) {
+			assert.equal(config, 'consolelive');
+			assert.equal(id, 'main');
+			draft[name] = value;
+		}
+	};
+	const { review } = load('consolelive/connection', {
+		...bindings, uci:data, window:{addEventListener() {}, removeEventListener() {}}
+	});
+	const done = [];
+	const page = review(offer, {state:'waiting'}, (...args) => done.push(args));
+	const [next, cancel] = page.lastElementChild.children;
+	try {
+		// An existing service supplies the credentials. Only ask which
+		// capabilities to use, with neither selected on the user's behalf.
+		const walk = node => typeof node === 'object' ? [node, ...node.children.flatMap(walk)] : [];
+		const inputs = walk(page).filter(n => n.name === 'input');
+		assert.deepEqual(inputs.map(n => n.attrs.type), ['checkbox', 'checkbox']);
+		assert.ok(inputs.every(n => !n.checked && !('checked' in n.attrs)));
+		assert.ok(next.disabled);
+		assert.deepEqual(draft, {});
+		const choice = walk(page).find(n => n.name === 'label' && n.children.includes('接收弹幕'));
+		const chat = choice.children[0];
+		chat.checked = true;
+		chat.change();
+		assert.ok(!next.disabled);
+		assert.deepEqual(draft, {});
+		await next.click();
+		assert.deepEqual(done, [[true, 'chat']]);
+		assert.deepEqual(draft, {ext_chat:'1', ext_chat_key:offer.chat,
+			ext_chat_ref:offer.ref, ext_chat_label:offer.label});
+	} finally {
+		if (!next.hidden) cancel.click();
+	}
+}
+
 async function connectionsTest() {
 	const { plan, fill, receive } = bindings.connection;
 	const offer = {ref:'a'.repeat(24), label:'Room 1', port:18087, video:'v'.repeat(48), chat:'c'.repeat(64)};
 	const relay = {approved:'1', enabled:'1', mode:'http', http_scope:'device', ps5_chat:'0', bili_chat:'1'};
+	await chatChoiceTest(offer, relay);
 	const endpoint = 'http://127.0.0.1:18087';
 	const invalid = [{ref:'abc'}, {ref:[offer.ref]}, {video:'bad'}, {chat:offer.video}, {label:'<script>'},
 		{label:'\u202eExample'}, {label:' '.repeat(49)}, {port:'18087'}, {port:1023}, {port:65536},

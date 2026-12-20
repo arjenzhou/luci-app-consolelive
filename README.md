@@ -134,6 +134,8 @@ sh ./install.sh
 
 构建与完整测试需要 Linux、Python 3.11 或更高版本、websockets、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与 `apk-tools` 3。看板回环测试还需要 [libavformat 60 或 63](docs/panel.md)。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
 
+`build.sh` 在本地用 Node.js 对待打包的 LuCI 脚本运行[交互测试](tests/luci.js)。失败时停止生成新包。路由器和 LuCI feed 构建无需为此安装 Node.js。
+
 本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
 
 ```sh
