@@ -17,7 +17,7 @@
 
 2026 年 12 月 20 日另核对了[PS5 播送功能卡](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)和[Remote Play 使用限制](https://www.playstation.com/zh-hans-cn/support/games/ps4-remote-play-connection-troubleshooting/)。前者提供「显示聊天」，后者将同时播送的限制列在遥控 PS4 主机的场景。两份说明均未保证每个 PS5 串流客户端都能显示主机聊天层。实机验收时分别核对主机本地画面和串流端能否看到同一条获准的新消息，记录固件和客户端版本，避免记录聊天正文或身份。无需为此配对副屏。
 
-本地可以独立研究自有 PlayStation 的视频输入，不要求先获得索尼合作资质。涉及其他服务的步骤仍要单独核实，例如 [Twitch 的标准推流地址](https://dev.twitch.tv/docs/video-broadcast/)包含开播授权密钥。本机不接管这类认证会话，只按配置的来源地址接收被转到本机 11935 的媒体连接。项目例外范围见[合规记录](compliance.md#playstation-输入的本地开发范围)。
+ConsoleLive 与索尼集团及 Sony Interactive Entertainment 无隶属或合作关系。下述兼容性记录不代表厂商认可。涉及其他服务的步骤仍要单独核实，例如 [Twitch 的标准推流地址](https://dev.twitch.tv/docs/video-broadcast/)包含开播授权密钥。本机不接管这类认证会话，只按配置的来源地址接收被转到本机 11935 的媒体连接。使用条件和实机验证范围见[合规记录](compliance.md#playstation-输入的本地开发范围)。
 
 1. 仅安装此项目软件包，预先配置好去向。在主机上点原生「播送」后，路由器能持续收到并播放本场画面和声音。无需另点 LuCI 或使用遥控操作。普通编码器的回环测试仅验证后续分发。
 2. 仅局域网观看时，音视频留在局域网。指定第三方直播平台时，只有用户选中并获准的目标收到音视频。依据目标配置和可核实的发送记录分别确认主机和路由器的实际去向。仅凭本机端口没有数据包，无法证明 Twitch 没有收到音视频。

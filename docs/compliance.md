@@ -23,9 +23,11 @@
 
 ## PlayStation 输入的本地开发范围
 
-项目允许在自有 PlayStation 上研究[原生播送接入](platform-research.md#ps5-原生播送)，即使没有索尼合作资质或公开接收接口。此例外仅适用于主机端输入的本地开发。实际操作设备或账号仍需用户授权。内容权利、凭据保护、第三方平台、数据处理和公开发布仍按原要求核对。当前版本通过路由器把配置来源的 TCP 1935 媒体连接转到本机 11935，并阻断同来源直连 1935 的转发流量，主机无需修改。实际音视频去向须按[实机验收条件](platform-research.md#ps5-原生播送)核实。
+ConsoleLive 是独立开源项目，与索尼集团及 Sony Interactive Entertainment 无隶属或合作关系，未获其赞助、认证或背书。PlayStation 和 PS5 仅用于说明兼容性，见[商标声明](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/)。
 
-[索尼播送说明](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)介绍受支持的播送和聊天方式。[产品软件许可协议](https://www.playstation.com/zh-hans-hk/legal/product-ssla/)对未授权软硬件及规避安全措施有限制。项目内部决定不改变平台条款，实际账号需核对所在地区的条款。
+离线测试使用模拟输入。操作真实设备、网络或账号前须取得相应授权，并分别核实适用条款、内容权利、凭据保护、数据处理和公开发布条件。当前版本通过路由器把配置来源的 TCP 1935 媒体连接转到本机 11935，并阻断同来源直连 1935 的转发流量，主机无需修改。实际音视频去向须按[实机验收条件](platform-research.md#ps5-原生播送)核实。
+
+[索尼播送说明](https://www.playstation.com/zh-hans-cn/support/games/ps5-stream-gameplay-broadcast/)介绍受支持的播送和聊天方式。[产品软件许可协议](https://www.playstation.com/zh-hans-hk/legal/product-ssla/)对未授权软硬件及规避安全措施有限制。使用前须核对设备及账号所在地区适用的条款。无法确认授权时，应停用相关功能。
 
 ## 第三方平台和内容
 

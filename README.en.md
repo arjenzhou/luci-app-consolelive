@@ -4,6 +4,8 @@
 
 **No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt 25.12 router (OBS and other LAN streaming software are supported too), distribute the stream unchanged to LAN devices, or relay it to third-party platforms you are authorized to stream to.
 
+**Independent project** — ConsoleLive is independent of Sony Group Corporation and Sony Interactive Entertainment. Neither company sponsors, certifies, or endorses this project. PlayStation and PS5 are [trademarks or registered trademarks](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/) of Sony Interactive Entertainment Inc. and are used here only to describe compatibility.
+
 ## What It Does
 
 - **Native PS5 broadcast capture** uses local routing for TCP 1935 media connections from the configured PS5 and blocks direct forwarding on that port. Verify the [actual media path](docs/platform-research.md#ps5-原生播送) on your console and router.
@@ -169,6 +171,8 @@ python3 -B tests/lan.py
 
 ## Usage Notice and License
 
-This project only provides LAN audio/video reception, relay, and local display tools. It does not grant any broadcast permission on third-party platforms or rights to redistribute third-party content. Users must obtain the necessary authorizations and comply with applicable laws, regulations, and platform rules.
+Use ConsoleLive only on devices and networks you are authorized to manage. Before broadcasting, relaying, or displaying content, check your permissions and comply with applicable laws, platform terms, and content licenses. The software grants no broadcast or redistribution rights. You are responsible for your actions and the content you share under applicable law.
+
+The software is provided as is. Console firmware or service changes may affect compatibility. The warranty disclaimer and limits of liability in [sections 7 and 8 of the Apache License 2.0](LICENSE) apply subject to any liability that applicable law does not allow to be excluded or limited.
 
 Licensed under the [Apache License 2.0](LICENSE).
