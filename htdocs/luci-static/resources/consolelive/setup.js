@@ -408,9 +408,9 @@ function layout(section, accounts, select) {
 						take('ext_chat', 'ext_chat_key'))
 				])
 			]);
-			const consoleOutput = E('div', {class:'cl-fields cl-chat-shared cl-ps5'}, take('ps5_chat'));
+			const consoleOutput = E('div', {class:'cl-fields cl-chat-shared cl-ps5'}, take('ps5_chat', 'ps5_names'));
 			const shared = fields(_('Chat filters'), [...take('blocked'),
-				E('p', { class: 'cl-local-note' }, _('These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends.'))]);
+				E('p', { class: 'cl-local-note' }, _('Filters apply to all active sources. Chat is cleared when the broadcast ends.'))]);
 			shared.classList.add('cl-chat-shared');
 			if (saved.chat && !saved.official) {
 				const summary = serviceInfo(saved.chatLabel ? _('Chat from %s').format(saved.chatLabel) : _('Chat from a local service'),

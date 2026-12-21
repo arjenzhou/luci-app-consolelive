@@ -143,3 +143,13 @@ config target 'backup'
 ## 实现位置
 
 [账号服务](../root/usr/libexec/consolelive_accounts.py)通过本机管理套接字处理登录。已启用的多平台服务继续管理对应的开放平台授权。[媒体入口](../root/usr/libexec/consolelive)管理防火墙和子进程。[直播管理](../root/usr/libexec/consolelive_studio.py)读取应用后的目标配置，按名称单独重建变更项。[会话管理](../root/usr/libexec/consolelive_targets.py)处理授权、关播归属与重试。[平台接口](../root/usr/libexec/consolelive_platforms.py)实现 OAuth、签名和回调校验。[LuCI 控制区](../htdocs/luci-static/resources/consolelive/studio.js)通过有写权限的 rpcd 方法提交操作。
+
+## 只转推当前 PS5 播送
+
+在「局域网观看」使用 HTTP-FLV 或「多平台或临时地址」接收 PS5 画面时，已授权的管理员可通过同源 HTTPS 页面为本场指定一个本机开播服务。直播管理显示本场状态，可单独停止该路。局域网观看范围、已有转推目标和下一次播送的设置保持不变。断流会立即请求结束该路，不沿用多平台的等待时间。若关播未确认，请在直播平台核实。
+
+本机管理页可通过 `consolelive.connection` 的 `canBroadcast()` 检查当前用户的控制权限。用户确认接收方和本场音视频用途后，调用 `broadcast(ref, session, {port, key, approved: true})`。其中 `session` 来自正在播送的状态，`ref` 为 24 位小写十六进制服务标识。仅连接回环地址的指定端口，沿用外部开播服务协议。返回的 `revision` 仅能与该标识一起用于 `broadcast(ref, revision)` 停止本场。服务状态见 `studio.once`。不创建持久目标。
+
+## 临时空间不足
+
+临时空间低于 8 MiB 时管理页提示检查日志。先检查占用增长的服务及其日志轮换。删除仍在写入的日志后，进程可能继续占用空间。请通过对应服务处理，避免整体清空临时目录。播放链接、进度或状态快照暂时写不进去时，接收端保留现有音视频通路并在后续更新时重试。启动所需的文件、开播记录和其他系统服务仍需要可用空间。

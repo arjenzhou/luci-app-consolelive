@@ -2095,8 +2095,8 @@ msgstr "临时转推只发送视频。要在副屏看弹幕，请先设置弹幕
 msgid "The token is only shown once. To get another token, stop receiving and request access again."
 msgstr "密钥只显示一次。需要新密钥时，请停止接入后重新申请。"
 
-msgid "These settings apply to all active sources. Only message text is shown and it is cleared when the broadcast ends."
-msgstr "所有已开启的来源共用这些设置。只显示正文，停播后清除。"
+msgid "Filters apply to all active sources. Chat is cleared when the broadcast ends."
+msgstr "所有已开启的来源共用这些过滤规则。停播后清除弹幕。"
 
 msgid "This LuCI account cannot edit Live Management settings. Sign in with an account that can edit them and reconnect."
 msgstr "当前路由器账号无法修改直播管理设置。请使用有配置权限的管理员账号登录后重新连接。"
@@ -2397,3 +2397,12 @@ msgstr "自己的完整数字房间号"
 
 msgid "qrencode is missing. Use the link to authorize."
 msgstr "缺少 qrencode，授权时请使用链接。"
+
+msgid "Router temporary storage is almost full. Check log sizes and free up space. Live status may be delayed."
+msgstr "路由器临时空间即将耗尽，直播状态可能延迟。请检查日志大小并释放空间。"
+
+msgid "Show viewer names on PS5"
+msgstr "在 PS5 显示观众昵称"
+
+msgid "Use public names from external chat on PS5 only. Missing names appear as Viewer."
+msgstr "仅在 PS5 上显示外部弹幕提供的公开昵称。没有昵称时显示 Viewer。"

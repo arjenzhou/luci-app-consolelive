@@ -471,7 +471,12 @@ class Target:
         self.state = "checking"
         # Record the request before sending it. The companion can race a local
         # cancellation while its private SDK is showing a confirmation dialog.
-        self.record(id=uid, room_id="")
+        try:
+            self.record(id=uid, room_id="")
+        except OSError:
+            # No open was sent. Do not try to close a job that never existed.
+            self.owned = None
+            raise Problem("storage") from None
         result = await self.confirm(self.kind, uid, generation, title=self.title, area=self.area,
                                     label=self.label)
         self.check(generation)

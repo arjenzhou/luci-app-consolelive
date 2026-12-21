@@ -284,7 +284,7 @@ nft() { :; }
         view = acl["luci-app-consolelive"]["read"]["ubus"]["consolelive"]
         control = acl["luci-app-consolelive-admin"]["write"]["ubus"]["consolelive"]
         self.assertEqual(set(view), {"status", "diagnose", "comments", "studio"})
-        self.assertEqual(set(control), {"account", "control"})
+        self.assertEqual(set(control), {"account", "control", "pair_chat"})
         self.assertEqual(set(json.loads(methods)), set(view + control))
 
     def test_comments_only_for_live_session(self):

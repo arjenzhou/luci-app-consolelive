@@ -210,6 +210,61 @@ class Destinations(unittest.IsolatedAsyncioTestCase):
         self.studio.revisions[name] = "current"
         return t
 
+    async def test_session_broadcast(self):
+        studio = self.studio
+        src = studio.source
+        src.session, src.rate = str(uuid.uuid4()), 0
+        ref, key = secrets.token_hex(12), secrets.token_hex(32)
+        data = dict(action="broadcast", profile=ref, revision=src.session,
+                    value=json.dumps(dict(approved=True, port=18087, key=key)))
+        with self.assertRaises(Problem):
+            studio.command(data)
+        studio.ps5 = studio.local_only = True
+        for change in [dict(revision="old"), dict(profile="../"), dict(value="{}"),
+                       dict(value=json.dumps(dict(approved=False, port=18087, key=key)))]:
+            with self.assertRaises(Problem):
+                studio.command({**data, **change})
+        result = studio.command(data)
+        target = studio.targets[studio.once]
+        target.broker_call = AsyncMock()
+        with self.assertRaises(Problem):
+            studio.command(data)
+        with self.assertRaises(Problem):
+            studio.command(dict(data, action="end_broadcast", revision="old"))
+        studio.report()
+        info = (self.work / "studio").read_text()
+        self.assertNotIn(key, info)
+        self.assertFalse(json.loads(info)["active"])
+        self.assertEqual(json.loads(info)["once"]["revision"], result["revision"])
+        studio.command(dict(data, action="end_broadcast", **result))
+        studio.lost_input()
+        studio.new_input()
+        self.assertFalse(target.wanted)
+        target.retire()
+        await studio.tasks[studio.once]
+        target.broker_call.assert_not_called()
+
+    async def test_full_runtime_recovers_but_does_not_open_untracked_jobs(self):
+        import errno
+        relay = Relay("127.0.0.1", "127.0.0.2", self.work)
+        relay.header = b"FLV"
+        full = OSError(errno.ENOSPC, "no space")
+        with patch("consolelive_flv.atomic", side_effect=full):
+            relay.track(b"video", True, True)
+            self.assertTrue(relay.online and relay.http_dirty and relay.session_dirty)
+        relay.sample_time -= 3
+        relay.track(b"video", False, True)
+        for name in ("http", "session", "progress"):
+            self.assertTrue((self.work / name).is_file())
+        relay.disconnect()
+        target = self.target(settings=dict(kind="external", broker="http://127.0.0.1:18087",
+                                           broker_key=secrets.token_hex(32), enabled="1"))
+        target.broker_call = AsyncMock()
+        with patch("consolelive_targets.atomic", side_effect=full), self.assertRaises(Problem):
+            await target.step()
+        self.assertIsNone(target.owned)
+        target.broker_call.assert_not_called()
+
     def fake_bili(self):
         t = self.target()
         t.account.room = Mock(return_value=ROOM)

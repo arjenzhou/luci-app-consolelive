@@ -192,6 +192,7 @@ function dashboard(statusOnly) {
 		source.textContent = details.filter(Boolean).join('  ');
 		source.hidden = !source.textContent;
 		const missing = [];
+		if (r.low_space) missing.push(_('Router temporary storage is almost full. Check log sizes and free up space. Live status may be delayed.'));
 		if (r.http_installed === false) missing.push(_('Video service component missing'));
 		if (r.installed === false) missing.push(_('Chat component missing'));
 		hint.textContent = missing.join('  ');
@@ -261,7 +262,7 @@ return view.extend({
 			manager.refresh();
 			const page = E('div', { class: 'cl-page' }, [
 				E('link', { rel: 'stylesheet', href: L.resource('consolelive/consolelive.css') }),
-				display.node, manager.root, node
+				display.node, manager.single, manager.root, node
 			]);
 			if (this.prefilled) {
 				const draft = E('p', {class:'cl-next cl-review', role:'status', tabindex:'-1'},
@@ -503,6 +504,7 @@ return view.extend({
 			if (this.map.data.get('consolelive', id, 'ext_chat_key') !== value) {
 				this.map.data.unset('consolelive', id, 'ext_chat_ref');
 				this.map.data.unset('consolelive', id, 'ext_chat_label');
+				this.map.data.set('consolelive', id, 'ps5_names', '0');
 			}
 			return writeKey.call(this, id, value);
 		};
@@ -511,6 +513,11 @@ return view.extend({
 		ps5Chat.depends('ps5_redirect', '1');
 		ps5Chat.default = '0';
 		ps5Chat.rmempty = false;
+		const names = chat(form.Flag, 'ps5_names', _('Show viewer names on PS5'),
+			_('Use public names from external chat on PS5 only. Missing names appear as Viewer.'));
+		names.depends({ ps5_redirect: '1', ps5_chat: '1', ext_chat: '1' });
+		names.default = '0';
+		names.rmempty = false;
 		o = chat(form.Value, 'blocked', _('Blocked words'), _('Separate words with commas. Messages containing any of these words will be discarded.'));
 		o.depends('bili_chat', '1');
 		o.depends('ext_chat', '1');

@@ -394,8 +394,10 @@ async function test() {
 	for (const n of ['1', '8', '32']) assert.equal(limit.validate('main', n), true);
 	for (const n of ['', '0', '01', '33', '2.5', '-2']) assert.notEqual(limit.validate('main', n), true);
 	assert.deepEqual([...fields.values()].filter(f => f.tab === 'chat').map(f => f.option),
-		['bili_chat', 'bili_profile', 'ext_chat', 'ext_chat_key', 'ps5_chat', 'blocked']);
+		['bili_chat', 'bili_profile', 'ext_chat', 'ext_chat_key', 'ps5_chat', 'ps5_names', 'blocked']);
 	assert.equal(fields.get('ps5_chat').default, '0');
+	assert.equal(fields.get('ps5_names').default, '0');
+	assert.deepEqual(fields.get('ps5_names').deps, [[{ps5_redirect:'1',ps5_chat:'1',ext_chat:'1'}]]);
 	assert.deepEqual(fields.get('bili_chat').deps, []);
 	assert.deepEqual(fields.get('ext_chat').deps, []);
 	assert.deepEqual(fields.get('bili_profile').deps, [['bili_chat', '1']]);

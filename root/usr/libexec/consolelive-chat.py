@@ -197,12 +197,13 @@ class ExternalIngest:
 
 
 class Bridge:
-    def __init__(self, work, irc=None, *, bili_enabled=True, ext_enabled=False, mirror=push_livepanel, blocked=None):
+    def __init__(self, work, irc=None, *, bili_enabled=True, ext_enabled=False, ps5_names=False, mirror=push_livepanel, blocked=None):
         self.work = work
         self.irc = irc
         self.mirror = mirror
         self.bili_enabled = bool(bili_enabled)
         self.ext_enabled = bool(ext_enabled)
+        self.ps5_names = bool(irc and ext_enabled and ps5_names)
         self.profile = option("bili_profile") if self.bili_enabled else ""
         self.blocked = option("blocked") if blocked is None else blocked
         self.origins = {}
@@ -253,12 +254,12 @@ class Bridge:
             self._send("account", "heartbeat")
             self.account_due = now + 30
 
-    def _to_console(self, text):
-        if self.irc and self.irc.publish(text):
+    def _to_console(self, text, name=""):
+        if self.irc and (self.irc.publish(text, name) if name else self.irc.publish(text)):
             self.ps5_sent = True
 
-    def _fanout(self, text, event_id="", source="account"):
-        self._to_console(text)
+    def _fanout(self, text, event_id="", source="account", name=""):
+        self._to_console(text, name)
         self._send(source, "comment", id=event_id, text=text)
 
     def from_panel(self, data):
@@ -303,12 +304,15 @@ class Bridge:
         if op == "heartbeat":
             self._send("ext", "heartbeat")
             self.report()
-            return True, {"ok": True, "state": "ready"}
+            return True, {"ok": True, "state": "ready", **({"ps5_names": True} if self.ps5_names else {})}
         raw_id = data.get("id")
         event_id = str(raw_id)[:128] if raw_id else ""
         accepted = self.feed.add(text, event_id, "ext")
         if accepted is not None:
-            self._fanout(accepted, event_id, "ext")
+            name = clean_text(data.get("display_name"))[:32] if self.ps5_names else ""
+            if any(word in folded(name) for word in self.feed.blocked):
+                name = ""
+            self._fanout(accepted, event_id, "ext", name)
         self.report()
         return True, {"ok": True, "accepted": accepted is not None}
 
@@ -464,7 +468,8 @@ async def main():
                         print("ConsoleLive chat:", type(error).__name__, file=sys.stderr)
                         await asyncio.sleep(5)
 
-        bridge = Bridge(work, irc, bili_enabled=bili_on, ext_enabled=ext_on)
+        bridge = Bridge(work, irc, bili_enabled=bili_on, ext_enabled=ext_on,
+                        ps5_names=ext_on and option("ps5_names") == "1")
         if irc:
             try:
                 panel_input = await PanelInput(bridge).start(panel_path)

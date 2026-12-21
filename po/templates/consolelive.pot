@@ -13,7 +13,7 @@ msgstr ""
 msgid "%d px"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:382
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:390
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:147
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:831
 msgid "%d s"
@@ -24,7 +24,7 @@ msgstr ""
 msgid "%s (error code %d)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:649
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:666
 msgid "%s (required)"
 msgstr ""
 
@@ -42,11 +42,11 @@ msgid ""
 "it."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:481
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:498
 msgid "About %d MiB of memory available."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:423
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:440
 msgid "About %d kb/s total"
 msgstr ""
 
@@ -68,7 +68,7 @@ msgid ""
 "adding sources."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:493
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:494
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:481
 msgid "Access token"
 msgstr ""
@@ -113,11 +113,11 @@ msgid ""
 "want to enable."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:518
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:535
 msgid "Add destination"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:431
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:448
 msgid "Add destinations below, then save and apply."
 msgstr ""
 
@@ -160,7 +160,7 @@ msgstr ""
 msgid "Allowed LAN"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:409
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:410
 msgid "Also provide a LAN playback link"
 msgstr ""
 
@@ -201,17 +201,17 @@ msgstr ""
 msgid "App credentials cannot contain spaces or Chinese characters"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:709
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:726
 msgid "App key (Client Secret)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:708
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:725
 msgid "Application ID (Client ID)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:142
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:202
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:281
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:145
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:205
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:282
 msgid "Apply or revert pending changes in LuCI, then reconnect."
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "Authorization callback"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:710
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:727
 msgid "Authorization callback URL"
 msgstr ""
 
@@ -266,12 +266,12 @@ msgstr ""
 msgid "Authorize a Bilibili broadcaster"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:328
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:336
 msgid "Authorize again"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:286
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:328
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:336
 msgid "Authorize broadcaster"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 msgid "Authorized channel mismatch"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:138
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:141
 msgid "Back to Live Management"
 msgstr ""
 
@@ -335,11 +335,11 @@ msgstr ""
 msgid "Bilibili app (broadcast permission required)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:714
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:731
 msgid "Bilibili business code"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:727
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:744
 msgid "Bilibili start and stop request format"
 msgstr ""
 
@@ -348,7 +348,7 @@ msgstr ""
 msgid "Black"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:514
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:521
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:833
 msgid "Blocked words"
 msgstr ""
@@ -359,15 +359,15 @@ msgid ""
 "Readings are kept only while this page is open."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:715
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:732
 msgid "Broadcast category"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:517
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:534
 msgid "Broadcast destination %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:506
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:523
 msgid "Broadcast destinations"
 msgstr ""
 
@@ -375,7 +375,7 @@ msgstr ""
 msgid "Broadcast ended"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:392
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:400
 msgid "Broadcaster authorized"
 msgstr ""
 
@@ -390,7 +390,7 @@ msgid ""
 "authorization."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:733
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:750
 msgid "Callback service base URL"
 msgstr ""
 
@@ -404,7 +404,7 @@ msgid "Can you slow down a bit here?"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:133
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:572
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:589
 msgid "Cancel"
 msgstr ""
 
@@ -471,7 +471,7 @@ msgstr ""
 msgid "Cannot read account status. Check administrator permissions."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:462
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:479
 msgid "Cannot read diagnostics. Check permissions and try again."
 msgstr ""
 
@@ -490,11 +490,11 @@ msgstr ""
 msgid "Cannot resolve the streaming server hostname."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:394
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:402
 msgid "Category %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:721
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:738
 msgid "Category names can contain up to 32 characters"
 msgstr ""
 
@@ -502,7 +502,7 @@ msgstr ""
 msgid "Change or add chat sources"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:339
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:347
 msgid "Change temporary URL"
 msgstr ""
 
@@ -510,14 +510,14 @@ msgstr ""
 msgid "Change video destination"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:604
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:621
 msgid ""
 "Changing the destination type, address or key switches to manual setup. "
 "Confirm your streaming permissions again."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:142
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:393
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:401
 msgid "Channel %s"
 msgstr ""
 
@@ -525,7 +525,7 @@ msgstr ""
 msgid "Channel ID"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:546
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:563
 msgid "Channel restriction and automatic callbacks (optional)"
 msgstr ""
 
@@ -534,7 +534,7 @@ msgid "Chart maximum %s"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:47
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:196
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:197
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:265
 msgid "Chat component missing"
 msgstr ""
@@ -552,7 +552,7 @@ msgstr ""
 msgid "Chat delivery pauses until the PS5 video resumes."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:311
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:312
 msgid "Chat display"
 msgstr ""
 
@@ -682,7 +682,7 @@ msgid ""
 "once."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:470
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:487
 msgid "Check that the sending device is online and its address is correct."
 msgstr ""
 
@@ -731,13 +731,13 @@ msgstr ""
 msgid "Check the key. It must contain at least 32 characters"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:430
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:447
 msgid ""
 "Check the platform and restore the original settings for these "
 "configurations with pending end requests. %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:402
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:403
 msgid "Check the video service components before enabling the relay"
 msgstr ""
 
@@ -751,7 +751,7 @@ msgstr ""
 msgid "Check your Bilibili app settings"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:320
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:321
 msgid "Check your permissions again if you change the source or platform."
 msgstr ""
 
@@ -778,11 +778,11 @@ msgstr ""
 msgid "Checking status…"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:459
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:476
 msgid "Checking the router…"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:395
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:396
 msgid "Choose a destination before enabling the relay."
 msgstr ""
 
@@ -796,7 +796,7 @@ msgstr ""
 msgid "Choose how to watch"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:219
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:222
 msgid "Choose what to use. No streaming address or key is needed."
 msgstr ""
 
@@ -804,7 +804,7 @@ msgstr ""
 msgid "Choose where to send the video."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:167
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:170
 msgid "Choose whether to show chat on PS5 under Chat display."
 msgstr ""
 
@@ -826,7 +826,7 @@ msgstr ""
 msgid "Clear dashboard and stop temporary relay"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:334
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:342
 msgid "Clear local authorization"
 msgstr ""
 
@@ -844,7 +844,7 @@ msgid ""
 "in."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:323
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:331
 msgid ""
 "Clear this uncertain broadcast record and pause the destination? First "
 "confirm on Bilibili that no broadcast is still running."
@@ -866,7 +866,7 @@ msgstr ""
 msgid "Collapse settings"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:644
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:661
 msgid "Companion service HTTPS base URL, e.g. https://live.example.org."
 msgstr ""
 
@@ -890,7 +890,7 @@ msgstr ""
 msgid "Completing authorization"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:583
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:600
 msgid "Configuration name, e.g. bili_1"
 msgstr ""
 
@@ -912,7 +912,7 @@ msgstr ""
 msgid "Confirm sign-in on phone"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:344
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:352
 msgid ""
 "Confirm that the previous broadcast never started or has ended on the "
 "platform. Request authorization for this broadcast again?"
@@ -922,23 +922,23 @@ msgstr ""
 msgid "Confirm the broadcast in a browser"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:329
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:330
 msgid "Confirm your permissions below before enabling the relay."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:325
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:326
 msgid "Confirm your permissions first"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:322
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:330
 msgid "Confirmed offline or ended"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:517
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:534
 msgid "Connect a Douyin broadcasting device"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:218
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:221
 msgid "Connect a local service"
 msgstr ""
 
@@ -960,7 +960,7 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:423
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:440
 msgid "Connected sessions %d"
 msgstr ""
 
@@ -1012,7 +1012,7 @@ msgid "Connection refused. Check the server address and port."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:74
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:183
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:186
 msgid "Connection request expired or invalid. Start again from the service."
 msgstr ""
 
@@ -1048,7 +1048,7 @@ msgstr ""
 msgid "Continue later"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:350
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:358
 msgid ""
 "Continue only if you have verified that this broadcast ended. Clearing the "
 "record stops automatic attempts to end it."
@@ -1082,7 +1082,7 @@ msgid ""
 "authorization. Keep this URL private."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:446
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:447
 msgid "Copy the link in advance and reuse it until the relay service restarts."
 msgstr ""
 
@@ -1116,9 +1116,9 @@ msgstr ""
 msgid "Could not create a QR code. Use the link below."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:143
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:146
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:138
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:282
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:283
 msgid "Could not get status"
 msgstr ""
 
@@ -1131,7 +1131,7 @@ msgstr ""
 msgid "Could not open the chat window. Try updating your desktop browser."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:209
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:212
 msgid "Could not prepare the connection. Reload and retry."
 msgstr ""
 
@@ -1152,7 +1152,7 @@ msgstr ""
 msgid "Decrease font size"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:525
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:542
 msgid "Delete"
 msgstr ""
 
@@ -1172,11 +1172,11 @@ msgstr ""
 msgid "Destination settings have changed. Refresh before continuing."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:690
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:707
 msgid "Destination type"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:365
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:366
 msgid "Device network"
 msgstr ""
 
@@ -1184,7 +1184,7 @@ msgstr ""
 msgid "Device requesting access"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:485
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:502
 msgid "Diagnostics"
 msgstr ""
 
@@ -1217,8 +1217,8 @@ msgid ""
 "connection."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:523
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:703
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:540
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:720
 msgid "Display name"
 msgstr ""
 
@@ -1253,13 +1253,13 @@ msgid ""
 "the broadcast ended on the destination platform."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:507
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:524
 msgid ""
 "Each destination is a separate output. Use letters, digits and underscores "
 "in configuration names. Editing a live destination interrupts that output."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:524
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:541
 msgid "Edit"
 msgstr ""
 
@@ -1271,16 +1271,16 @@ msgstr ""
 msgid "Edit website settings"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:341
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:349
 msgid "Enable"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:528
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:545
 msgid "Enable %s automatically"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:570
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:680
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:587
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:697
 msgid "Enable automatically"
 msgstr ""
 
@@ -1302,7 +1302,7 @@ msgid ""
 "broadcast starts."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:316
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:317
 msgid "Enable video relay"
 msgstr ""
 
@@ -1318,8 +1318,8 @@ msgstr ""
 msgid "End of broadcast confirmed manually"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:144
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:284
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:147
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:285
 msgid "End the current broadcast before changing connections."
 msgstr ""
 
@@ -1337,7 +1337,7 @@ msgstr ""
 msgid "End with this broadcast"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:349
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:357
 msgid "Ended on platform"
 msgstr ""
 
@@ -1350,15 +1350,15 @@ msgstr ""
 msgid "Enter %s manually"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:437
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:438
 msgid "Enter 1 to 32. Each connection uses the bandwidth of one video stream."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:500
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:501
 msgid "Enter 32 to 256 characters using letters, digits or . _ ~ -"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:647
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:664
 msgid ""
 "Enter ROUTER_KEY for the companion service, at least 32 characters long."
 msgstr ""
@@ -1371,13 +1371,13 @@ msgstr ""
 msgid "Enter a URL for this broadcast first."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:705
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:722
 msgid ""
 "Enter a full RTMP or RTMPS URL, or enter the server URL and provide the "
 "stream key below."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:374
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:375
 msgid "Enter a private IPv4 address"
 msgstr ""
 
@@ -1386,15 +1386,15 @@ msgid "Enter a valid full RTMP or RTMPS URL."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:61
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:711
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:728
 msgid "Enter an HTTPS callback path without query parameters"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:456
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:457
 msgid "Enter an RTMP or RTMPS URL"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:442
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:443
 msgid "Enter an integer from 1 to 32"
 msgstr ""
 
@@ -1402,7 +1402,7 @@ msgstr ""
 msgid "Enter device address manually"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:339
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:347
 msgid "Enter temporary URL"
 msgstr ""
 
@@ -1422,7 +1422,7 @@ msgstr ""
 msgid "Enter the IPv4 address of another device on the selected LAN."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:469
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:486
 msgid "Enter the LAN IPv4 address of the sender and confirm your permissions."
 msgstr ""
 
@@ -1432,11 +1432,11 @@ msgid ""
 "software. Start streaming directly within 5 minutes."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:708
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:725
 msgid "Enter the app ID assigned by the Bilibili Open Platform."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:654
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:671
 msgid ""
 "Enter the app details registered on the Open Platform. Save and apply, then "
 "select Authorize broadcaster."
@@ -1446,11 +1446,11 @@ msgstr ""
 msgid "Enter the approved numeric Bilibili category ID."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:710
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:727
 msgid "Enter the full HTTPS callback URL registered for this app."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:712
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:729
 msgid ""
 "Enter the full ID shown by Get channel details. A mismatch blocks "
 "broadcasting and official chat for this account. Short IDs are unsupported."
@@ -1463,7 +1463,7 @@ msgid ""
 "or pause."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:713
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:730
 msgid "Enter the full numeric channel ID"
 msgstr ""
 
@@ -1477,8 +1477,8 @@ msgstr ""
 msgid "Enter the pairing code on %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:647
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:740
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:664
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:757
 msgid "Enter the server ROUTER_KEY, at least 32 characters long."
 msgstr ""
 
@@ -1488,7 +1488,7 @@ msgid ""
 "there once the broadcast starts."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:422
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:423
 msgid "Entire selected LAN"
 msgstr ""
 
@@ -1508,17 +1508,18 @@ msgstr ""
 msgid "Exit full screen"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:155
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:158
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:359
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:21
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:416
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:514
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:419
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:433
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:531
 msgid "External broadcast service"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:159
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:162
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:407
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:490
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:491
 msgid "External chat"
 msgstr ""
 
@@ -1526,7 +1527,7 @@ msgstr ""
 msgid "Extra sources and second screen settings"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:466
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:483
 msgid "FFmpeg not found."
 msgstr ""
 
@@ -1534,12 +1535,17 @@ msgstr ""
 msgid "FFmpeg or a required protocol is unavailable."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:342
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:343
 msgid "Fill in %s before enabling the relay."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:87
 msgid "Fill in %s or clear all settings in this group."
+msgstr ""
+
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:413
+msgid ""
+"Filters apply to all active sources. Chat is cleared when the broadcast ends."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:20
@@ -1550,7 +1556,7 @@ msgstr ""
 msgid "Font size, display time and blocked words"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:716
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:733
 msgid ""
 "For Bilibili, enter the approved subcategory ID or paste a category link "
 "containing areaId. For other services, enter a category as needed."
@@ -1576,7 +1582,7 @@ msgid ""
 "category."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:734
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:751
 msgid ""
 "For example, https://live.example.org or local loopback http://"
 "127.0.0.1:18087. For Bilibili, leave blank to submit callbacks manually."
@@ -1588,11 +1594,11 @@ msgid ""
 "Live Management works without this service."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:728
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:745
 msgid "Form"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:156
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:159
 msgid "Forward video here automatically when broadcasting"
 msgstr ""
 
@@ -1627,8 +1633,8 @@ msgid "Generate pairing code"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:288
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:321
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:333
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:329
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:341
 msgid "Get channel details"
 msgstr ""
 
@@ -1656,7 +1662,7 @@ msgstr ""
 msgid "Hide %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:386
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:394
 msgid "Hold for %d s"
 msgstr ""
 
@@ -1679,7 +1685,7 @@ msgstr ""
 msgid "I have a code"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:319
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:320
 msgid ""
 "I have the right to share this content and permission to stream to any "
 "selected platform"
@@ -1719,7 +1725,7 @@ msgid ""
 "broadcast running."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:418
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:419
 msgid ""
 "If you select the entire LAN, anyone on the same subnet with the link can "
 "watch. Keep the link private."
@@ -1769,13 +1775,13 @@ msgstr ""
 msgid "LAN playback"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:429
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:446
 msgid ""
 "LAN playback is unavailable. Check the relay settings. Other destinations "
 "still work."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:162
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:165
 msgid "LAN playback keeps its current audience."
 msgstr ""
 
@@ -1797,11 +1803,11 @@ msgid ""
 "complete authorization automatically."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:703
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:720
 msgid "Leave blank to use the configuration name."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:458
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:459
 msgid "Leave this blank if the URL above already includes the stream key."
 msgstr ""
 
@@ -1825,7 +1831,7 @@ msgstr ""
 msgid "Live Management"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:422
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:439
 msgid "Live Management — %d of %d destinations streaming"
 msgstr ""
 
@@ -1859,7 +1865,7 @@ msgid ""
 "companion service. The standard Douyin app cannot receive these requests."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:436
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:437
 msgid "Maximum simultaneous connections"
 msgstr ""
 
@@ -1891,7 +1897,7 @@ msgstr ""
 msgid "Network unavailable"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:582
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:599
 msgid "New destination name"
 msgstr ""
 
@@ -1903,7 +1909,7 @@ msgstr ""
 msgid "No additional app required"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:474
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:475
 msgid "No app configured"
 msgstr ""
 
@@ -1937,13 +1943,13 @@ msgid ""
 "foreground."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:477
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:494
 msgid ""
 "No incoming connection detected. Check the sender address. The PS5 may still "
 "be broadcasting externally. Check Control Center."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:475
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:492
 msgid "No input access rule found. Check the network and service status."
 msgstr ""
 
@@ -1977,11 +1983,11 @@ msgstr ""
 msgid "No video progress for over 20 seconds"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:348
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:349
 msgid "OBS or similar (RTMP)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:714
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:731
 msgid ""
 "Obtain this from the platform for one-click broadcasting. For chat only, "
 "leave blank and turn off automatic activation."
@@ -1997,7 +2003,7 @@ msgid "Off"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:405
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:464
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:465
 msgid "Official Bilibili chat"
 msgstr ""
 
@@ -2009,7 +2015,7 @@ msgstr ""
 msgid "Offline or restricted"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:510
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:512
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:201
 msgid ""
 "On PS5, open Control Center, select the broadcast card and turn on Display "
@@ -2050,7 +2056,7 @@ msgid ""
 "expires when the service restarts."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:355
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:363
 msgid ""
 "Once this output starts, the app will pause other destinations and request "
 "an end to other broadcasts it started. Switch now?"
@@ -2067,7 +2073,7 @@ msgid ""
 "account alone cannot provide chat."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:404
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:405
 msgid ""
 "Only applies to broadcasts started by this app. The app requests an end to "
 "the broadcast on timeout, pause or shutdown. Set to 0 to skip the wait."
@@ -2087,7 +2093,7 @@ msgstr ""
 msgid "Only devices you approve on the same LAN can connect."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:709
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:726
 msgid ""
 "Only enter a secret for an app you manage. The router stores this secret in "
 "plain text."
@@ -2108,7 +2114,7 @@ msgstr ""
 msgid "Only the selected device can watch"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:383
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:384
 msgid ""
 "Only this computer will receive the video. No playback link will be created."
 msgstr ""
@@ -2129,7 +2135,7 @@ msgstr ""
 msgid "Open Platform"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:467
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:468
 msgid "Open Platform app"
 msgstr ""
 
@@ -2182,13 +2188,13 @@ msgstr ""
 msgid "Open this page directly using a trusted HTTPS URL."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:643
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:660
 msgid ""
 "Optional. Enter the HTTPS base URL of the companion service for automatic "
 "callbacks. Leave blank to submit callbacks manually."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:165
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:168
 msgid "Other automatic destinations will remain enabled: %s"
 msgstr ""
 
@@ -2200,7 +2206,7 @@ msgstr ""
 msgid "PS5 LAN IP address"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:347
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:348
 msgid "PS5 broadcast"
 msgstr ""
 
@@ -2218,7 +2224,7 @@ msgstr ""
 msgid "PS5 chat unavailable"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:474
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:491
 msgid "PS5 comments stay on this router. Nothing is posted to Twitch chat."
 msgstr ""
 
@@ -2262,11 +2268,11 @@ msgstr ""
 msgid "Paste the verified broadcast callback JSON for this session"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:359
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:367
 msgid "Pause"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:335
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:343
 msgid ""
 "Pause this destination and clear the account token stored on the router?"
 msgstr ""
@@ -2307,7 +2313,7 @@ msgstr ""
 msgid "Platform reports the channel is offline"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:451
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:452
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:503
 msgid "Platform server URL"
 msgstr ""
@@ -2316,7 +2322,7 @@ msgstr ""
 msgid "Platform session ended"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:482
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:499
 msgid ""
 "Platform session records — %d. If status looks wrong, check the platform for "
 "active broadcasts."
@@ -2334,7 +2340,7 @@ msgstr ""
 msgid "Platform streaming details"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:312
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:313
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:272
 msgid "Platforms"
 msgstr ""
@@ -2348,7 +2354,7 @@ msgstr ""
 msgid "Port unavailable"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:451
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:452
 msgid ""
 "Prefer an RTMPS URL issued by the platform. Fixed URLs and keys are stored "
 "in plain text on this router."
@@ -2362,11 +2368,11 @@ msgstr ""
 msgid "Prepare to receive video"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:704
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:721
 msgid "Preset title"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:394
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:402
 msgid "Preset title %s"
 msgstr ""
 
@@ -2418,11 +2424,11 @@ msgstr ""
 msgid "Receive Douyin chat from your own app"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:491
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:492
 msgid "Receive chat from an authorized service running on this router."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:160
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:163
 msgid "Receive chat from this service"
 msgstr ""
 
@@ -2465,7 +2471,7 @@ msgstr ""
 msgid "Recent messages"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:384
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:392
 msgid "Reconnect attempts %d"
 msgstr ""
 
@@ -2473,7 +2479,7 @@ msgstr ""
 msgid "Reconnecting"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:385
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:393
 msgid "Reconnecting in %d s"
 msgstr ""
 
@@ -2497,17 +2503,17 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:759
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:776
 msgid ""
 "Remove “%s” and its broadcast destination? Applying this change clears local "
 "authorization. Select a new chat source if it uses this configuration."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:159
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:162
 msgid "Replace chat source “%s” with this one"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:155
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:158
 msgid "Replace video destination “%s” with this one"
 msgstr ""
 
@@ -2562,7 +2568,7 @@ msgstr ""
 msgid "Requirements"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:465
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:466
 msgid ""
 "Requires a Bilibili Open Platform app with permission to read live chat."
 msgstr ""
@@ -2577,19 +2583,19 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:712
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:729
 msgid "Restrict to channel (optional)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:343
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:351
 msgid "Retry"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:343
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:351
 msgid "Retry ending broadcast"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:445
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:446
 msgid "Reuse this link for future broadcasts"
 msgstr ""
 
@@ -2597,11 +2603,11 @@ msgstr ""
 msgid "Review other automatic destinations before switching video output."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:137
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:140
 msgid "Review settings"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:268
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:269
 msgid ""
 "Review the settings, then select Save & Apply. Reset discards this draft."
 msgstr ""
@@ -2610,12 +2616,18 @@ msgstr ""
 msgid "Revoke pairing"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:740
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:757
 msgid "Router key for the callback service"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:64
 msgid "Router key for the callback service (optional)"
+msgstr ""
+
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:195
+msgid ""
+"Router temporary storage is almost full. Check log sizes and free up space. "
+"Live status may be delayed."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/livepanel/screen.js:57
@@ -2633,7 +2645,7 @@ msgid "Sample chat (%d min left)"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:438
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:574
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:591
 msgid "Save"
 msgstr ""
 
@@ -2683,7 +2695,7 @@ msgstr ""
 msgid "Screen cleared. Check whether the project has ended"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:403
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:404
 msgid "Seconds to wait for the sender to reconnect"
 msgstr ""
 
@@ -2691,24 +2703,24 @@ msgstr ""
 msgid "Secure connection failed. Check certificates and system time."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:317
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:318
 msgid ""
 "Select Save & Apply to activate your settings. Use only on a trusted LAN."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:445
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:462
 msgid "Select Show QR code to try again."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:372
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:373
 msgid "Select a device or enter a LAN IP address"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:431
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:432
 msgid "Select a device or enter an address"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:471
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:472
 msgid "Select an authorized app"
 msgstr ""
 
@@ -2716,7 +2728,7 @@ msgstr ""
 msgid "Select one device on the same subnet"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:421
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:422
 msgid "Selected device only"
 msgstr ""
 
@@ -2728,7 +2740,7 @@ msgstr ""
 msgid "Send %s chat to PS5 for this broadcast"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:382
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:383
 msgid "Send directly to one computer (UDP)"
 msgstr ""
 
@@ -2736,7 +2748,7 @@ msgstr ""
 msgid "Send to a computer"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:369
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:370
 msgid "Sender LAN IP address"
 msgstr ""
 
@@ -2752,7 +2764,7 @@ msgstr ""
 msgid "Sent %s MiB in %d s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:514
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:521
 msgid ""
 "Separate words with commas. Messages containing any of these words will be "
 "discarded."
@@ -2791,11 +2803,11 @@ msgid "Set up PS5 chat"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/accounts.js:382
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:516
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:533
 msgid "Set up a Bilibili app"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:489
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:490
 msgid ""
 "Set up a Bilibili app under Platforms and authorize the broadcaster, then "
 "select the app here."
@@ -2825,7 +2837,7 @@ msgstr ""
 msgid "Show %s"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:318
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:326
 msgid "Show QR code"
 msgstr ""
 
@@ -2833,9 +2845,13 @@ msgstr ""
 msgid "Show certificate fingerprint"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:509
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:511
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:199
 msgid "Show chat on PS5"
+msgstr ""
+
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:516
+msgid "Show viewer names on PS5"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:479
@@ -2864,11 +2880,12 @@ msgid ""
 "turn on Display Chat."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:426
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:420
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:443
 msgid "Status has not updated for a while. Check the service."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:305
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:306
 msgid ""
 "Status only. You may lack permission to configure the service, or settings "
 "may be unavailable."
@@ -2882,7 +2899,8 @@ msgstr ""
 msgid "Stop all"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:359
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:308
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:367
 msgid "Stop and end broadcast"
 msgstr ""
 
@@ -2902,7 +2920,8 @@ msgstr ""
 msgid "Stop sending dashboard chat"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:360
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:310
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:368
 msgid ""
 "Stop this output and request an end to the broadcast started by the app?"
 msgstr ""
@@ -2911,12 +2930,12 @@ msgstr ""
 msgid "Stored in plain text in the router configuration."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:707
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:458
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:724
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:459
 msgid "Stream key"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:460
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:461
 msgid "Stream key provided separately by the platform"
 msgstr ""
 
@@ -2928,7 +2947,7 @@ msgstr ""
 msgid "Streaming"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:705
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:722
 msgid "Streaming URL"
 msgstr ""
 
@@ -2953,7 +2972,7 @@ msgstr ""
 msgid "Submit callback manually"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:354
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:362
 msgid "Switch to this destination"
 msgstr ""
 
@@ -3103,15 +3122,15 @@ msgstr ""
 msgid "The previous action is still in progress. Try again shortly."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:479
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:496
 msgid "The receiver is not running. Check the video relay settings."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:471
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:488
 msgid "The relay is off."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:472
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:489
 msgid ""
 "The relay needs a valid destination. Choose an output, then select Save & "
 "Apply."
@@ -3139,7 +3158,7 @@ msgstr ""
 msgid "The sender stopped sending video frames."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:478
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:495
 msgid ""
 "The sending device is connected. Verify the picture and sound at the "
 "destination."
@@ -3159,12 +3178,6 @@ msgstr ""
 msgid ""
 "The token is only shown once. To get another token, stop receiving and "
 "request access again."
-msgstr ""
-
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:413
-msgid ""
-"These settings apply to all active sources. Only message text is shown and "
-"it is cleared when the broadcast ends."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:24
@@ -3197,7 +3210,7 @@ msgstr ""
 msgid "This app requires JSON heartbeats (form data by default)"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:157
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:160
 msgid "This broadcast destination is already configured."
 msgstr ""
 
@@ -3215,17 +3228,17 @@ msgstr ""
 msgid "This channel is offline"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:161
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/connection.js:164
 msgid "This chat source is already configured."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:626
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:643
 msgid ""
 "This destination requires your own approved mobile app and companion "
 "service. The standard Douyin app cannot respond."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:467
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:484
 msgid "This mode requires Python 3."
 msgstr ""
 
@@ -3282,7 +3295,7 @@ msgid ""
 "Turn off End with this broadcast before starting a temporary video relay."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:387
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:395
 msgid "URL expires in %d s"
 msgstr ""
 
@@ -3298,8 +3311,8 @@ msgstr ""
 msgid "Unexpected response format"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:378
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:692
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:386
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:709
 msgid "Unknown configuration"
 msgstr ""
 
@@ -3312,7 +3325,7 @@ msgid ""
 "Use a URL for this broadcast or stream to up to 8 authorized destinations."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:370
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:371
 msgid ""
 "Use a fixed IP address. The router will accept video only from this device."
 msgstr ""
@@ -3325,7 +3338,7 @@ msgstr ""
 msgid "Use an app approved for website QR sign-in and user_info access."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:655
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:672
 msgid ""
 "Use an approved phone app with the Douyin broadcast SDK. Enter the companion "
 "service connection details, save, then select Save & Apply."
@@ -3337,13 +3350,19 @@ msgid ""
 "start a Twitch broadcast on the PS5 in this mode."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:727
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:517
+msgid ""
+"Use public names from external chat on PS5 only. Missing names appear as "
+"Viewer."
+msgstr ""
+
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:744
 msgid ""
 "Use the format required by the approved API. Start requests are never "
 "retried automatically."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:494
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:495
 msgid ""
 "Use the same token as the local chat service, at least 32 characters long."
 msgstr ""
@@ -3366,7 +3385,7 @@ msgid ""
 "underscores."
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:704
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:721
 msgid ""
 "Used for copying locally, stream metadata and confirmation on mobile. Check "
 "the actual title on the platform."
@@ -3384,7 +3403,7 @@ msgstr ""
 msgid "Video interrupted or broadcast ended"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:310
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:311
 msgid "Video relay"
 msgstr ""
 
@@ -3393,11 +3412,11 @@ msgstr ""
 msgid "Video relay is off"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:195
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:196
 msgid "Video service component missing"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:346
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:347
 msgid "Video source"
 msgstr ""
 
@@ -3424,7 +3443,7 @@ msgid "View request"
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:354
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:426
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:427
 msgid "Viewing device LAN IP address"
 msgstr ""
 
@@ -3541,7 +3560,7 @@ msgstr ""
 msgid "Waiting for the next message…"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:380
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:388
 msgid "Waiting for this destination to take over"
 msgstr ""
 
@@ -3587,7 +3606,7 @@ msgstr ""
 msgid "What a turn!"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:394
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:395
 msgid "Where should the video go?"
 msgstr ""
 
@@ -3596,7 +3615,7 @@ msgstr ""
 msgid "Which route are you taking today?"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:417
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:418
 msgid "Who can watch"
 msgstr ""
 
@@ -3622,6 +3641,6 @@ msgstr ""
 msgid "Your full numeric channel ID"
 msgstr ""
 
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:468
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:485
 msgid "qrencode is missing. Use the link to authorize."
 msgstr ""

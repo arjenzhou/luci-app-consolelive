@@ -125,8 +125,11 @@ function fill(data, main, offer, review, video, chat) {
 		if (main.mode === 'http') set('main', { preview:'1' });
 		else if (main.mode !== 'studio') set('main', { preview:'0' });
 	}
-	if (chat && review.chat && !review.chatDone && !review.chatError)
+	if (chat && review.chat && !review.chatDone && !review.chatError) {
+		if (main.ps5_names === '1' && (main.ext_chat_ref !== review.ref || main.ext_chat_key !== offer.chat))
+			set('main', {ps5_names:'0'});
 		set('main', { ext_chat:'1', ext_chat_key:offer.chat, ext_chat_ref:review.ref, ext_chat_label:review.label });
+	}
 }
 
 function review(offer, initial, finish) {
@@ -221,4 +224,34 @@ function review(offer, initial, finish) {
 	]);
 }
 
-return baseclass.extend({ access, accessError, receive, plan, fill, review });
+// Ephemeral controls use the signed-in user's own control ACL. No UCI changes.
+const control = rpc.declare({
+	object:'consolelive', method:'control', params:['action','profile','revision','value'],
+	expect:{'':{}}, reject:true
+});
+
+async function canBroadcast() {
+	return window.location.protocol === 'https:' &&
+		await canAccess('ubus', 'consolelive', 'control').catch(() => false) === true;
+}
+
+async function broadcast(ref, revision, request) {
+	if (!await canBroadcast()) return {ok:false, error:'denied'};
+	return control(request ? 'broadcast' : 'end_broadcast', ref, revision,
+		request ? JSON.stringify(request) : '');
+}
+
+const pair = rpc.declare({
+	object:'consolelive', method:'pair_chat', params:['ref','key','approved'], expect:{'':{}}, reject:true
+});
+
+async function pairChat(ref, key) {
+	if (window.location.protocol !== 'https:' || await accessError() ||
+		await canAccess('ubus', 'consolelive', 'pair_chat') !== true)
+		return {ok:false, error:'denied'};
+	const changes = await uci.changes();
+	if (!changes || Object.keys(changes).length) return {ok:false, error:'pending'};
+	return pair(ref, key, true);
+}
+
+return baseclass.extend({ pairChat, canBroadcast, broadcast, access, accessError, receive, plan, fill, review });

@@ -1,5 +1,6 @@
 """Shared, bounded FLV distribution. Clients always join on a fresh AVC keyframe."""
 import asyncio
+import errno
 import ipaddress
 import secrets
 import time
@@ -14,6 +15,17 @@ MAX_PENDING = 2 << 20
 MAX_CLIENTS = 4
 PRIVATE = tuple(ipaddress.IPv4Network(block) for block in
                 ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+
+
+def telemetry(path, value):
+    """Missing status must not take a running media pipe down."""
+    try:
+        atomic(path, value)
+        return True
+    except OSError as exc:
+        if exc.errno not in (errno.ENOSPC, errno.EDQUOT):
+            raise
+        return False
 
 
 def private_subnet(router, subnet):
@@ -57,6 +69,7 @@ class Relay:
             identifier = uuid.UUID((work / "preview-id").read_text().strip())
             self.path = f"/live/{identifier.hex}.flv"
             self.reuse = True
+        self.http_dirty = self.session_dirty = False
         self.clients = {}
         self.outputs = {}
         self.output_bytes = {}
@@ -87,8 +100,9 @@ class Relay:
         if not self.viewers:
             return
         scope = "subnet" if isinstance(self.viewers, ipaddress.IPv4Network) else "device"
-        atomic(self.work / "http", f"http://{self.router}:{PORT}{self.path} {len(self.clients)} "
-               f"{scope} {self.max_clients}\n")
+        self.http_dirty = not telemetry(
+            self.work / "http", f"http://{self.router}:{PORT}{self.path} {len(self.clients)} "
+            f"{scope} {self.max_clients}\n")
 
     async def handle(self, reader, writer):
         try:
@@ -147,7 +161,7 @@ class Relay:
             self.end_session()
 
     def start_session(self):
-        atomic(self.work / "session", self.session + "\n")
+        self.session_dirty = not telemetry(self.work / "session", self.session + "\n")
         (self.work / "last_error").unlink(missing_ok=True)
         self.publish_status()
 
@@ -177,7 +191,11 @@ class Relay:
             if span >= 1:
                 self.fps = round((self.count - self.previous) / span)
                 self.rate = round(self.volume * 8 / 1000 / span)
-            atomic(self.work / "progress", (
+            if self.session_dirty:
+                self.session_dirty = not telemetry(self.work / "session", self.session + "\n")
+            if self.http_dirty:
+                self.publish_status()
+            telemetry(self.work / "progress", (
                 f"frame={self.count}\nfps={self.fps}\nbitrate={self.rate}\n"
                 f"out_time_us={int((now - self.started) * 1000000)}\n"))
             self.sample_time = now

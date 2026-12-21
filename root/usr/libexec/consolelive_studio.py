@@ -4,11 +4,12 @@ from collections import deque
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import time
 
-from consolelive_flv import MAX_CLIENTS, Relay
-from consolelive_platforms import PROFILE, Problem, atomic, compact, config
+from consolelive_flv import MAX_CLIENTS, Relay, telemetry
+from consolelive_platforms import PROFILE, Problem, compact, config
 from consolelive_targets import Target
 
 MAX_PROFILES = 8
@@ -41,7 +42,10 @@ class Source(Relay):
 
 
 class Studio:
-    def __init__(self, router, viewers, work, max_clients=MAX_CLIENTS):
+    def __init__(self, router, viewers, work, max_clients=MAX_CLIENTS, *, local_only=False, ps5=False):
+        self.local_only, self.ps5 = local_only, ps5
+        self.once = None
+        self.last_once = {}
         self.router, self.viewers, self.work = router, viewers, work
         self.max_clients = max_clients
         self.socket = work / "control.sock"
@@ -65,6 +69,7 @@ class Studio:
 
     def new_input(self):
         self.sessions += 1
+        self.last_once = {}
         self.input_error = ""
         self.event("input_started")
         for target in self.targets.values():
@@ -74,6 +79,8 @@ class Studio:
         self.exclusive = None
         self.event("input_lost")
         for target in self.targets.values():
+            if target.name == self.once:
+                target.pause()
             target.on_lost_input()
 
     def on_live(self, target):
@@ -102,7 +109,7 @@ class Studio:
         valid = {name: {k: v for k, v in item.items() if not k.startswith(".")}
                  for name, item in profiles.items() if PROFILE.fullmatch(name)}
         selected = dict(list(valid.items())[:MAX_PROFILES])
-        old = [name for name, target in self.targets.items() if selected.get(name) != target.options]
+        old = [name for name, target in self.targets.items() if name != self.once and selected.get(name) != target.options]
         for name in old:
             if name == self.exclusive:
                 self.exclusive = None
@@ -140,25 +147,71 @@ class Studio:
 
     def report(self):
         rows = []
+        once = self.last_once
         for name, target in self.targets.items():
             row = target.view()
             row["revision"] = self.revisions[name]
             if self.tasks[name].done() and not target.retiring:
                 row["state"], row["error"] = "error", "internal"
+            if name == self.once:
+                if target.retiring:
+                    continue
+                once = {k: row[k] for k in ("service_ref", "revision", "state", "error") if k in row}
+                if target.end_requested:
+                    once["state"] = "closing"
+                if not target.owned and not target.end_requested and row["state"] in ("error", "paused"):
+                    self.last_once = once = once if row["state"] == "error" else {}
+                    target.retire()
+                continue
             marker = (row["state"], row.get("error", ""))
             if self.previous.get(name) != marker:
                 self.event(marker[0], name, marker[1])
                 self.previous[name] = marker
             rows.append(row)
+        if self.once and self.tasks[self.once].done():
+            name, self.once = self.once, None
+            del self.tasks[name], self.targets[name], self.revisions[name]
+        if self.local_only and not once:
+            (self.work / "studio").unlink(missing_ok=True)
+            return
         orphans = [p.stem[6:] for p in self.work.glob("owned-*.json")
                    if p.stem[6:] not in self.targets and PROFILE.fullmatch(p.stem[6:])]
-        data = {"active": True, "input": self.online, "sessions": self.sessions,
+        data = {"active": not self.local_only, "once": once, "input": self.online, "sessions": self.sessions,
                 "http_error": self.http_error, "input_error": self.input_error,
                 "error": self.uci_error, "targets": rows, "closing": orphans,
                 "switch": self.exclusive or "", "updated": int(time.time()),
                 "events": list(self.events), "input_kbps": self.source.rate if self.online else 0,
                 "publisher": self.source.session if self.online else ""}
-        atomic(self.work / "studio", compact(data))
+        telemetry(self.work / "studio", compact(data))
+
+    def broadcast(self, ref, revision, value):
+        if not self.ps5 or not self.online or self.source.session != revision:
+            raise Problem("stale")
+        if self.once or self.exclusive or self.uci_error or len(self.targets) >= MAX_PROFILES or any(
+                t.service_ref == ref and (t.wanted or t.owned) for t in self.targets.values()):
+            raise Problem("busy")
+        try:
+            request = json.loads(value)
+        except ValueError:
+            raise Problem("config") from None
+        if (not re.fullmatch("[0-9a-f]{24}", ref) or not isinstance(request, dict)
+                or set(request) != {"port", "key", "approved"} or request["approved"] is not True
+                or type(request["port"]) is not int or not 1024 <= request["port"] <= 65535):
+            raise Problem("config")
+        # The hyphen is outside PROFILE, so a saved destination cannot share this slot.
+        name = "once-" + ref
+        target = Target(self, name, {"kind": "external", "enabled": "1", "service_ref": ref,
+                                    "broker": "http://127.0.0.1:" + str(request["port"]),
+                                    "broker_key": request["key"]})
+        if target.setup_error:
+            raise target.setup_error
+        self.last_once = {}
+        self.once = name
+        self.targets[name] = target
+        self.revisions[name] = secrets.token_hex(8)
+        self.tasks[name] = asyncio.create_task(target.run())
+        self.report()
+        return {"revision": self.revisions[name]}
 
     def command(self, data):
         if not isinstance(data, dict) or self.closing:
@@ -168,7 +221,15 @@ class Studio:
         if (not isinstance(name, str) or not isinstance(action, str)
                 or not isinstance(value, str) or len(value) > 8192):
             raise Problem("action")
-        if name not in self.targets or self.revisions[name] != data.get("revision"):
+        if action == "broadcast":
+            return self.broadcast(name, data.get("revision"), value)
+        if action == "end_broadcast":
+            if self.once != "once-" + name or self.revisions[self.once] != data.get("revision"):
+                raise Problem("stale")
+            self.targets[self.once].pause()
+            self.report()
+            return {}
+        if name == self.once or name not in self.targets or self.revisions[name] != data.get("revision"):
             raise Problem("stale")
         target = self.targets[name]
         if "login_revision" in data and target.login_revision != data["login_revision"]:
@@ -211,7 +272,7 @@ class Studio:
                     "timeout" if isinstance(err, asyncio.TimeoutError) else "input")
                 if not self.events or self.events[0]["error"] != self.input_error:
                     self.event("input_error", error=self.input_error)
-                atomic(self.work / "last_error", str(int(time.time())) + "\n")
+                telemetry(self.work / "last_error", str(int(time.time())) + "\n")
             finally:
                 self.source = None
             await asyncio.sleep(2)
@@ -220,7 +281,9 @@ class Studio:
         self.socket.unlink(missing_ok=True)
         server = await asyncio.start_unix_server(self.handle, str(self.socket), limit=32768)
         os.chmod(self.socket, 0o600)
-        workers = [asyncio.create_task(self.reload()), asyncio.create_task(self.input_loop())]
+        workers = [asyncio.create_task(self.input_loop())]
+        if not self.local_only:
+            workers.append(asyncio.create_task(self.reload()))
         try:
             while True:
                 for job in workers:

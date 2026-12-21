@@ -237,14 +237,18 @@ class LocalIrc:
                     ";emotes=;id=;mod=0;room-id=0;subscriber=0;tmi-sent-ts=" + now +
                     ";turbo=0;user-id=0;user-type= :tmi.twitch.tv USERSTATE " + channel)
 
-    def publish(self, text):
+    def publish(self, text, display_name=""):
         clean = clean_text(text)
         if not clean:
             return 0
         now = str(int(time.time() * 1000))
         ident = secrets.token_hex(8)
+        name = clean_text(display_name)[:32]
+        # Some clients read the nickname instead of the IRCv3 display tag.
+        # Never let the sender supply prefix separators, commands or an ID.
+        nick = "".join(c for c in name if c.isalnum() or c in "_-") or "viewer"
         tags = ";".join((
-            "badges=", "color=#1E90FF", "display-name=Viewer",
+            "badges=", "color=#1E90FF", "display-name=" + escape_tag(name or "Viewer"),
             "emotes=", "id=" + ident, "mod=0", "room-id=0", "subscriber=0",
             "tmi-sent-ts=" + now, "turbo=0", "user-id=0", "user-type=",
         ))
@@ -252,8 +256,8 @@ class LocalIrc:
         for client in list(self.clients):
             if not client.joined or client.closed or not client.channel:
                 continue
-            client.send("@%s :viewer!viewer@viewer.tmi.twitch.tv PRIVMSG %s :%s" %
-                        (tags, client.channel, clean))
+            client.send("@%s :%s!viewer@viewer.tmi.twitch.tv PRIVMSG %s :%s" %
+                        (tags, nick, client.channel, clean))
             if not client.closed:
                 count += 1
         return count

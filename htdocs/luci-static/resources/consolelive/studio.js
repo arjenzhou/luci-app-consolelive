@@ -303,6 +303,14 @@ function livePanel(writable) {
 	const events = E('div', { class: 'cl-studio-events' });
 	const recent = E('details', { class: 'cl-studio-recent' }, [text('summary', _('Last 20 events since the service started')), events]);
 	const root = E('div', { class: 'cl-studio', hidden: 'hidden' }, [summary, alert, chart.root, cards, recent]);
+	let current;
+	const temporary = E('span', {role:'status'});
+	const stopTemporary = button(_('Stop and end broadcast'), async () => {
+		const row = current;
+		if (row && window.confirm(_('Stop this output and request an end to the broadcast started by the app?')))
+			await control({ id:row.service_ref, revision:row.revision }, 'end_broadcast');
+	}, 'cbi-button-negative');
+	const single = E('div', {class:'cl-service-actions', hidden:'hidden'}, [temporary, stopTemporary]);
 	const contents = new Map();
 	let autoOpen = null;
 	let authVisible = null;
@@ -404,6 +412,15 @@ function livePanel(writable) {
 
 	async function refresh() {
 		const panel = await readStudio().catch(() => ({}));
+		current = panel.once?.revision ? panel.once : null;
+		single.hidden = !current;
+		if (current) {
+			const stale = Date.now() / 1000 - panel.updated > 12;
+			temporary.textContent = [_('External broadcast service'), stale ?
+				_('Status has not updated for a while. Check the service.') : states[current.state],
+				errors[current.error]].filter(Boolean).join(' · ');
+			stopTemporary.hidden = !writable || ['closing','error'].includes(current.state);
+		}
 		root.hidden = !panel.active;
 		const rows = Array.isArray(panel.targets) ? panel.targets : [];
 		if (authVisible && !authVisible(rows)) authVisible = null;
@@ -446,7 +463,7 @@ function livePanel(writable) {
 			}
 		}
 	}
-	return { root, refresh };
+	return { root, single, refresh };
 }
 
 function diagnostics() {

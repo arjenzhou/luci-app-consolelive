@@ -129,7 +129,7 @@ start_service() {
 	fi
 	{ [ "$chat" = 1 ] || [ "$ext_chat" = 1 ] || [ "$ps5_chat" = 1 ]; } && [ -f /usr/libexec/consolelive-chat.py ] || return 0
 	config_get bili_profile main bili_profile
-	chat_digest=$(settings_digest interface publisher enabled approved ps5_redirect ps5_chat bili_chat ext_chat ext_chat_key bili_profile blocked)
+	chat_digest=$(settings_digest interface publisher enabled approved ps5_redirect ps5_chat ps5_names bili_chat ext_chat ext_chat_key ext_chat_ref bili_profile blocked)
 	case "$bili_profile" in
 		''|*[!a-zA-Z0-9_]*) ;;
 		*) chat_digest="$chat_digest:$(section_digest "$bili_profile" kind bili_client bili_secret redirect expected_room)" ;;

@@ -2,7 +2,9 @@
 # Return operational data and the filtered feed only to authorized LuCI users.
 work=/var/run/consolelive
 case "$1:$2" in
-	list:) echo '{"status":{},"comments":{},"studio":{},"diagnose":{},"control":{"action":"string","profile":"string","revision":"string","value":"string"},"account":{"action":"string","profile":"string","revision":"string","value":"string"}}'; exit 0 ;;
+	list:) echo '{"status":{},"pair_chat":{"ref":"string","key":"string","approved":false},"comments":{},"studio":{},"diagnose":{},"control":{"action":"string","profile":"string","revision":"string","value":"string"},"account":{"action":"string","profile":"string","revision":"string","value":"string"}}'; exit 0 ;;
+	call:pair_chat)
+		exec /usr/bin/python3 -IB /usr/libexec/consolelive_ctl.py pair_chat ;;
 	call:account)
 		if [ -f /usr/libexec/consolelive_accounts.py ] && [ -f /usr/libexec/consolelive_ctl.py ]; then
 			exec /usr/bin/python3 -B /usr/libexec/consolelive_ctl.py accounts
@@ -24,6 +26,14 @@ alive() {
 	[ -s "$1" ] && read -r pid < "$1" || return 1
 	case "$pid" in ''|*[!0-9]*|0|1) return 1 ;; esac
 	kill -0 "$pid" 2>/dev/null
+}
+
+storage_status() {
+	local free
+	free=$(df -k /var/run 2>/dev/null | awk 'END {print $(NF-2)}')
+	case "$free" in ''|*[!0-9]*) return 0 ;; esac
+	if [ "$free" -lt 8192 ]; then json_add_boolean low_space 1
+	else json_add_boolean low_space 0; fi
 }
 
 case "$2" in
@@ -63,6 +73,7 @@ case "$2" in
 			for (i=1;i<NF;i++) if ($i=="packets") print $(i+1)}')
 		if [ -n "$packets" ]; then json_add_int matched "$packets"; fi
 		available=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)
+		storage_status
 		json_add_int memory "${available:-0}"
 		count=0
 		for record in "$work"/owned-*.json; do
@@ -120,6 +131,11 @@ json_add_boolean chat_sources "$chat_sources"
 # A local service may offer settings through the authenticated LuCI view.
 # This is a UI capability, independent of the live status of any destination.
 json_add_int connection_version 1
+json_add_int pair_chat_version 1
+storage_status
+if [ -S "$work/control.sock" ] && [ "$(uci -q get consolelive.main.ps5_redirect)" = 1 ]; then
+	json_add_int broadcast_version 1
+fi
 # When the relay is off there is no studio report. Provide only the opaque
 # references of selected local services so a stopped relay does not look
 # unconfigured. Never export credentials, labels or addresses.
@@ -159,7 +175,7 @@ json_add_boolean http_installed "$http_installed"
 studio_installed=0
 [ ! -f /usr/libexec/consolelive_studio.py ] || studio_installed=1
 json_add_boolean studio_installed "$studio_installed"
-if [ -S "$work/control.sock" ]; then json_add_boolean studio 1
+if [ -S "$work/control.sock" ] && [ "$(uci -q get consolelive.main.mode)" = studio ]; then json_add_boolean studio 1
 else json_add_boolean studio 0; fi
 if [ "$state" != stopped ] && [ -s "$work/ingest" ] && read -r ingest < "$work/ingest" 2>/dev/null; then
 	json_add_string ingest "$ingest"

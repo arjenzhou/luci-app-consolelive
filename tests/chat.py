@@ -107,6 +107,52 @@ class BridgeChecks(unittest.IsolatedAsyncioTestCase):
         bridge.reset("b" * 36)
         return bridge
 
+    async def test_name_is_opt_in_and_transient_only(self):
+        bridge = self.live_bridge()
+        msg = dict(op="comment", text="hello", display_name="观众乙", id="a")
+        bridge.ingest_external(msg)
+        bridge.irc.publish.assert_called_once_with("hello")
+        bridge.ps5_names = True
+        self.assertTrue(bridge.ingest_external(dict(op="heartbeat"))[1]["ps5_names"])
+        bridge.ingest_external(dict(msg, id="b"))
+        bridge.irc.publish.assert_called_with("hello", "观众乙")
+        self.assertNotIn("观众乙", str(bridge.mirror.call_args_list))
+        self.assertNotIn("观众乙", str(bridge.feed.rows))
+        self.assertNotIn("观众乙", (self.work / "comments").read_text())
+        bridge.ingest_external(dict(msg, id="c", display_name="spam"))
+        bridge.irc.publish.assert_called_with("hello")
+        bridge.ingest_external(dict(msg, id="d", display_name=123))
+        bridge.irc.publish.assert_called_with("hello")
+
+    def test_pair_chat_never_changes_video(self):
+        import consolelive_ctl as ctl
+        import subprocess
+        fields = dict(enabled="1", approved="1", ps5_redirect="1")
+        offer = dict(approved=True, ref="a"*24, key="x"*64)
+        calls = []
+        def fake(args, **kwargs):
+            calls.append(args)
+            out = b""
+            if "get" in args:
+                out = fields.get(args[-1].split(".")[-1], "").encode()
+            if "batch" in args:
+                for line in kwargs["input"].decode().splitlines()[:-1]:
+                    key, value = line.split("=")
+                    fields[key.split(".")[-1]] = value.strip("'")
+            return subprocess.CompletedProcess(args, 0, out)
+        lock = self.work/"lock"
+        with patch.object(ctl, "open", side_effect=lambda *a: lock.open("a"), create=True), \
+                patch.object(ctl.subprocess, "run", side_effect=fake), patch.object(ctl.Path, "glob", return_value=[]):
+            self.assertFalse(ctl.pair_chat(dict(offer, approved=False))["ok"])
+            self.assertFalse(ctl.pair_chat(dict(offer, key="x"*40+" '"))["ok"])
+            self.assertTrue(ctl.pair_chat(offer)["ok"])
+            self.assertNotIn(offer["key"], str(calls))
+            self.assertEqual(set(fields)-{"enabled","approved","ps5_redirect"},
+                             {"ext_chat","ext_chat_ref","ext_chat_key","ps5_chat","ps5_names"})
+            self.assertEqual(fields["ps5_names"], "0")
+            self.assertEqual(ctl.pair_chat(dict(offer, ref="b"*24))["error"], "conflict")
+            self.assertEqual(fields["ext_chat_ref"], offer["ref"])
+
     async def test_end_expiry_and_restart_isolate_cache_and_dedup(self):
         bridge = self.live_bridge()
         path = self.work / "comments"

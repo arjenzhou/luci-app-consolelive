@@ -1,5 +1,7 @@
 """Privileged rpcd bridge. Request values never appear in process arguments."""
+import fcntl
 import json
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -28,6 +30,46 @@ def exchange(path, request):
             return json.loads(src.readline(32768))
 
 
+def pair_chat(data):
+    """PS5 chat only. No media edits, source replacement or global apply."""
+    if (not isinstance(data, dict) or data.get("approved") is not True
+            or not isinstance(data.get("ref"), str) or not re.fullmatch("[a-f0-9]{24}", data["ref"])
+            or not isinstance(data.get("key"), str) or not re.fullmatch("[A-Za-z0-9._~-]{32,256}", data["key"])):
+        return {"ok": False, "error": "invalid"}
+
+    def run(*args, body=None):
+        return subprocess.run(args, input=body, check=True, capture_output=True, timeout=10).stdout
+
+    # Serialize concurrent requests, including two open browser tabs.
+    with open("/var/run/consolelive/chat-pair.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if run("uci", "changes", "consolelive").strip() or any(
+                p.stat().st_size for p in Path("/var/run/rpcd").glob("uci-*/consolelive")):
+            return {"ok": False, "error": "pending"}
+
+        def get(name):
+            r = subprocess.run(["uci", "-q", "get", "consolelive.main." + name],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3)
+            if r.returncode not in (0, 1):
+                raise OSError("configuration unavailable")
+            return r.stdout.decode().strip()
+        if any(get(k) != "1" for k in ("enabled", "approved", "ps5_redirect")):
+            return {"ok": False, "error": "disabled"}
+        ref, key = get("ext_chat_ref"), get("ext_chat_key")
+        if (ref and ref != data["ref"]) or (key and key != data["key"]):
+            return {"ok": False, "error": "conflict"}
+        settings = {"ext_chat_key": data["key"], "ext_chat_ref": data["ref"],
+                    "ext_chat": "1", "ps5_chat": "1"}
+        if not ref or not key:
+            settings["ps5_names"] = "0"
+        script = "".join(f"set consolelive.main.{k}='{v}'\n" for k, v in settings.items())
+        run("uci", "-q", "batch", body=(script + "commit consolelive\n").encode())
+        if not all(get(k) == v for k, v in settings.items()):
+            return {"ok": False, "error": "save"}
+        run("/etc/init.d/consolelive", "reload")
+        return {"ok": True}
+
+
 def call(raw, *, accounts=False, work=Path("/var/run/consolelive")):
     data = json.loads(raw)
     request = {k: data.get(k, "") for k in ("action", "profile", "revision", "value")}
@@ -43,7 +85,9 @@ def call(raw, *, accounts=False, work=Path("/var/run/consolelive")):
 
 if __name__ == "__main__":
     try:
-        reply = call(sys.stdin.buffer.readline(32768), accounts=sys.argv[1:] == ["accounts"])
-    except (OSError, TypeError, AttributeError, ValueError, RecursionError):
+        raw = sys.stdin.buffer.readline(32768)
+        reply = (pair_chat(json.loads(raw)) if sys.argv[1:] == ["pair_chat"]
+                 else call(raw, accounts=sys.argv[1:] == ["accounts"]))
+    except (OSError, TypeError, AttributeError, ValueError, RecursionError, subprocess.SubprocessError):
         reply = {"ok": False, "error": "unavailable"}
     print(json.dumps(reply, ensure_ascii=False))
