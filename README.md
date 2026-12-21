@@ -36,7 +36,12 @@ OBS / 硬件编码器 (rtmp://路由器IP:11935/app) ─────────
 
 ### 2. 安装软件包
 
-将发布目录中的文件（`install.sh`、`.apk`、`.sha256` 与 `keys/consolelive.pem`）上传到路由器同一目录，执行一条命令即可自动完成摘要校验、签名验证、依赖补齐与安装：
+从 [GitHub 最新版本](https://github.com/arjenzhou/luci-app-consolelive/releases/latest) 下载。升级会短暂重启接收和看板服务，请先结束直播。
+
+- **路由器已信任本版公钥**。下载 `luci-app-consolelive-*.apk`，在「系统 → 软件包 → 上传软件包」中选择文件。
+- **首次安装或提示签名不受信任**。下载 `consolelive-*.tar.gz` 完整安装包，解压后将整个目录传到路由器，保留 `keys/` 子目录。在 `install.sh` 所在目录运行以下命令。脚本校验摘要和签名，在线安装会写入本版公钥并补齐依赖。
+
+从首发版 `0.3.8-r2` 首次升级至自动发布的版本时，需用完整安装包切换到新的固定公钥。
 
 ```sh
 sh ./install.sh
@@ -122,6 +127,8 @@ sh ./install.sh
 - [合规与隐私核对记录](docs/compliance.md)
 
 ## 开发者与源码构建
+
+[发布流程](docs/releases.md)说明了如何从 Makefile 生成标签名，以及如何在不发布的情况下验证构建。
 
 <details>
 <summary>展开查看仓库结构、本地构建与离线测试命令</summary>

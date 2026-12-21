@@ -1,0 +1,98 @@
+name: OpenWrt release
+on:
+  push:
+    tags: ['v*.*.*-r*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openwrt-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check tag and history
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            sh scripts/release.sh check "$GITHUB_REF_NAME"
+          else
+            sh scripts/release.sh check "$(sh scripts/release.sh tag)"
+          fi
+          python3 -IB scripts/compliance.py --history
+          python3 -IB scripts/compliance.py
+      - name: Prepare tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends busybox ffmpeg gettext python3-websockets
+          sh scripts/release-tools.sh
+      - name: Run offline checks
+        run: |
+          for suite in compliance install i18n playback audio accounts studio chat irc; do
+            python3 -B "tests/$suite.py"
+          done
+          python3 -B -m unittest discover -s tests/panel
+          sh tests/relay.sh
+      - name: Verify a complete package with a disposable key
+        run: |
+          sudo env PATH="$PATH" APK="$APK" PO2LMO="$PO2LMO" sh build.sh
+          sh scripts/release.sh bundle "$RUNNER_TEMP/check"
+          python3 -B tests/release.py "$RUNNER_TEMP/check"
+          echo '### Preview only (disposable signature)' >> "$GITHUB_STEP_SUMMARY"
+          sh scripts/release.sh notes "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: openwrt-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the source and prepare tools
+        run: |
+          sh scripts/release.sh check "$GITHUB_REF_NAME"
+          sh scripts/release-tools.sh
+      - name: Sign and check the release package
+        env:
+          APK_SIGN_KEY_B64: ${{ secrets.APK_SIGN_KEY_B64 }}
+        run: |
+          key=$(mktemp "$RUNNER_TEMP/signing.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "${APK_SIGN_KEY_B64:?Missing release key}" | base64 --decode > "$key"
+          unset APK_SIGN_KEY_B64
+          openssl pkey -in "$key" -pubout -out "$RUNNER_TEMP/consolelive.pem"
+          echo "9586df19210b2cdc64a430013e6b4d32adeb41eb99d867d995059fb1897b948a  $RUNNER_TEMP/consolelive.pem" | sha256sum -c -
+          sudo env PATH="$PATH" APK="$APK" PO2LMO="$PO2LMO" APK_SIGN_KEY="$key" sh build.sh
+          cmp "$RUNNER_TEMP/consolelive.pem" dist/bundle/keys/consolelive.pem
+      - name: Prepare downloads
+        run: |
+          sh scripts/release.sh bundle "$RUNNER_TEMP/downloads"
+          python3 -B tests/release.py "$RUNNER_TEMP/downloads"
+          sh scripts/release.sh notes "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
+      - name: Publish and verify the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ref="refs/tags/$GITHUB_REF_NAME"
+          test "$(git ls-remote --exit-code origin "$ref" | cut -f1)" = "$(git rev-parse HEAD)"
+          cd "$RUNNER_TEMP/downloads"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "ConsoleLive ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" \
+            ./*.apk ./*.apk.sha256 ./consolelive.pem ./*.tar.gz ./*.tar.gz.sha256
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published"
+          diff -qr . "$RUNNER_TEMP/published"

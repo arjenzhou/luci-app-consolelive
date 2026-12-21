@@ -36,7 +36,12 @@ OBS / hardware encoder (rtmp://<router-ip>:11935/app) ────────�
 
 ### 2. Install the Package
 
-Upload the release files (`install.sh`, `.apk`, `.sha256`, and `keys/consolelive.pem`) to the same directory on the router, then run one command to verify the checksum and signature, resolve dependencies, and install:
+Download the [latest GitHub release](https://github.com/arjenzhou/luci-app-consolelive/releases/latest). End the broadcast first. An upgrade restarts the receiver and dashboard.
+
+- **Router already trusts this release key**. Download `luci-app-consolelive-*.apk` and select it under **System → Software → Upload Package**.
+- **First installation or untrusted signature**. Extract `consolelive-*.tar.gz` and upload the whole folder to the router, including `keys/`. Run the command below from the folder containing `install.sh`. It checks the digest and signature. Online installation adds the public key and installs dependencies.
+
+Use the full bundle once when upgrading from the initial `0.3.8-r2` release to the automated releases, which use a new persistent key.
 
 ```sh
 sh ./install.sh
@@ -132,6 +137,8 @@ Newly joined players and relay targets wait for the next video keyframe before o
 - [Compliance and privacy review record](docs/compliance.md) (Chinese)
 
 ## Development and Source Builds
+
+See the [release guide](docs/releases.md) for tag naming and a build-only rehearsal.
 
 <details>
 <summary>Repository layout, local build, and offline test commands</summary>

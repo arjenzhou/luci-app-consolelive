@@ -1,0 +1,54 @@
+#!/bin/sh
+# Prepare the public files from a freshly verified build. Never upload dist/ wholesale.
+set -eu
+cd "$(dirname "$0")/.."
+version=$(sed -n 's/^PKG_VERSION:=//p' Makefile)-r$(sed -n 's/^PKG_RELEASE:=//p' Makefile)
+printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$'
+tag="v$version"
+case "$1" in
+	tag) printf '%s\n' "$tag"; exit 0 ;;
+	notes)
+		base="https://github.com/$2"
+		url="$base/releases/download/$tag"
+		cat <<END
+**[下载 OpenWrt APK]($url/luci-app-consolelive-$version.apk)**　[下载完整安装包]($url/consolelive-$version.tar.gz)　[安装说明]($base/blob/$tag/README.md#2-安装软件包)
+
+适用于 OpenWrt 25.12。升级会重启接收和看板服务，请先结束直播。
+
+- 首次安装或遇到签名不受信任时，请解压完整安装包，在路由器上进入解压目录，运行 \`sh ./install.sh\`。在线安装会写入本项目的[签名公钥]($url/consolelive.pem)并安装依赖。
+- 路由器已信任本版公钥时，可直接在「系统 → 软件包 → 上传软件包」选择 APK。
+- 安装后打开「服务 → ConsoleLive → 直播管理」。平台转推和弹幕接入分别需要授权。
+
+[APK 校验文件]($url/luci-app-consolelive-$version.apk.sha256)　[完整包校验文件]($url/consolelive-$version.tar.gz.sha256)
+END
+		exit 0 ;;
+	check)
+		[ "$2" = "$tag" ] || { echo "Expected $tag from Makefile" >&2; exit 1; }
+		git merge-base --is-ancestor HEAD refs/remotes/origin/main ||
+			{ echo 'Only publish commits on main' >&2; exit 1; }
+		exit 0 ;;
+	bundle) ;;
+	*) echo 'usage: release.sh tag | check TAG | bundle OUTPUT | notes OWNER/REPO' >&2; exit 2 ;;
+esac
+
+pkg="luci-app-consolelive-$version.apk"
+folder="consolelive-$version"
+out=$2
+mkdir "$out"
+out=$(cd "$out" && pwd)
+d="$PWD/dist/bundle"
+cmp scripts/install.sh "$d/install.sh"
+openssl pkey -pubin -in "$d/keys/consolelive.pem" -pubcheck -noout
+"${APK:-apk}" --keys-dir "$d/keys" verify "$d/$pkg"
+cp "$d/$pkg" "$d/keys/consolelive.pem" "$out/"
+(cd "$out" && sha256sum "$pkg" > "$pkg.sha256")
+cmp "$d/$pkg.sha256" "$out/$pkg.sha256"
+
+tar --format=ustar --owner=0 --group=0 --numeric-owner --mtime="@$(git show -s --format=%ct HEAD)" \
+	-C "$d" --transform="s,^,$folder/," -cf "$out/$folder.tar" \
+	install.sh keys/consolelive.pem "$pkg" "$pkg.sha256"
+gzip -n -9 "$out/$folder.tar"
+cd "$out"
+sha256sum "$folder.tar.gz" > "$folder.tar.gz.sha256"
+sha256sum -c "$pkg.sha256" "$folder.tar.gz.sha256"
+tar -tzf "$folder.tar.gz"
