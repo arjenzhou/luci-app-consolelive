@@ -185,6 +185,93 @@
 }
 .cl-page .cl-link-row .btn:hover { color: #090A0D; background: var(--cl-cta); }
 .cl-page .cl-readonly .cl-link { margin-block-end: 16px; }
+/* One level for the selected outputs. Keep the track still when reset appears. */
+.cl-page .cl-volume {
+	display: grid;
+	grid-template-areas: "title track level reset" "note track level reset";
+	grid-template-columns: minmax(0, 36%) minmax(160px, 1fr) 5ch minmax(0, max-content);
+	align-items: center;
+	column-gap: 16px;
+	padding-block: 0 16px;
+}
+.cl-page .cl-volume label {
+	grid-area: title;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+}
+.cl-volume label svg { width: 20px; height: 20px; color: var(--cl-muted); }
+.cl-page .cl-volume p { grid-area: note; color: var(--cl-muted); font-size: 13px; margin: 4px 0 0; }
+.cl-page .cl-volume output { grid-area: level; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.cl-page .cl-volume button {
+	grid-area: reset;
+	background: transparent;
+	color: var(--cl-ink);
+	font: inherit;
+	border: 0;
+	border-radius: var(--cl-radius-control);
+	box-shadow: none;
+	min-height: 44px;
+	padding: 4px 10px;
+	margin: 0;
+	white-space: normal;
+	cursor: pointer;
+}
+.cl-page .cl-volume button[data-original="true"] { visibility: hidden; }
+.cl-page .cl-volume button:hover { background: var(--cl-signal-soft); }
+.cl-page .cl-volume input[type="range"] {
+	grid-area: track;
+	appearance: none;
+	--cl-direction: to right;
+	background: linear-gradient(var(--cl-direction), var(--cl-signal) var(--cl-level), var(--cl-edge) var(--cl-level)) center / 100% 4px no-repeat;
+	cursor: pointer;
+	width: 100%;
+	min-width: 0;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+}
+.cl-page .cl-volume input[type="range"]:dir(rtl) { --cl-direction: to left; }
+.cl-volume input::-webkit-slider-thumb {
+	appearance: none;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--cl-signal);
+}
+.cl-volume input::-moz-range-thumb {
+	width: 18px;
+	height: 18px;
+	border: 0;
+	border-radius: 50%;
+	background: var(--cl-signal);
+}
+@media (forced-colors: active) {
+	.cl-page .cl-volume input[type="range"] { appearance: auto; background: none; }
+	.cl-volume input::-webkit-slider-thumb { appearance: auto; }
+}
+@container (max-width: 720px) {
+	.cl-page .cl-volume {
+		grid-template-areas: "title level reset" "track track track" "note note note";
+		grid-template-columns: minmax(0, 1fr) 5ch minmax(0, max-content);
+		column-gap: 8px;
+		padding-block-end: 12px;
+	}
+	.cl-page .cl-volume button { justify-self: end; padding-inline: 4px; }
+	.cl-page .cl-volume p { margin: 0; }
+}
+@container (max-width: 350px) {
+	.cl-page .cl-volume {
+		grid-template-areas: "title level" "track track" "note reset";
+		grid-template-columns: minmax(0, 1fr) fit-content(42%);
+	}
+	.cl-page .cl-volume output { justify-self: end; }
+}
 .cl-chat-head { justify-content: space-between; margin-bottom: 8px; }
 .cl-chat-list { max-height: 18em; overflow: auto; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .cl-chat-row { padding: 6px 0; border-bottom: 1px solid var(--cl-line-soft); }

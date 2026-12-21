@@ -14,7 +14,7 @@ const calls = [];
 let status = {state: 'stopped', enabled: false, chat: 'off'};
 const diagnostic = {enabled: true, configured: true, neighbor: true, ffmpeg: true, python3: true,
 	mode: 'http', port: 'listening', matched: 0, memory: 128};
-let poller;
+let poller, rejectVolume = false;
 
 String.prototype.format = function(...args) {
 	return this.replace(/%[ds]/g, () => String(args.shift()));
@@ -23,15 +23,17 @@ function element(name, attrs = {}, content = []) {
 	const children = Array.isArray(content) ? content : [content];
 	assert(!children.includes(undefined), 'unknown layout field in ' + name);
 	return {
-		name, attrs, children, value: attrs.value || '', hidden: 'hidden' in attrs, dataset: {}, style: {}, classList: {add() {}, contains() { return false; }},
+		name, attrs, children, min: attrs.min, max: attrs.max, value: attrs.value || '', hidden: 'hidden' in attrs, dataset: {}, style: {setProperty(key, value) { this[key] = value; }}, classList: {add() {}, contains() { return false; }},
 		get lastElementChild() { return this.children.at(-1); },
+		get textContent() { return this.text ?? (name === 'output' ? this.children.map(n => n.textContent).join('') : undefined); },
+		set textContent(value) { this.text = value; this.children = []; },
 		setAttribute(key, value) { this.attrs[key] = value; },
 		removeAttribute(key) { delete this.attrs[key]; },
 		hasAttribute(key) { return key in this.attrs; },
 		append(...nodes) { assert(!nodes.includes(undefined)); this.children.push(...nodes); },
 		appendChild(node) { this.children.push(node); },
 		prepend(...nodes) { this.children.unshift(...nodes); },
-		replaceChildren(...nodes) { this.children = nodes; },
+		replaceChildren(...nodes) { delete this.text; this.children = nodes; },
 		querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
 		addEventListener(event, handler) { if (['click', 'input', 'change', 'toggle'].includes(event)) this[event] = handler; },
 		getContext() { return null; }
@@ -77,8 +79,9 @@ class Form {
 		return main;
 	}
 	async render() {
-		for (const tab of ['media', 'accounts', 'chat']) await this.main.renderOptions(tab, 'main');
-		return element('form');
+		const tabs = [];
+		for (const tab of ['media', 'accounts', 'chat']) tabs.push(await this.main.renderOptions(tab, 'main'));
+		return element('form', {}, tabs);
 	}
 }
 
@@ -88,8 +91,13 @@ const bindings = {
 	document: {createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
 	window: {addEventListener() {}}, requestAnimationFrame() {},
 	uci, form: {Map: Form}, widgets: {}, ui: {}, poll: {add(fn) { poller = fn; }},
-	rpc: {declare({method}) { return async () => {
+	rpc: {declare({method}) { return async (level) => {
 		calls.push(method);
+		if (method === 'volume') {
+			if (rejectVolume) return {ok:false,error:'pending'};
+			status.volume = level;
+			return {ok:true,level};
+		}
 		if (method === 'status') return status;
 		if (method === 'diagnose') return diagnostic;
 		if (method === 'comments') return {session: status.session, feed: 'one', rows: [{at: 1, text: '<plain>'}]};
@@ -551,7 +559,45 @@ async function test() {
 	assert.equal(chat.hidden, true);
 	assert.equal(chat.lastElementChild.textContent, '');
 	assert.equal(calls.filter(c => c === 'comments').length, 1);
+	const [media, accounts, chatTab] = view.lastElementChild.children;
+	const columns = media.children.findIndex(n => n.attrs?.class === 'cl-columns');
+	const volume = media.children[columns - 1].children[0];
+	assert.equal(volume.attrs.class, 'cl-volume');
+	const hasVolume = n => n?.attrs?.class === 'cl-volume' || !!n?.children?.some(hasVolume);
+	assert(!view.children.slice(0, -1).some(hasVolume) && !hasVolume(accounts) && !hasVolume(chatTab));
+	assert.equal(volume.hidden, true);
+	status = {...status, enabled:true, state:'streaming', volume:100, audio_volume:100};
+	await poller();
+	assert.equal(volume.hidden, false);
+	const [, slider, amount, reset, note] = volume.children;
+	assert.equal(reset.disabled, true);
+	assert.equal(amount.textContent, '100%');
+	assert.equal(slider.style['--cl-level'], '20%');
+	for (const level of [120, 150]) {
+		slider.value = String(level);
+		slider.input();
+		slider.change();
+	}
+	await poller();
+	assert.equal(slider.value, '150');
+	await new Promise(resolve => setTimeout(resolve, 350));
+	assert.equal(calls.filter(c => c === 'volume').length, 1);
+	assert.equal(status.volume, 150);
+	await poller();
+	assert.match(note.textContent, /应用/);
+	status.audio_volume = -1;
+	await poller();
+	assert.match(note.textContent, /保留原声/);
+	rejectVolume = true;
+	await reset.click();
+	assert.match(note.textContent, /待处理/);
+	assert.equal(slider.value, '150');
+	rejectVolume = false;
+	await reset.click();
+	assert.equal(status.volume, 100);
+	assert.equal(reset.disabled, true);
 	const ro = await page.render([{...status, address:link}, {}, false]);
+	assert(!hasVolume(ro));
 	const readonlyLink = ro.lastElementChild.children[1];
 	assert.equal(readonlyLink.hidden, false);
 	assert.equal(readonlyLink.children[1].children[0].children[0].value, link);
@@ -561,7 +607,51 @@ async function test() {
 	assert.equal(page.handleSave, null);
 	assert.equal(calls.some(c => c === 'control' || c === 'account'), false);
 	await panelTest();
+	await pairingCodeTest();
 	console.log('LuCI contract passed for settings, authorization, local display and read-only mode');
+}
+
+async function pairingCodeTest() {
+	const viewer = path.resolve(root, '../../livepanel');
+	const html = fs.readFileSync(path.join(viewer, 'index.html'), 'utf8');
+	const input = html.match(/<input id="code"[^>]+>/)[0];
+	assert.doesNotMatch(input, /maxlength/);
+	assert.match(input, /pattern="\[0-9\]\{8\}"/);
+	const nodes = new Map();
+	function by(id) {
+		if (!nodes.has(id)) nodes.set(id, Object.assign(element('div'), {
+			addEventListener(name, fn) { this[name] = fn; }, focus() {},
+			setSelectionRange(start) { this.selectionStart = start; }
+		}));
+		return nodes.get(id);
+	}
+	const document = {getElementById: by, querySelector: by, addEventListener() {}};
+	const sent = [];
+	const fetch = async (_, options) => {
+		sent.push(JSON.parse(options.body));
+		return {ok:false, json:async () => ({})};
+	};
+	// Leave identification offline and drive only the code form.
+	require('node:vm').runInNewContext(fs.readFileSync(path.join(viewer, 'screen.js'), 'utf8'), {
+		document, window: {addEventListener() {}}, navigator: {language:'en'},
+		fetch, AbortController, setInterval() {}, setTimeout, clearTimeout
+	});
+	const code = by('code'), event = {preventDefault() {}};
+	await by('request').onclick();
+	assert.match(by('problem').textContent, /Check that chat is ready/);
+	assert.deepEqual(sent.shift(), {action:'request'});
+	code.invalid(event);
+	assert.match(by('notice').textContent, /8/);
+	for (const text of ['0123 4567', ' 0123\u00a04567\u3000', '01234567', '012345678', '0123a4567', '0123456']) {
+		code.value = text;
+		code.selectionStart = text.length;
+		code.input();
+		assert.equal(by('notice').textContent, '');
+		assert.equal(code.selectionStart, code.value.length);
+		await by('form').submit(event);
+		if (!code.value) assert.match(by('notice').textContent, /Pairing failed/);
+	}
+	assert.deepEqual(sent, Array(3).fill({action:'pair', code:'01234567'}));
 }
 
 async function panelTest() {
@@ -730,11 +820,12 @@ async function panelTest() {
 	assert.equal(actions.length, 1);
 	await allow.click();
 	assert.deepEqual(actions.at(-1), ['pair', {peer:'192.168.1.2', revision:'first', requested:true, approved:true}]);
-	assert.equal(group(page, 'lp-pin').textContent, '0123 4567');
+	assert.deepEqual(group(page, 'lp-pin').children.map(n => n.textContent), ['0123', '4567']);
 	assert.equal(find(page, '取消配对码').hidden, false);
 	preview.revision = 'other-tab';
 	await poller();
 	assert.equal(group(page, 'lp-pin').textContent, '');
+	assert.equal(group(page, 'lp-pin').children.length, 0);
 	assert.ok(find(page, '此页无法再次查看配对码。请取消配对码后重新生成。'));
 	preview.pair = 'paired';
 	preview.remain = 600;

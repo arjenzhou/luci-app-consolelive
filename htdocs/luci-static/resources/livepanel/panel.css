@@ -106,6 +106,7 @@
   font: 600 26px/1.6 monospace; padding: 5px 16px; border-radius: 8px;
   letter-spacing: 0.15em; white-space: pre; font-variant-numeric: tabular-nums;
 }
+.lp-pin span + span { margin-inline-start: 0.6em; }
 .lp-dashboard .lp-url { color: var(--lp-signal); font-weight: 600; text-decoration: underline; }
 .lp-notice {
   color: var(--lp-red); padding: 10px 0 10px 14px; background: transparent;

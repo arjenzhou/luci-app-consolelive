@@ -99,11 +99,11 @@ start_service() {
 	procd_open_instance media
 	procd_set_param command /usr/libexec/consolelive
 	case "$mode" in
-		http) procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py /usr/libexec/consolelive_child.py ;;
-		rtmp) procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py \
+		http) procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py /usr/libexec/consolelive_audio.py /usr/libexec/consolelive_child.py ;;
+		rtmp) procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py /usr/libexec/consolelive_audio.py \
 				/usr/libexec/consolelive_child.py /usr/libexec/consolelive_publish.py /usr/libexec/consolelive_platforms.py ;;
 		studio)
-			procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py /usr/libexec/consolelive_child.py \
+			procd_set_param file /usr/libexec/consolelive-http.py /usr/libexec/consolelive_flv.py /usr/libexec/consolelive_audio.py /usr/libexec/consolelive_child.py \
 				/usr/libexec/consolelive_studio.py /usr/libexec/consolelive_targets.py \
 				/usr/libexec/consolelive_platforms.py /usr/libexec/consolelive_publish.py
 			;;

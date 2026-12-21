@@ -350,7 +350,7 @@ function dashboard(write, enabled, settings, canConfigure) {
 		}
 		return call('pair', {peer, requested, revision, approved:true}, data => {
 			pinRevision = data.revision;
-			pin.textContent = data.pin.slice(0, 4) + ' ' + data.pin.slice(4);
+			pin.replaceChildren(txt('span', data.pin.slice(0, 4)), txt('span', data.pin.slice(4)));
 		});
 	}
 	const pairButton = action(_('Generate pairing code'), 'lp-main', () => grant(viewer.val(), false, status.revision));

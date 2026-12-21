@@ -39,7 +39,7 @@
     </div>
     <form id="form" autocomplete="off" hidden>
       <label for="code">Enter the 8-digit code from the dashboard</label>
-      <input id="code" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="8 digits" disabled>
+      <input id="code" type="password" dir="ltr" inputmode="numeric" pattern="[0-9]{8}" aria-describedby="notice" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="8 digits" disabled>
       <button id="submit" type="submit" disabled>Connect to dashboard</button>
       <p id="notice" role="alert"></p>
     </form>

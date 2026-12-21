@@ -28,6 +28,7 @@ const directPlayback = {
 };
 
 const paths = {
+	volume: 'M3 9h4l5-4v14l-5-4H3ZM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12',
 	service: 'M4 4h5V3a2.5 2.5 0 0 1 5 0v1h5v5h1a2.5 2.5 0 0 1 0 5h-1v6h-5v-1a2.5 2.5 0 0 0-5 0v1H4v-6h1a2.5 2.5 0 0 0 0-5H4Z',
 	bili: 'M3 6h18v14H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM7 2l4 4m6-4-4 4m-6 6 2-1m6 0 2 1M10 15q2 2 4 0',
 	phone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 5h4m-3 14h2M9 12l2 2 4-5',
@@ -261,7 +262,7 @@ function stageSettings(map) {
 	};
 }
 
-function layout(section, accounts, select) {
+function layout(section, accounts, select, volume) {
 	stageSettings(section.map);
 	// A focused input may still dispatch validation on blur. Let it do so
 	// before LuCI drops the old widget registry on Save or Reset.
@@ -324,6 +325,7 @@ function layout(section, accounts, select) {
 			const source = options.get('ps5_redirect');
 			const preview = options.get('preview');
 			const singleService = saved.video.length && !saved.other;
+			const audio = volume && !section.map.readonly ? E('div', {}, [volume]) : null;
 			const targetSettings = disclosure(_('Manage broadcast destinations'), take('_targets', 'grace'));
 			targetSettings.classList.add('cl-target-settings');
 			const iface = section.map.data?.get('consolelive', id, 'interface');
@@ -338,6 +340,7 @@ function layout(section, accounts, select) {
 			const refresh = () => {
 				const value = mode.querySelector('input:checked')?.value;
 				const isDirect = value === 'http' && toggle?.checked;
+				if (audio) audio.hidden = !!isDirect;
 				const item = isDirect ? directPlayback : video[value];
 				const localPreview = value === 'studio' && preview.querySelector('input[type="checkbox"]')?.checked;
 				previewTitle.hidden = !localPreview;
@@ -369,7 +372,7 @@ function layout(section, accounts, select) {
 			if (!singleService) targetSettings.open = true;
 			const destination = singleService ? disclosure(_('Change video destination'), [mode]) : mode;
 			destination.classList.add('cl-change-destination');
-			nodes.append(destination,
+			nodes.append(destination, ...(audio ? [audio] : []),
 				E('div', { class: 'cl-columns' }, [
 					fields(_('Receive video'), [...take('ps5_redirect', 'publisher', '_ps5_hint', '_ingest'), network]),
 					fields(heading, [...take('url', 'key', 'preview', '_playback', 'http_scope', 'pc'), advanced])

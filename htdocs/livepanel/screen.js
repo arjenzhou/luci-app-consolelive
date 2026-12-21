@@ -109,7 +109,7 @@
   function localVoices() {
     try {
       return speech.getVoices().filter(v => v.localService === true && /^(zh|cmn)(-|$)/i.test(v.lang));
-    } catch (_) { return []; }
+    } catch { return []; }
   }
 
   function speak(rows) {
@@ -138,7 +138,7 @@
       silence();
       feedback(_('Reading stopped. Check your local Chinese voice.'));
     };
-    try { speech.speak(line); } catch (_) { line.onerror(); }
+    try { speech.speak(line); } catch { line.onerror(); }
   }
 
   function closeMini() {
@@ -194,7 +194,7 @@
         if (mini && mini.win === win) syncVisibility();
       });
       syncVisibility();
-    } catch (_) {
+    } catch {
       if (win && !win.closed) win.close();
       if (owner === token) feedback(_('Could not open the chat window. Try updating your desktop browser.'));
     } finally { button.disabled = false; }
@@ -271,7 +271,7 @@
           wake = lock;
           lock.addEventListener('release', () => { if (wake === lock) wake = null; });
         } else await lock.release();
-      } catch (_) { /* The browser may not support this display mode. */ }
+      } catch { /* The browser may not support this display mode. */ }
     }
   }
 
@@ -352,6 +352,7 @@
       hint.textContent = _('Request again if the device no longer appears on the dashboard, or enter your existing code.');
     }, 120000);
     problem.textContent = by('notice').textContent = code.value = '';
+    code.removeAttribute('aria-invalid');
     code.focus();
   }
   retry.onclick = identify;
@@ -366,7 +367,7 @@
       by('ip').textContent = answer.ip;
       code.disabled = false;
       enterCode(true);
-    } catch (_) {
+    } catch {
       if (rev === generation)
         problem.textContent = _('Check that chat is ready and no other device is connected. You can also enter the address above manually on the dashboard.');
     } finally {
@@ -374,6 +375,22 @@
     }
   };
 
+  // maxlength would truncate grouped codes before input fires. Keep leading zeros.
+  code.addEventListener('input', () => {
+    by('notice').textContent = '';
+    code.removeAttribute('aria-invalid');
+    if (/\s/.test(code.value)) {
+      const caret = code.value.slice(0, code.selectionStart).replace(/\s/g, '').length;
+      code.value = code.value.replace(/\s/g, '');
+      code.setSelectionRange(caret, caret);
+    }
+  });
+  code.addEventListener('invalid', event => {
+    event.preventDefault();
+    code.setAttribute('aria-invalid', 'true');
+    by('notice').textContent = _('Enter exactly 8 digits.');
+    code.focus();
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const value = code.value;
@@ -392,7 +409,7 @@
         stayAwake();
         job = setTimeout(poll, 1800);
       }
-    } catch (_) {
+    } catch {
       if (rev === generation) {
         by('notice').textContent = _('Pairing failed. Check the address and 8 digits. Request a new code if it expired.');
         request.hidden = false;

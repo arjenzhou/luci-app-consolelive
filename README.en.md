@@ -2,14 +2,14 @@
 
 [简体中文](README.md) | English
 
-**No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt 25.12 router (OBS and other LAN streaming software are supported too), distribute the stream unchanged to LAN devices, or relay it to third-party platforms you are authorized to stream to.
+**No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt 25.12 router (OBS and other LAN streaming software are supported too), distribute the stream to LAN devices, or relay it to third-party platforms you are authorized to stream to.
 
 **Independent project** — ConsoleLive is independent of Sony Group Corporation and Sony Interactive Entertainment. Neither company sponsors, certifies, or endorses this project. PlayStation and PS5 are [trademarks or registered trademarks](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/) of Sony Interactive Entertainment Inc. and are used here only to describe compatibility.
 
 ## What It Does
 
 - **Native PS5 broadcast capture** uses local routing for TCP 1935 media connections from the configured PS5 and blocks direct forwarding on that port. Verify the [actual media path](docs/platform-research.md#ps5-原生播送) on your console and router.
-- **Watch from multiple LAN devices**: generate one LAN playback link for computers, phones, tablets, and TVs (up to 32 concurrent viewers). The stream is copied without transcoding, so router CPU usage stays low.
+- **Watch from multiple LAN devices**: generate one LAN playback link for computers, phones, tablets, and TVs (up to 32 concurrent viewers). The video is copied without transcoding.
 - **Stream from a PC** using a platform-approved desktop app that accepts an HTTP-FLV network source. Start the broadcast in that app with an eligible account.
 - **Multi-platform relay and official chat**: direct single-platform RTMP/RTMPS relay, management of up to 8 multi-platform/temporary destinations, and local display of authorized Bilibili chat and messages from a local service.
 - **Read chat on PS5**. Check the PS5 chat connection in Live Dashboard. If you can already see chat during Remote Play, there is no need to pair another device. A separate screen is optional. [Setup guide in Chinese](docs/panel.md)
@@ -20,7 +20,7 @@
 ```text
 PS5 Broadcast → Twitch (TCP 1935) ──[router redirects to local host + blocks direct 1935 egress]──┐
                                                                                                  ▼
-OBS / hardware encoder (rtmp://<router-ip>:11935/app) ──────────────────────► router :11935 (copy, no transcode)
+OBS / hardware encoder (rtmp://<router-ip>:11935/app) ──────────────────────► router :11935 (video passthrough, adjustable audio)
                                                                                                  │
                   ┌──────────────────────────────┬───────────────────────────────────────────────┤
                   ▼                              ▼                                               ▼
@@ -68,6 +68,14 @@ If an authorized local service opens a connection request, choose automatic vide
 4. Select **Enable video relay**, confirm your permissions and click **Save & Apply**.
 5. With the PS5 address and routing verified, wait for **Waiting for PS5 broadcast** before selecting **Broadcast → Twitch**. For software input, start the encoder instead. **Receiving video** confirms router input only. Check the picture and sound at your intended destination.
 
+### Adjust broadcast volume
+
+With the relay enabled, open **Services → ConsoleLive → Live Management → Video relay**. Find **Broadcast volume** below the destination choices. If the stream sounds quiet, try moving the slider from 100% to **150%**. Allow for playback delay before adjusting again. Changes are saved automatically and take effect during the broadcast without reconnecting. Select **Reset to 100%** to restore the original audio.
+
+- One level from 50% to 300% applies to all platforms and LAN playback links. Game and microphone audio from the PS5 share the same mix. The console headset volume stays unchanged.
+- At 100%, audio passes through unchanged. Other levels re-encode audio and limit peaks, adding some latency and CPU load. Mono and stereo AAC-LC at 44.1 or 48 kHz are supported. Unsupported audio or processing failures leave the original sound in place and show a notice.
+- Direct UDP playback and the dashboard’s separate temporary relay are unaffected.
+
 ## Watching on the LAN
 
 Under **Watch on your LAN → HTTP-FLV playback link**, select **Copy link**. Open this HTTP-FLV stream as a network URL in a compatible player. Most browsers cannot play it directly.
@@ -102,7 +110,7 @@ Bilibili chat requires an approved app and permission to receive messages. Broad
 ## FAQ
 
 **Will the image quality degrade? Can the router handle it?**  
-The router copies the stream without transcoding. CPU usage depends on the hardware, bitrate and number of connections. Image quality depends on the PS5 broadcast settings or encoder bitrate; more concurrent viewers increase LAN outbound bandwidth (for example, a 6 Mb/s stream watched by 3 devices uses about 18 Mb/s).
+The router always copies video without transcoding. Only volume changes require audio encoding. CPU usage depends on the hardware, bitrate and number of connections. Image quality depends on the PS5 broadcast settings or encoder bitrate; more concurrent viewers increase LAN outbound bandwidth (for example, a 6 Mb/s stream watched by 3 devices uses about 18 Mb/s).
 
 **Could the stream accidentally be sent to Twitch?**  
 The rules cover only the configured source, interface and port. Do not select Twitch on the console if you use software input, the PS5 address has changed or you cannot verify the media path. Successful LAN playback alone cannot establish whether Twitch received any video.
@@ -156,6 +164,7 @@ python3 -B tests/compliance.py
 python3 -B tests/install.py
 python3 -B tests/i18n.py
 python3 -B tests/playback.py
+python3 -B tests/audio.py
 node tests/luci.js
 python3 -B tests/accounts.py
 python3 -B tests/studio.py

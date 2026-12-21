@@ -2,7 +2,9 @@
 # Return operational data and the filtered feed only to authorized LuCI users.
 work=/var/run/consolelive
 case "$1:$2" in
-	list:) echo '{"status":{},"pair_chat":{"ref":"string","key":"string","approved":false},"comments":{},"studio":{},"diagnose":{},"control":{"action":"string","profile":"string","revision":"string","value":"string"},"account":{"action":"string","profile":"string","revision":"string","value":"string"}}'; exit 0 ;;
+	list:) echo '{"status":{},"volume":{"level":0},"pair_chat":{"ref":"string","key":"string","approved":false},"comments":{},"studio":{},"diagnose":{},"control":{"action":"string","profile":"string","revision":"string","value":"string"},"account":{"action":"string","profile":"string","revision":"string","value":"string"}}'; exit 0 ;;
+	call:volume)
+		exec /usr/bin/python3 -B /usr/libexec/consolelive_ctl.py volume ;;
 	call:pair_chat)
 		exec /usr/bin/python3 -IB /usr/libexec/consolelive_ctl.py pair_chat ;;
 	call:account)
@@ -131,6 +133,11 @@ json_add_boolean chat_sources "$chat_sources"
 # A local service may offer settings through the authenticated LuCI view.
 # This is a UI capability, independent of the live status of any destination.
 json_add_int connection_version 1
+if [ "$(uci -q get consolelive.main.mode)" != lan ]; then
+	level=$(uci -q get consolelive.main.volume)
+	case "$level" in [5-9]0|[12][0-9]0|300) ;; *) level=100 ;; esac
+	json_add_int volume "$level"
+fi
 json_add_int pair_chat_version 1
 storage_status
 if [ -S "$work/control.sock" ] && [ "$(uci -q get consolelive.main.ps5_redirect)" = 1 ]; then
@@ -182,14 +189,16 @@ if [ "$state" != stopped ] && [ -s "$work/ingest" ] && read -r ingest < "$work/i
 fi
 if [ "$state" = streaming ] || [ "$state" = stalled ]; then
 	metrics=$(awk -F= '
+		$1=="audio_volume" {volume=$2}
 		$1=="fps" {fps=$2}
 		$1=="bitrate" {rate=$2+0}
 		$1=="out_time_us" {duration=int($2/1000000)}
-		END {printf "%d %d %d",fps,rate,duration}' "$work/progress" 2>/dev/null)
+		END {printf "%d %d %d %d",fps,rate,duration,volume}' "$work/progress" 2>/dev/null)
 	set -- $metrics
 	json_add_int fps "${1:-0}"
 	json_add_int bitrate "${2:-0}"
 	json_add_int duration "${3:-0}"
+	json_add_int audio_volume "${4:-0}"
 	json_add_string session "$session"
 fi
 if [ "$state" != stopped ] && [ -s "$work/http" ] && read -r address clients scope limit < "$work/http" 2>/dev/null; then

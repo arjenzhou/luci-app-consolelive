@@ -6,6 +6,7 @@ import secrets
 import time
 import uuid
 
+from consolelive_audio import AudioGain
 from consolelive_child import ffmpeg
 from consolelive_platforms import Problem, atomic
 
@@ -56,6 +57,7 @@ def title_tag(title):
 
 class Relay:
     def __init__(self, router, viewers, work, max_clients=MAX_CLIENTS):
+        self.audio = AudioGain()
         self.router = router
         self.viewers = None
         if viewers:
@@ -77,7 +79,7 @@ class Relay:
         self.config = {}
         self.session = str(uuid.uuid4())
         self.started = self.last_video = self.sample_time = self.header_at = 0
-        self.count = self.previous = self.volume = 0
+        self.count = self.previous = self.byte_count = 0
         self.fps = self.rate = 0
 
     @property
@@ -180,7 +182,7 @@ class Relay:
                 return
             self.started = self.sample_time = self.last_video = now
             self.start_session()
-        self.volume += len(tag)
+        self.byte_count += len(tag)
         if picture:
             self.count += 1
             self.last_video = now
@@ -190,17 +192,17 @@ class Relay:
         if self.count > self.previous and (not self.previous or span >= 2):
             if span >= 1:
                 self.fps = round((self.count - self.previous) / span)
-                self.rate = round(self.volume * 8 / 1000 / span)
+                self.rate = round(self.byte_count * 8 / 1000 / span)
             if self.session_dirty:
                 self.session_dirty = not telemetry(self.work / "session", self.session + "\n")
             if self.http_dirty:
                 self.publish_status()
             telemetry(self.work / "progress", (
-                f"frame={self.count}\nfps={self.fps}\nbitrate={self.rate}\n"
+                f"audio_volume={self.audio.status(now)}\nframe={self.count}\nfps={self.fps}\nbitrate={self.rate}\n"
                 f"out_time_us={int((now - self.started) * 1000000)}\n"))
             self.sample_time = now
             self.previous = self.count
-            self.volume = 0
+            self.byte_count = 0
 
     def distribute(self, tag):
         kind, payload = tag[0], tag[11:13] if len(tag) >= 17 else tag[11:-4]
@@ -246,6 +248,18 @@ class Relay:
                 writer.transport.abort()
 
     async def tags(self, stream):
+        try:
+            async for tag in self.input_tags(stream):
+                for result in await self.audio.push(tag):
+                    yield result
+        except asyncio.IncompleteReadError:
+            for result in await self.audio.finish():
+                yield result
+            raise
+        finally:
+            await self.audio.close()
+
+    async def input_tags(self, stream):
         header = await stream.readexactly(13)
         if header[:4] != b"FLV\x01" or header[5:] != b"\0\0\0\x09\0\0\0\0":
             raise ValueError("invalid FLV header")
@@ -289,6 +303,7 @@ class Relay:
                 if not self.started:
                     raise RuntimeError("no stream") from None
         finally:
+            await self.audio.close()
             if server:
                 server.close()
             self.disconnect()

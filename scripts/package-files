@@ -20,6 +20,7 @@ root/usr/libexec/consolelive-chat.py
 root/usr/libexec/consolelive_irc.py
 root/usr/libexec/consolelive-http.py
 root/usr/libexec/consolelive_accounts.py
+root/usr/libexec/consolelive_audio.py
 root/usr/libexec/consolelive_child.py
 root/usr/libexec/consolelive_ctl.py
 root/usr/libexec/consolelive_flv.py

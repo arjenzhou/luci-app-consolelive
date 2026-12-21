@@ -20,6 +20,86 @@ const getHostHints = rpc.declare({
 	object: 'luci-rpc', method: 'getHostHints', expect: { '': {} }
 });
 
+const changeVolume = rpc.declare({
+	object: 'consolelive', method: 'volume', params: ['level'], expect: { '': {} }, reject: true
+});
+
+function broadcastVolume() {
+	const slider = E('input', { type: 'range', id: 'cl-gain', min: 50, max: 300, step: 10,
+		'aria-describedby': 'cl-gain-note' });
+	const amount = E('output', { for: 'cl-gain', dir: 'ltr' });
+	const reset = E('button', { type: 'button' }, _('Reset to 100%'));
+	const note = E('p', { id: 'cl-gain-note', role: 'status' });
+	const node = E('div', { class: 'cl-volume', hidden: '' }, [
+		E('label', { for: 'cl-gain' }, [setup.icon('volume'), _('Broadcast volume')]),
+		slider, amount, reset, note
+	]);
+	let saved = 100, editing = false, saving = false, error = '', revision = 0, timer;
+	function show(level) {
+		slider.value = String(level);
+		const text = level + '%';
+		if (amount.textContent !== text) {
+			amount.textContent = text;
+			slider.setAttribute('aria-valuetext', text);
+			slider.style.setProperty('--cl-level', (level - slider.min) * 100 / (slider.max - slider.min) + '%');
+		}
+		reset.disabled = saving || level === 100;
+		reset.dataset.original = String(level === 100);
+	}
+	function update(state, version = revision) {
+		if (saving || editing || version !== revision) return;
+		node.hidden = !state.enabled || !Number.isInteger(state.volume);
+		if (node.hidden) return;
+		saved = state.volume;
+		show(saved);
+		let message = _('Auto-saved for all platforms and playback links.');
+		if (state.state === 'streaming') {
+			if (state.audio_volume === -1)
+				message = _('Volume adjustment unavailable. Original audio is playing. Check the input format and router load.');
+			else if (state.audio_volume === 0)
+				message = _('No audio received yet.');
+			else if (state.audio_volume !== saved)
+				message = _('Waiting for the router to apply the volume…');
+		}
+		if (note.textContent !== (error || message)) note.textContent = error || message;
+	}
+	async function save(level) {
+		if (saving) return;
+		clearTimeout(timer);
+		editing = false;
+		const focused = document.activeElement === slider || document.activeElement === reset;
+		saving = slider.disabled = true;
+		revision++;
+		show(level);
+		error = '';
+		note.textContent = _('Saving volume…');
+		const result = await changeVolume(level).catch(() => null);
+		if (result?.ok && result.level === level)
+			saved = level;
+		else
+			error = result?.error === 'pending'
+				? _('Apply or discard pending settings before adjusting volume.')
+				: _('Could not save the volume. Check your permissions and try again.');
+		saving = slider.disabled = false;
+		if (focused && document.activeElement === document.body) slider.focus();
+		revision++;
+		show(saved);
+		note.textContent = error || _('Volume saved.');
+	}
+	slider.addEventListener('input', () => {
+		clearTimeout(timer);
+		editing = Number(slider.value) !== saved;
+		show(Number(slider.value));
+	});
+	// Coalesce keyboard repeats and never write flash while dragging.
+	slider.addEventListener('change', () => {
+		clearTimeout(timer);
+		timer = setTimeout(() => save(Number(slider.value)), 300);
+	});
+	reset.addEventListener('click', () => save(100));
+	return { node, update, version: () => revision };
+}
+
 function suggestHosts(field, hints) {
 	const choices = new Map();
 	for (const [mac, host] of Object.entries(hints || {})) {
@@ -247,13 +327,18 @@ return view.extend({
 			return region;
 		}
 		const display = dashboard(!settings);
+		const control = settings && !this.prefilled ? broadcastVolume() : null;
 		let status = initial, accountPanel;
 		display.update(status);
 
 		const assemble = (node, writable) => {
 			const manager = studio.livePanel(writable);
+			const volume = writable ? control : null;
+			volume?.update(status);
 			async function update() {
+				const version = volume?.version();
 				status = await getStatus().catch(() => ({}));
+				volume?.update(status, version);
 				display.update(status);
 				await Promise.all([manager.refresh(), accountPanel?.refresh(),
 					display.showComments(status).catch(display.clearComments)]);
@@ -528,7 +613,7 @@ return view.extend({
 		accountPanel = accounts.manager(s, fields, () => {
 			populateBiliProfiles(m.root?.querySelector?.('[data-name="bili_profile"] select'));
 		});
-		setup.layout(s, accountPanel, accounts.select);
+		setup.layout(s, accountPanel, accounts.select, control?.node);
 		if (this.prefilled === 'chat') {
 			// Connecting chat must not persist displayed defaults (or other
 			// edits) for an unconfigured video source.

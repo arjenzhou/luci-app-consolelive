@@ -239,7 +239,7 @@ nft() { [ "$*" = "get element ip consolelive ps5_chat_ports { 6667 }" ] && [ "$R
             for path in ("worker", "chat_pid"):
                 (work / path).write_text(str(os.getpid()) + "\n")
             (work / "session").write_text("current\n")
-            (work / "progress").write_text("frame=5\n")
+            (work / "progress").write_text("frame=5\naudio_volume=150\n")
             for rule, epoch, clients, sent, expected in (
                 ("1", "current", 1, 1, "1"), ("1", "previous", 1, 1, "0"),
                 ("1", "current", 0, 1, "0"), ("1", "current", 1, 0, "0"),
@@ -252,6 +252,8 @@ nft() { [ "$*" = "get element ip consolelive ps5_chat_ports { 6667 }" ] && [ "$R
                      "rpc", "call", "status"], env={"RULE": rule}, input="{}\n", text=True, timeout=3)
                 data = dict(line.split("=", 1) for line in result.splitlines())
                 self.assertEqual(data["chat_sources"], "0")
+                self.assertEqual(data["volume"], "100")
+                self.assertEqual(data["audio_volume"], "150")
                 self.assertEqual(data["ps5_sent"], expected)
                 self.assertEqual(data["irc"], "ready" if rule == "1" else "rules")
                 self.assertEqual(data["irc_clients"], str(clients) if rule == "1" else "0")
@@ -284,7 +286,8 @@ nft() { :; }
         view = acl["luci-app-consolelive"]["read"]["ubus"]["consolelive"]
         control = acl["luci-app-consolelive-admin"]["write"]["ubus"]["consolelive"]
         self.assertEqual(set(view), {"status", "diagnose", "comments", "studio"})
-        self.assertEqual(set(control), {"account", "control", "pair_chat"})
+        self.assertEqual(set(control), {"account", "control", "pair_chat", "volume"})
+        self.assertEqual(json.loads(methods)["volume"], {"level": 0})
         self.assertEqual(set(json.loads(methods)), set(view + control))
 
     def test_comments_only_for_live_session(self):

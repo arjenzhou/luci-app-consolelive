@@ -2406,3 +2406,36 @@ msgstr "在 PS5 显示观众昵称"
 
 msgid "Use public names from external chat on PS5 only. Missing names appear as Viewer."
 msgstr "仅在 PS5 上显示外部弹幕提供的公开昵称。没有昵称时显示 Viewer。"
+
+msgid "Broadcast volume"
+msgstr "直播音量"
+
+msgid "Reset to 100%"
+msgstr "恢复原声"
+
+msgid "Auto-saved for all platforms and playback links."
+msgstr "所有平台和播放链接共用，自动保存。"
+
+msgid "Enter exactly 8 digits."
+msgstr "请输入 8 位数字。"
+
+msgid "Volume adjustment unavailable. Original audio is playing. Check the input format and router load."
+msgstr "暂时无法调整，已保留原声。请检查音频格式和路由器负载。"
+
+msgid "No audio received yet."
+msgstr "暂未收到声音。"
+
+msgid "Waiting for the router to apply the volume…"
+msgstr "正在应用直播音量…"
+
+msgid "Saving volume…"
+msgstr "正在保存音量…"
+
+msgid "Apply or discard pending settings before adjusting volume."
+msgstr "请先应用或撤销待处理的设置，再调节音量。"
+
+msgid "Could not save the volume. Check your permissions and try again."
+msgstr "未能保存音量，请检查权限后重试。"
+
+msgid "Volume saved."
+msgstr "音量已保存。"

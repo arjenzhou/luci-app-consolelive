@@ -6,6 +6,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 
 def qr(link):
@@ -28,6 +29,31 @@ def exchange(path, request):
         sock.sendall(json.dumps(request, ensure_ascii=False).encode() + b"\n")
         with sock.makefile("rb") as src:
             return json.loads(src.readline(32768))
+
+
+def set_volume(data, work=Path("/var/run/consolelive"), rpc=Path("/var/run/rpcd")):
+    from consolelive_audio import saved_volume, valid_volume
+
+    level = data.get("level") if isinstance(data, dict) else None
+    if not valid_volume(level):
+        return {"ok": False, "error": "invalid"}
+    work.mkdir(mode=0o700, exist_ok=True)
+    # Share the configuration lock with chat pairing. Never apply the rest of
+    # the form, restart procd or commit a pending change from another client.
+    with (work / "chat-pair.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if (subprocess.run(["uci", "changes", "consolelive"], capture_output=True,
+                           check=True, timeout=3).stdout.strip() or any(
+                p.stat().st_size for p in rpc.glob("uci-*/consolelive"))):
+            return {"ok": False, "error": "pending"}
+        if saved_volume() != level:
+            script = f"set consolelive.main.volume='{level}'\ncommit consolelive\n"
+            with TemporaryDirectory(dir=work) as delta:
+                subprocess.run(["uci", "-t", delta, "-q", "batch"], input=script.encode(),
+                               capture_output=True, check=True, timeout=3)
+            if saved_volume() != level:
+                return {"ok": False, "error": "save"}
+        return {"ok": True, "level": level}
 
 
 def pair_chat(data):
@@ -86,7 +112,8 @@ def call(raw, *, accounts=False, work=Path("/var/run/consolelive")):
 if __name__ == "__main__":
     try:
         raw = sys.stdin.buffer.readline(32768)
-        reply = (pair_chat(json.loads(raw)) if sys.argv[1:] == ["pair_chat"]
+        reply = (set_volume(json.loads(raw)) if sys.argv[1:] == ["volume"]
+                 else pair_chat(json.loads(raw)) if sys.argv[1:] == ["pair_chat"]
                  else call(raw, accounts=sys.argv[1:] == ["accounts"]))
     except (OSError, TypeError, AttributeError, ValueError, RecursionError, subprocess.SubprocessError):
         reply = {"ok": False, "error": "unavailable"}

@@ -17,7 +17,7 @@
     "write": {
       "uci": ["consolelive", "livepanel"],
       "ubus": {
-        "consolelive": ["control", "account", "pair_chat"],
+        "consolelive": ["control", "account", "pair_chat", "volume"],
         "livepanel": ["control"]
       }
     }
