@@ -1,10 +1,12 @@
 """Only temporary local repositories. No GitHub login, remote service or deployment."""
+from contextlib import chdir
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
@@ -159,15 +161,29 @@ class HistoryChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("complete history", result.stderr)
 
-    def test_reviewed_video_cannot_be_reused_under_another_path(self):
-        path = self.client / "docs/media/ConsoleLive-demo.mp4"
+    def test_reviewed_preview_cannot_be_reused_under_another_path(self):
+        path = self.client / "docs/media/ConsoleLive-preview.webp"
         path.parent.mkdir(parents=True)
-        path.write_bytes((ROOT / "docs/media/ConsoleLive-demo.mp4").read_bytes())
+        path.write_bytes((ROOT / "docs/media/ConsoleLive-preview.webp").read_bytes())
         self.record("demo")
         self.assertEqual(self.history_scan().returncode, 0)
-        (self.client / "other.mp4").write_bytes(path.read_bytes())
+        (self.client / "other.webp").write_bytes(path.read_bytes())
         self.record("copied")
         self.run_git("push", "test", "main", fail=True)
+
+    def test_retired_media_is_only_accepted_in_ancestors(self):
+        name = "docs/media/ConsoleLive-demo.mp4"
+        path = self.client / name
+        path.parent.mkdir(parents=True)
+        path.write_bytes((ROOT / "docs/media/ConsoleLive-preview.webp").read_bytes())
+        old = self.record("old demo")
+        path.unlink()
+        current = self.record("retired demo")
+        preview = compliance.REVIEWED_MEDIA["docs/media/ConsoleLive-preview.webp"]
+        with patch.dict(compliance.HISTORICAL_MEDIA, {name: preview}), chdir(self.client):
+            compliance.check_history({current})
+            with self.assertRaises(compliance.Denied):
+                compliance.check_history({old, current})
 
     def test_intermediate_unsafe_commit_even_when_tip_is_clean(self):
         self.record("webcast" + "ChatMessage")

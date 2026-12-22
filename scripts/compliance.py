@@ -20,10 +20,13 @@ LMO = "usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo"
 DISPLAY = "www/livepanel/screen.js"
 MAX_SIZE = 1024 * 1024
 REVIEWED_MEDIA = {
-    "docs/media/ConsoleLive-demo.mp4": (
-        28_836_700, "7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76"),
     "docs/media/ConsoleLive-preview.webp": (
         4_114_040, "43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab"),
+}
+HISTORICAL_MEDIA = {
+    **REVIEWED_MEDIA,
+    "docs/media/ConsoleLive-demo.mp4": (
+        28_836_700, "7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76"),
 }
 # Match implementation and service indicators in every submitted text file,
 # including documentation and commit messages. Do not print matched content.
@@ -65,10 +68,10 @@ def check_text(label, data):
             raise Denied(f"{label}: {category}")
 
 
-def check_source(name, size, read):
+def check_source(name, size, read, media=REVIEWED_MEDIA):
     """Allow reviewed documentation media only outside the APK."""
-    if name in REVIEWED_MEDIA:
-        expected_size, digest = REVIEWED_MEDIA[name]
+    if name in media:
+        expected_size, digest = media[name]
         if size != expected_size or hashlib.sha256(read()).hexdigest() != digest:
             raise Denied("unreviewed demo media")
     else:
@@ -227,6 +230,7 @@ def check_history(tips):
         if not OID.fullmatch(commit):
             raise Denied("invalid commit ID in history")
         check_text(commit[:12], git("cat-file", "commit", commit))
+        media = REVIEWED_MEDIA if commit in tips else HISTORICAL_MEDIA
         for entry in git("ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
             if not entry:
                 continue
@@ -237,10 +241,10 @@ def check_history(tips):
             path = name.decode("utf-8")
             check_path(path)
             # An approved video blob must still fail under every other path.
-            key = (oid, REVIEWED_MEDIA.get(path))
+            key = (oid, media.get(path))
             if key in checked:
                 continue
-            check_source(path, int(git("cat-file", "-s", oid)), lambda: git("cat-file", "blob", oid))
+            check_source(path, int(git("cat-file", "-s", oid)), lambda: git("cat-file", "blob", oid), media)
             checked.add(key)
 
 
