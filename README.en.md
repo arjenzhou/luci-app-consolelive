@@ -48,6 +48,24 @@ The router redirects the configured PS5’s TCP 1935 media connection to local p
 
 </details>
 
+## Screenshots
+
+These screenshots show the ConsoleLive interface with simulated addresses, broadcast activity and chat. Select an image to enlarge it.
+
+**LAN playback and Live Dashboard** — Copy the playback link for devices at home, then check recent messages and whether they were sent to your PS5.
+
+<p align="center">
+  <a href="docs/screenshots/lan.en.png"><img width="49%" src="docs/screenshots/lan.en.png" alt="Select PS5 broadcast, copy the LAN playback link and choose who can watch"></a>
+  <a href="docs/screenshots/panel.en.png"><img width="49%" src="docs/screenshots/panel.en.png" alt="Live Dashboard showing the four latest messages and the Chat sent to PS5 status"></a>
+</p>
+
+**With a compatible add-on** — Monitor the Bilibili stream and bitrate in Live Management. Under Chat display, turn on Show chat on PS5.
+
+<p align="center">
+  <a href="docs/screenshots/studio.en.png"><img width="49%" src="docs/screenshots/studio.en.png" alt="Bilibili relay through an external broadcast service with a live bitrate graph and a button to end the broadcast"></a>
+  <a href="docs/screenshots/chat.en.png"><img width="49%" src="docs/screenshots/chat.en.png" alt="Chat from a local service with PS5 chat enabled and viewer names hidden"></a>
+</p>
+
 ## Quick Start
 
 ### 1. Prerequisites

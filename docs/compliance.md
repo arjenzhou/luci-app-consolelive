@@ -57,8 +57,10 @@ ConsoleLive 是独立开源项目，与索尼集团及 Sony Interactive Entertai
 4. 每次推送前手动运行 `python3 -IB scripts/compliance.py --history` 检查当前提交的完整可达历史。本地不再自动触发推送钩子。推送多个分支或标签时，向 `python3 -IB scripts/compliance.py --hook pre-push` 提供每个引用的 [Git 推送记录](https://git-scm.com/docs/githooks#_pre_push)。检查拒绝高风险内容、未审核的二进制、符号链接、子模块、浅历史及无法检查的对象。内容或历史变化后重新运行。推送后核对远端提交，报告审查结果、实际测试范围和未验证事项。
 5. [pre-receive](../.githooks/pre-receive) 供支持[服务端 Git 钩子](https://git-scm.com/docs/githooks)的服务器独立部署与离线测试。服务端使用受信任、开发者不可改写的脚本。GitHub.com 不会执行仓库中的这个脚本，平台侧保护需单独核对。
 
-### 公开演示短片
+### 公开演示素材
 
-工作区和推送目标仅允许一份已审核的二进制素材，即无声预览 `docs/media/ConsoleLive-preview.webp`。扫描历史时，祖先提交中原有的 MP4 仍按路径、字节数和 SHA-256 核验。预览不进入安装包，使用原创动画和虚构弹幕，不含账号或实机数据。开播演示按[开放平台的每场授权流程](https://open.bilibili.com/doc/4/ddf67fb6-daad-6023-b67a-cc06a28caa4c)制作。更新前需要重新审核素材和授权范围。
+工作区和推送目标只允许已逐一审核的无声预览 `docs/media/ConsoleLive-preview.webp` 和 `docs/screenshots/` 下的八张中英文界面截图。逐份核验路径、字节数和 SHA-256。祖先提交中原有的 MP4 仅在扫描历史时按同样方式核验。演示素材仅用于仓库文档，不进入安装包。更新前需要重新审核素材和授权范围。
+
+预览使用原创动画和虚构弹幕，开播演示按[开放平台的每场授权流程](https://open.bilibili.com/doc/4/ddf67fb6-daad-6023-b67a-cc06a28caa4c)制作。截图来自本仓库的 LuCI 页面，浏览器离线加载模拟配置和状态，展示局域网观看、直播看板、外部开播服务转推和 PS5 弹幕设置。未连接真实设备或平台，无真实账号、地址、密钥或观众数据。截图随文档保留，不能作为实机接入或平台授权的证明。
 
 自动检查只能识别已知特征。实际部署、签约、内容许可、第三方权利和发版审批都需单独作出判断。

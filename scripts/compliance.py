@@ -22,6 +22,22 @@ MAX_SIZE = 1024 * 1024
 REVIEWED_MEDIA = {
     "docs/media/ConsoleLive-preview.webp": (
         4_114_040, "43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab"),
+    "docs/screenshots/chat.en.png": (
+        105_199, "8fb1785dab0028109539d0d9bca1b8151f99cc6d9253c6ef7f08c78a7be28444"),
+    "docs/screenshots/chat.png": (
+        109_160, "8c2a89a4aa8ac9f692813dad8f8b427c055091bdc6bcd9199b0542a1f2ad2e1b"),
+    "docs/screenshots/lan.en.png": (
+        184_451, "921681cfffbcbf8193e4b33305e5857bae9c0cacebb67c90ebe8edf75c35304f"),
+    "docs/screenshots/lan.png": (
+        227_234, "f878bb3bad61a59d6a8173d1c8ea6b81871078d627c81c538d7e8ce3442248b8"),
+    "docs/screenshots/panel.en.png": (
+        87_770, "cff7ce9cdbaa1f439680cd6924178cee3607205eb3b4be3f5bdefef3ddeebb33"),
+    "docs/screenshots/panel.png": (
+        80_055, "13c3143675c5c257990ebf02a30220bdfb7d22830cd3cda54f32ba065c755e2e"),
+    "docs/screenshots/studio.en.png": (
+        172_799, "5d8a4841cd0dbec9469c1aa3c07c233256d4cea79e73b42c505a043d05fac181"),
+    "docs/screenshots/studio.png": (
+        170_504, "7a15217b3ae5b3799225027a0cd5f4d36de68e7628c7445ed9b1c7e6a3abd6c0"),
 }
 HISTORICAL_MEDIA = {
     **REVIEWED_MEDIA,

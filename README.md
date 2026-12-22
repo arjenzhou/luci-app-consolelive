@@ -48,6 +48,24 @@
 
 </details>
 
+## 界面截图
+
+以下是 ConsoleLive 管理界面的实际截图，设备地址、直播状态和弹幕均为模拟数据。点击图片可放大。
+
+**局域网观看与直播看板**　在家里的手机、电脑或电视上打开播放链接。直播看板会显示最近的弹幕，以及弹幕是否已发送到 PS5。
+
+<p align="center">
+  <a href="docs/screenshots/lan.png"><img width="49%" src="docs/screenshots/lan.png" alt="选择 PS5 原生播送，复制局域网播放链接并设置观看范围"></a>
+  <a href="docs/screenshots/panel.png"><img width="49%" src="docs/screenshots/panel.png" alt="直播看板显示已向 PS5 发送弹幕和最近四条消息"></a>
+</p>
+
+**接入兼容插件后**　在直播管理里查看 B 站推流状态和实时码率，在「弹幕显示」里开启「在 PS5 上看弹幕」。
+
+<p align="center">
+  <a href="docs/screenshots/studio.png"><img width="49%" src="docs/screenshots/studio.png" alt="通过外部开播服务向 B 站转推，查看码率曲线和停止并关播按钮"></a>
+  <a href="docs/screenshots/chat.png"><img width="49%" src="docs/screenshots/chat.png" alt="接收本机服务提供的弹幕，开启 PS5 弹幕显示，关闭观众昵称"></a>
+</p>
+
 ## 快速开始
 
 ### 1. 准备条件
