@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline checks for source files, package contents and reachable Git history."""
 import argparse
+import hashlib
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -18,6 +19,9 @@ CATALOG = ROOT / "locales/zh_Hans/consolelive.po"
 LMO = "usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo"
 DISPLAY = "www/livepanel/screen.js"
 MAX_SIZE = 1024 * 1024
+DEMO_PATH = "docs/media/ConsoleLive-demo.mp4"
+DEMO_SIZE = 28_836_700
+DEMO_SHA256 = "7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76"
 # Match implementation and service indicators in every submitted text file,
 # including documentation and commit messages. Do not print matched content.
 INDICATORS = {
@@ -56,6 +60,17 @@ def check_text(label, data):
     for category, pattern in INDICATORS.items():
         if pattern.search(text):
             raise Denied(f"{label}: {category}")
+
+
+def check_source(name, size, read):
+    """Only the reviewed promotional clip is binary. Never apply this to the APK."""
+    if name == DEMO_PATH:
+        if size != DEMO_SIZE or hashlib.sha256(read()).hexdigest() != DEMO_SHA256:
+            raise Denied("unreviewed demo video")
+    else:
+        if size > MAX_SIZE:
+            raise Denied("oversize blob")
+        check_text(name, read())
 
 
 def check_path(name):
@@ -114,9 +129,9 @@ def working():
             path = base / name
             relative = path.relative_to(ROOT).as_posix()
             check_path(relative)
-            if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_SIZE:
-                raise Denied(f"{relative}: unexpected file type or size")
-            check_text(relative, path.read_bytes())
+            if path.is_symlink() or not path.is_file():
+                raise Denied(f"{relative}: unexpected file type")
+            check_source(relative, path.stat().st_size, path.read_bytes)
     package_files()
     check_translations()
 
@@ -215,13 +230,14 @@ def check_history(tips):
             mode, kind, oid = meta.decode("ascii").split()
             if mode not in ("100644", "100755") or kind != "blob":
                 raise Denied("links and submodules require separate review")
-            check_path(name.decode("utf-8"))
-            if oid in checked:
+            path = name.decode("utf-8")
+            check_path(path)
+            # An approved video blob must still fail under every other path.
+            key = (oid, path == DEMO_PATH)
+            if key in checked:
                 continue
-            if int(git("cat-file", "-s", oid)) > MAX_SIZE:
-                raise Denied("oversize blob")
-            check_text(oid[:12], git("cat-file", "blob", oid))
-            checked.add(oid)
+            check_source(path, int(git("cat-file", "-s", oid)), lambda: git("cat-file", "blob", oid))
+            checked.add(key)
 
 
 def hook(kind, records):

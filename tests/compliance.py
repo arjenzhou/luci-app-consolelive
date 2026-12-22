@@ -14,6 +14,16 @@ from consolelive_ingest import check_network
 
 
 class SourceChecks(unittest.TestCase):
+    def test_reviewed_video_is_bound_to_path_and_content(self):
+        path = ROOT / compliance.DEMO_PATH
+        size = path.stat().st_size
+        compliance.check_source(compliance.DEMO_PATH, size, path.read_bytes)
+        with self.assertRaisesRegex(compliance.Denied, "unreviewed demo"):
+            compliance.check_source(compliance.DEMO_PATH, size, lambda: bytes(size))
+        with self.assertRaisesRegex(compliance.Denied, "oversize"):
+            compliance.check_source("other.mp4", size, path.read_bytes)
+        self.assertNotIn(path, compliance.package_files().values())
+
     def test_local_hosts_only(self):
         check_network("192.168.10.1", "192.168.10.1/24", "192.168.10.2", "192.168.10.3")
         for source in ("", "192.168.10.0", "192.168.10.1", "192.168.10.255", "10.0.0.1",
@@ -100,7 +110,6 @@ class HistoryChecks(unittest.TestCase):
         self.run_git("config", "user.email", "review@example.invalid")
         self.run_git("init", "-q", "--bare", "-b", "main", str(self.server))
         hooks = str(ROOT / ".githooks")
-        self.run_git("config", "core.hooksPath", hooks)
         self.run_git("--git-dir", str(self.server), "config", "core.hooksPath", hooks)
         self.run_git("remote", "add", "test", str(self.server))
 
@@ -148,6 +157,16 @@ class HistoryChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("complete history", result.stderr)
 
+    def test_reviewed_video_cannot_be_reused_under_another_path(self):
+        path = self.client / compliance.DEMO_PATH
+        path.parent.mkdir(parents=True)
+        path.write_bytes((ROOT / compliance.DEMO_PATH).read_bytes())
+        self.record("demo")
+        self.assertEqual(self.history_scan().returncode, 0)
+        (self.client / "other.mp4").write_bytes(path.read_bytes())
+        self.record("copied")
+        self.run_git("push", "test", "main", fail=True)
+
     def test_intermediate_unsafe_commit_even_when_tip_is_clean(self):
         self.record("webcast" + "ChatMessage")
         self.record("fixed")
@@ -155,7 +174,7 @@ class HistoryChecks(unittest.TestCase):
         self.assertNotEqual(scan.returncode, 0)
         self.assertIn("non-public collection", scan.stderr)
         self.run_git("push", "test", "HEAD:refs/heads/next", fail=True)
-        self.run_git("push", "--no-verify", "test", "HEAD:refs/tags/example", fail=True)
+        self.run_git("push", "test", "HEAD:refs/tags/example", fail=True)
         self.assertEqual(self.run_git("--git-dir", str(self.server), "for-each-ref"), "")
 
     def test_rejected_blob_and_message(self):
@@ -165,7 +184,7 @@ class HistoryChecks(unittest.TestCase):
         (self.client / "file.md").write_text("clean")
         self.run_git("add", "file.md")
         self.run_git("commit", "-q", "--amend", "-m", "user:write:" + "chat")
-        self.run_git("push", "--no-verify", "test", "main", fail=True)
+        self.run_git("push", "test", "main", fail=True)
 
     def test_mixed_push_checks_every_ref(self):
         self.record("clean")
@@ -180,14 +199,14 @@ class HistoryChecks(unittest.TestCase):
         (self.client / "link").symlink_to("file.md")
         self.run_git("add", "link")
         self.run_git("commit", "-qm", "link")
+        self.assertNotEqual(self.history_scan().returncode, 0)
         self.run_git("push", "test", "main", fail=True)
-        self.run_git("push", "--no-verify", "test", "main", fail=True)
 
     def test_noncommit_tag_and_unexpected_reference(self):
         self.record("clean")
         self.run_git("tag", "-a", "annotated", "-m", "tag message")
         self.run_git("push", "test", "refs/tags/annotated", fail=True)
-        self.run_git("push", "--no-verify", "test", "HEAD:refs/other/test", fail=True)
+        self.run_git("push", "test", "HEAD:refs/other/test", fail=True)
 
 
 if __name__ == "__main__":

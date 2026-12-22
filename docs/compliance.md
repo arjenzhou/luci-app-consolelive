@@ -54,7 +54,11 @@ ConsoleLive 是独立开源项目，与索尼集团及 Sony Interactive Entertai
 1. 执行任务的代理核对用户授权、远端地址、仓库可见性、目标分支和保护规则。首次发布先确认所有者已授权。保留平台侧的[分支和标签保护](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)，不得为完成推送临时关闭保护。
 2. 代理自行审查本次要公开的每笔提交。首次推送检查全部历史，后续对照远端逐笔查看差异，连同中间提交、合并结果、提交说明和文件路径一起核对。检查代码与素材来源、许可、平台权限、实际数据流、隐私告知、凭据、日志、配置迁移、失败处理和回滚。检查文档与界面描述是否符合可用能力。发现疑点先暂停受影响的交付，修复后重审和复测。
 3. 运行 `python3 -B scripts/compliance.py`、[开发者与源码构建](../README.md#开发者与源码构建)。本地安装树只包含[源文件清单](../scripts/package-files)以及编译出的 `consolelive.zh-cn.lmo`。核对[译文来源](translations.md)和副屏使用的词条子集。校验程序重新生成语言包和副屏脚本，逐字节比对。验证签名、摘要、解包后的文件和权限，逐项对照 APK 生命周期脚本并验证升级时的清理逻辑。不要提交构建产物、私钥或现场数据。
-4. 用 `python3 -IB scripts/compliance.py --history` 检查当前提交的完整可达历史。可用 `git config --local core.hooksPath .githooks` 安装本地钩子。[pre-push](../.githooks/pre-push) 对每个实际推送的分支和标签重新扫描，拒绝高风险内容、二进制、符号链接、子模块、浅历史及无法检查的对象。检查不读取或生成审批文件。内容或历史变化后重新运行。推送后核对远端提交，报告审查结果、实际测试范围和未验证事项。
-5. 本地钩子仅用于开发者端检查。[pre-receive](../.githooks/pre-receive) 供支持[服务端 Git 钩子](https://git-scm.com/docs/githooks)的服务器独立部署与离线测试。服务端使用受信任、开发者不可改写的脚本。GitHub.com 不会执行仓库中的这个脚本，平台侧保护需单独核对。
+4. 每次推送前手动运行 `python3 -IB scripts/compliance.py --history` 检查当前提交的完整可达历史。本地不再自动触发推送钩子。推送多个分支或标签时，向 `python3 -IB scripts/compliance.py --hook pre-push` 提供每个引用的 [Git 推送记录](https://git-scm.com/docs/githooks#_pre_push)。检查拒绝高风险内容、未审核的二进制、符号链接、子模块、浅历史及无法检查的对象。内容或历史变化后重新运行。推送后核对远端提交，报告审查结果、实际测试范围和未验证事项。
+5. [pre-receive](../.githooks/pre-receive) 供支持[服务端 Git 钩子](https://git-scm.com/docs/githooks)的服务器独立部署与离线测试。服务端使用受信任、开发者不可改写的脚本。GitHub.com 不会执行仓库中的这个脚本，平台侧保护需单独核对。
+
+### 公开演示短片
+
+源码树仅允许 `docs/media/ConsoleLive-demo.mp4` 这一份已审核的二进制素材。工作区和历史检查都核对路径、字节数及 SHA-256。该视频与 v0.3.8-r2 的同名 Release 附件一致，不进入安装包。片中使用原创动画、合成音乐和虚构弹幕，不含账号或实机数据。开播演示按[开放平台的每场授权流程](https://open.bilibili.com/doc/4/ddf67fb6-daad-6023-b67a-cc06a28caa4c)制作。视频会随 Git 历史保留，更新前需要重新审核素材和授权范围。
 
 自动检查只能识别已知特征。实际部署、签约、内容许可、第三方权利和发版审批都需单独作出判断。
