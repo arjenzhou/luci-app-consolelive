@@ -17,7 +17,7 @@ Follow a space battle from a PS5 to other screens on your LAN, bring the feed in
 
 **Two ways to start a one-click broadcast on Bilibili**
 
-- **With a compatible add-on.** Confirm the broadcast in the add-on. It supplies a platform-issued streaming URL through the [external broadcast service](docs/studio.md#外部开播服务), and ConsoleLive relays the stream to that URL.
+- **With a compatible add-on.** Go live on Bilibili in one click and stream your PS5 gameplay directly to your channel without entering a streaming URL.
 - **With the open-source package alone (no add-on).** Follow the [setup guide](docs/studio.md#开放平台网页授权开播) to configure an app approved by Bilibili’s Open Platform with permission to start broadcasts. After authorizing the account, the broadcaster must still confirm each session.
 
 ## What It Does
@@ -31,15 +31,13 @@ Follow a space battle from a PS5 to other screens on your LAN, bring the feed in
 
 ## How It Works
 
-```text
-PS5 Broadcast → Twitch (TCP 1935) ──[router redirects to local host + blocks direct 1935 egress]──┐
-                                                                                                 ▼
-OBS / hardware encoder (rtmp://<router-ip>:11935/app) ──────────────────────► router :11935 (video passthrough, adjustable audio)
-                                                                                                 │
-                  ┌──────────────────────────────┬───────────────────────────────────────────────┤
-                  ▼                              ▼                                               ▼
-      LAN multi-device viewing (HTTP-FLV)   PC player (UDP)                 authorized third-party platforms (RTMP/RTMPS)
-```
+<p align="center">
+  <img src="docs/media/flow.en.svg" alt="OpenWrt receives video from a PS5, OBS or an encoder and sends it to selected LAN devices, a specific PC or an authorized streaming platform.">
+</p>
+
+The router redirects media connections from the configured PS5 on TCP port 1935 to local port 11935 and blocks direct outbound connections from that PS5 to port 1935. OBS and hardware encoders stream directly to port 11935 on the router.
+
+ConsoleLive forwards video to the destinations you select without re-encoding it. You can adjust the broadcast volume for LAN playback links and platform streams.
 
 ## Quick Start
 
