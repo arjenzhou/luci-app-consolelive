@@ -31,13 +31,22 @@ Follow a space battle from a PS5 to other screens on your LAN, bring the feed in
 
 ## How It Works
 
+**PS5 broadcasting works without a PC or OBS.** Once configured, start the broadcast on your PS5. The router can share the video on your LAN or relay it directly to an authorized streaming platform.
+
 <p align="center">
-  <img src="docs/media/flow.en.svg" alt="OpenWrt receives video from a PS5, OBS or an encoder and sends it to selected LAN devices, a specific PC or an authorized streaming platform.">
+  <img src="docs/media/flow.en.svg" alt="The PS5 sends video to the router for LAN viewing, optional PC streaming with OBS, or direct relay to an authorized platform.">
 </p>
 
-The router redirects media connections from the configured PS5 on TCP port 1935 to local port 11935 and blocks direct outbound connections from that PS5 to port 1935. OBS and hardware encoders stream directly to port 11935 on the router.
+**Want to stream from a PC?** Add the router’s LAN playback link as a network video source in OBS and start streaming from OBS.
 
-ConsoleLive forwards video to the destinations you select without re-encoding it. You can adjust the broadcast volume for LAN playback links and platform streams.
+<details>
+<summary>Ports, forwarding and alternative video sources</summary>
+
+The router redirects the configured PS5’s TCP 1935 media connection to local port 11935 and blocks direct outbound connections from that PS5 to port 1935. It forwards video without re-encoding. You can adjust the broadcast volume for HTTP-FLV and platform streams, or use UDP for direct playback on one PC.
+
+**Other video sources.** If you want to send video from OBS or a hardware encoder instead of a PS5, select RTMP input and stream to port 11935 on the router.
+
+</details>
 
 ## Quick Start
 

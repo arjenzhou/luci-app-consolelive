@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="390" viewBox="0 0 640 390" role="img" aria-labelledby="title">
-  <title id="title">Stream from a PS5 or encoder through OpenWrt to selected devices or streaming platforms</title>
+  <title id="title">PS5 broadcasts to the router. Watch on your LAN, stream from a PC or relay directly to a platform.</title>
   <style>
     svg { color: #101318; background: #f5f6f8 }
     text { font: 600 25px system-ui, sans-serif; text-anchor: middle; fill: currentColor }
@@ -11,17 +11,15 @@
       .line { stroke: #2b9bff }
     }
   </style>
-  <text x="168" y="43">PS5 broadcast</text>
-  <text x="472" y="43">OBS or encoder</text>
-  <text class="protocol" x="168" y="73">TCP 1935</text>
-  <text class="protocol" x="472" y="73">RTMP 11935</text>
+  <text x="320" y="43">PS5 broadcast</text>
+  <text class="protocol" x="320" y="73">Start on the console</text>
   <g class="line">
-    <path d="M168 90v8q0 10 10 10h284q10 0 10-10v-8M320 108v24m-7-7 7 7 7-7"/>
+    <path d="M320 90v42m-7-7 7 7 7-7"/>
     <rect x="175" y="159" width="46" height="19" rx="5"/>
     <path d="M180 159v-13m36 13v-13m-31 23h2m6 0h2"/>
   </g>
   <text x="355" y="177">OpenWrt router</text>
-  <text class="protocol" x="320" y="207">Local port 11935</text>
+  <text class="protocol" x="320" y="207">Choose where to send the video</text>
   <g class="line">
     <path d="M320 223v38m-7-7 7 7 7-7M112 261v-14q0-10 10-10h396q10 0 10 10v14m-7-7 7 7 7-7M105 254l7 7 7-7"/>
     <path d="M101 299H88v-23h35v6m-23 17v6m-6 0h12"/>
@@ -32,9 +30,9 @@
     <path d="M519 284a13 13 0 0 0 0 18m18 0a13 13 0 0 0 0-18m-24-6a21 21 0 0 0 0 30m30 0a21 21 0 0 0 0-30"/>
   </g>
   <text x="112" y="336">LAN viewing</text>
-  <text x="320" y="336">Selected PC</text>
-  <text x="528" y="336">Live platform</text>
+  <text x="320" y="336">PC streaming</text>
+  <text x="528" y="336">Direct relay</text>
   <text class="protocol" x="112" y="363">HTTP-FLV</text>
-  <text class="protocol" x="320" y="363">UDP</text>
+  <text class="protocol" x="320" y="363">OBS (optional)</text>
   <text class="protocol" x="528" y="363">RTMP / RTMPS</text>
 </svg>
