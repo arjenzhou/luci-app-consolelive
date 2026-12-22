@@ -19,9 +19,12 @@ CATALOG = ROOT / "locales/zh_Hans/consolelive.po"
 LMO = "usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo"
 DISPLAY = "www/livepanel/screen.js"
 MAX_SIZE = 1024 * 1024
-DEMO_PATH = "docs/media/ConsoleLive-demo.mp4"
-DEMO_SIZE = 28_836_700
-DEMO_SHA256 = "7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76"
+REVIEWED_MEDIA = {
+    "docs/media/ConsoleLive-demo.mp4": (
+        28_836_700, "7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76"),
+    "docs/media/ConsoleLive-preview.webp": (
+        4_114_040, "43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab"),
+}
 # Match implementation and service indicators in every submitted text file,
 # including documentation and commit messages. Do not print matched content.
 INDICATORS = {
@@ -63,10 +66,11 @@ def check_text(label, data):
 
 
 def check_source(name, size, read):
-    """Only the reviewed promotional clip is binary. Never apply this to the APK."""
-    if name == DEMO_PATH:
-        if size != DEMO_SIZE or hashlib.sha256(read()).hexdigest() != DEMO_SHA256:
-            raise Denied("unreviewed demo video")
+    """Allow reviewed documentation media only outside the APK."""
+    if name in REVIEWED_MEDIA:
+        expected_size, digest = REVIEWED_MEDIA[name]
+        if size != expected_size or hashlib.sha256(read()).hexdigest() != digest:
+            raise Denied("unreviewed demo media")
     else:
         if size > MAX_SIZE:
             raise Denied("oversize blob")
@@ -233,7 +237,7 @@ def check_history(tips):
             path = name.decode("utf-8")
             check_path(path)
             # An approved video blob must still fail under every other path.
-            key = (oid, path == DEMO_PATH)
+            key = (oid, REVIEWED_MEDIA.get(path))
             if key in checked:
                 continue
             check_source(path, int(git("cat-file", "-s", oid)), lambda: git("cat-file", "blob", oid))

@@ -6,9 +6,14 @@
 
 **Independent project** — ConsoleLive is independent of Sony Group Corporation and Sony Interactive Entertainment. Neither company sponsors, certifies, or endorses this project. PlayStation and PS5 are [trademarks or registered trademarks](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/) of Sony Interactive Entertainment Inc. and are used here only to describe compatibility.
 
-[![Can you win with 1% HP left? Download the ConsoleLive demo](docs/media/consolelive-demo.svg)](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v0.3.8-r2/ConsoleLive-demo.mp4)
+<details>
+<summary><picture><img src="docs/media/consolelive-demo.svg" alt="Can you win with 1% HP left?"></picture><br>Click the cover to expand the 32-second silent preview</summary>
 
-**[Download the 32-second demo](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v0.3.8-r2/ConsoleLive-demo.mp4)** (Chinese captions, 1080p MP4, 29 MB)
+![ConsoleLive · Can you win with 1% HP left?](docs/media/ConsoleLive-preview.webp)
+
+</details>
+
+**[Download the full video with sound](https://github.com/arjenzhou/luci-app-consolelive/raw/refs/heads/main/docs/media/ConsoleLive-demo.mp4)** (Chinese captions, 1080p MP4, 29 MB)
 
 Follow a space battle from a PS5 to other screens on your LAN, bring the feed into OBS, and see chat on the console. The footage and chat are simulated. [Bilibili one-click streaming](docs/studio.md#开放平台网页授权开播) requires an approved app, streaming permission, and broadcaster confirmation for each session.
 

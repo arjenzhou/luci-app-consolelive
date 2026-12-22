@@ -59,6 +59,6 @@ ConsoleLive 是独立开源项目，与索尼集团及 Sony Interactive Entertai
 
 ### 公开演示短片
 
-源码树仅允许 `docs/media/ConsoleLive-demo.mp4` 这一份已审核的二进制素材。工作区和历史检查都核对路径、字节数及 SHA-256。该视频与 v0.3.8-r2 的同名 Release 附件一致，不进入安装包。片中使用原创动画、合成音乐和虚构弹幕，不含账号或实机数据。开播演示按[开放平台的每场授权流程](https://open.bilibili.com/doc/4/ddf67fb6-daad-6023-b67a-cc06a28caa4c)制作。视频会随 Git 历史保留，更新前需要重新审核素材和授权范围。
+源码树仅允许两份已审核的二进制素材，即 `docs/media/ConsoleLive-demo.mp4` 和从它生成的无声预览 `docs/media/ConsoleLive-preview.webp`。工作区和历史检查都核对路径、字节数及 SHA-256。MP4 与 v0.3.8-r2 的同名 Release 附件一致。两份素材都不进入安装包。片中使用原创动画、合成音乐和虚构弹幕，不含账号或实机数据。开播演示按[开放平台的每场授权流程](https://open.bilibili.com/doc/4/ddf67fb6-daad-6023-b67a-cc06a28caa4c)制作。视频会随 Git 历史保留，更新前需要重新审核素材和授权范围。
 
 自动检查只能识别已知特征。实际部署、签约、内容许可、第三方权利和发版审批都需单独作出判断。

@@ -14,15 +14,17 @@ from consolelive_ingest import check_network
 
 
 class SourceChecks(unittest.TestCase):
-    def test_reviewed_video_is_bound_to_path_and_content(self):
-        path = ROOT / compliance.DEMO_PATH
-        size = path.stat().st_size
-        compliance.check_source(compliance.DEMO_PATH, size, path.read_bytes)
-        with self.assertRaisesRegex(compliance.Denied, "unreviewed demo"):
-            compliance.check_source(compliance.DEMO_PATH, size, lambda: bytes(size))
-        with self.assertRaisesRegex(compliance.Denied, "oversize"):
-            compliance.check_source("other.mp4", size, path.read_bytes)
-        self.assertNotIn(path, compliance.package_files().values())
+    def test_reviewed_media_are_bound_to_path_and_content(self):
+        for name in compliance.REVIEWED_MEDIA:
+            with self.subTest(name=name):
+                path = ROOT / name
+                size = path.stat().st_size
+                compliance.check_source(name, size, path.read_bytes)
+                with self.assertRaisesRegex(compliance.Denied, "unreviewed demo"):
+                    compliance.check_source(name, size, lambda: bytes(size))
+                with self.assertRaisesRegex(compliance.Denied, "oversize"):
+                    compliance.check_source("other.mp4", size, path.read_bytes)
+                self.assertNotIn(path, compliance.package_files().values())
 
     def test_local_hosts_only(self):
         check_network("192.168.10.1", "192.168.10.1/24", "192.168.10.2", "192.168.10.3")
@@ -158,9 +160,9 @@ class HistoryChecks(unittest.TestCase):
         self.assertIn("complete history", result.stderr)
 
     def test_reviewed_video_cannot_be_reused_under_another_path(self):
-        path = self.client / compliance.DEMO_PATH
+        path = self.client / "docs/media/ConsoleLive-demo.mp4"
         path.parent.mkdir(parents=True)
-        path.write_bytes((ROOT / compliance.DEMO_PATH).read_bytes())
+        path.write_bytes((ROOT / "docs/media/ConsoleLive-demo.mp4").read_bytes())
         self.record("demo")
         self.assertEqual(self.history_scan().returncode, 0)
         (self.client / "other.mp4").write_bytes(path.read_bytes())
