@@ -6,6 +6,12 @@
 
 **独立项目声明**　ConsoleLive 与索尼集团及 Sony Interactive Entertainment 无隶属或合作关系，未获其赞助、认证或背书。PlayStation 和 PS5 是 Sony Interactive Entertainment Inc. 的[商标或注册商标](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/)，此处仅用于说明兼容性。
 
+[![只剩 1% 血，还能反杀吗？下载 ConsoleLive 演示短片](docs/media/consolelive-demo.svg)](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v0.3.8-r2/ConsoleLive-demo.mp4)
+
+**[下载 32 秒演示短片](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v0.3.8-r2/ConsoleLive-demo.mp4)**（MP4，1080p，约 29 MB）
+
+这场太空战演示了怎样用局域网链接在家里多屏观看、用 OBS 推流，以及在 PS5 上看弹幕。画面和弹幕均为模拟。[B 站一键开播](docs/studio.md#开放平台网页授权开播)需要获批的应用和开播权限，主播每场都要确认。
+
 ## 它能帮你做什么
 
 - **PS5 原生播送**。配置一次后，在主机上点「播送」即可。路由器把指定 PS5 的 TCP 1935 媒体连接转到本机并阻断同来源直连该端口。实际去向需按[实机验收条件](docs/platform-research.md#ps5-原生播送)核对。

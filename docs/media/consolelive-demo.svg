@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title">
+  <title id="title">ConsoleLive · 00:32 · 1% HP</title>
+  <defs>
+    <linearGradient id="sky" x2=".95" y2=".35">
+      <stop stop-color="#061423"/><stop offset=".58" stop-color="#121c45"/><stop offset="1" stop-color="#693140"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".34" cy=".65" r=".69">
+      <stop offset=".59" stop-color="#050924"/><stop offset=".91" stop-color="#0b285f"/>
+      <stop offset=".98" stop-color="#247fd5"/><stop offset="1" stop-color="#9feaff"/>
+    </radialGradient>
+    <radialGradient id="fire">
+      <stop stop-color="#ffb641"/><stop offset=".28" stop-color="#ff4515"/><stop offset="1" stop-color="#ff3e12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="engine" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".18" stop-color="#40eaff"/><stop offset="1" stop-color="#1679ff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="stars" width="289" height="164" patternUnits="userSpaceOnUse">
+      <path d="M6 64h1m63-52h1m95 72h1m-41 64h1m119-108h1m-41 79h1m37 20h1M32 103h1" stroke="#fff" opacity=".65" stroke-width="2"/>
+    </pattern>
+    <g id="fin">
+      <path fill="#211928" d="M65-14l50-9 91 23-102 20-39-8z"/>
+      <path fill="#81504a" d="M71-15l44-8L206 0l-100-7z"/>
+      <path fill="#ff9e55" d="M110-21L206 0l-64-10z"/>
+      <circle cx="112" r="17" fill="#0c0a18" stroke="#98514a" stroke-width="3"/>
+      <circle cx="112" r="10" fill="url(#fire)" stroke="#ff5431" stroke-width="2"/>
+      <circle cx="112" r="4" fill="#fffae5"/>
+    </g>
+    <g id="wing">
+      <path fill="#07132e" d="M0-47l101 51 19 32-65-10-23 8L0 22z"/>
+      <path fill="#cfebff" d="M9-33L102 6l12 22-84-17z"/>
+      <path fill="#218af5" d="M35-14l62 18 15 20-54-14z"/>
+      <path fill="#4872aa" d="M21-17l40-42-12 61 6 23-39-7z"/>
+      <path fill="#d4ebff" d="M21-17l40-42L30 4z"/>
+      <path fill="url(#engine)" d="M23 26h21l-9 107z"/>
+      <path d="M23 26h22M99 1l17 27" stroke="#65fcff" stroke-width="4"/>
+    </g>
+    <path id="rays" d="M0 0L-468 252M0 0L-250 365M0 0L-40 378M0 0l159 279M0 0l349 163"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v350H0z"/>
+  <path fill="url(#stars)" d="M0 0h1200v350H0z"/>
+  <circle cx="265" cy="384" r="326" fill="url(#planet)"/>
+  <path d="M0 292L409 96M0 313L426 111M97 350L461 157" stroke="#2269be" stroke-width="6" opacity=".35"/>
+  <g transform="translate(965 127)">
+    <circle r="240" fill="url(#fire)" opacity=".5"/>
+    <circle r="103" fill="#151020" stroke="#542e3c" stroke-width="18"/>
+    <circle r="98" fill="none" stroke="#ff6238" stroke-dasharray="22 7" stroke-width="3"/>
+    <use xlink:href="#fin"/><use xlink:href="#fin" transform="rotate(45)"/>
+    <use xlink:href="#fin" transform="rotate(90)"/><use xlink:href="#fin" transform="rotate(135)"/>
+    <use xlink:href="#fin" transform="rotate(180)"/><use xlink:href="#fin" transform="rotate(225)"/>
+    <use xlink:href="#fin" transform="rotate(270)"/><use xlink:href="#fin" transform="rotate(315)"/>
+    <path fill="#543448" d="M0-37L101-95 65 21 0 88-65 21-101-95z"/>
+    <path fill="#160e20" d="M0 9L78-46 63 18 0 81-63 18-78-46z"/>
+    <path fill="#ff632d" d="M0 8L76-34 49-4 0 24-49-4-76-34z"/>
+    <use xlink:href="#rays" stroke="#ff3307" stroke-width="13" opacity=".5"/>
+    <use xlink:href="#rays" stroke="#ff823b" stroke-width="6"/>
+    <use xlink:href="#rays" stroke="#fffce7" stroke-width="2"/>
+    <circle r="50" fill="url(#fire)"/><circle r="21" fill="#ffebac" stroke="#fff" stroke-width="3"/>
+  </g>
+  <g transform="translate(752 271) rotate(27) scale(1.15)">
+    <use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/>
+    <path fill="#87caff" d="M0-73L22 18 0 42-22 18z"/>
+    <path fill="#10305a" d="M0-56L13 7 0 31-13 7z"/>
+    <path fill="#7affff" d="M0-47L8-14 0 0-8-14z"/>
+  </g>
+  <g transform="translate(600 175)">
+    <circle r="64" fill="#051326" stroke="#b7efff" stroke-width="3"/>
+    <path fill="white" d="M-14-26L29 0-14 26z"/>
+  </g>
+  <g fill="#f3f5f8" font-family="DejaVu Sans, sans-serif">
+    <text x="65" y="185" font-size="99" font-weight="bold">1% HP</text>
+    <path d="M70 214H430" stroke="#552637" stroke-width="10"/>
+    <path d="M70 214H82" stroke="#ff5641" stroke-width="10"/>
+    <text x="70" y="270" fill="#96deff" font-size="29" letter-spacing="3">00:32</text>
+  </g>
+</svg>
