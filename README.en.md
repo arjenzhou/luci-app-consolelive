@@ -13,7 +13,9 @@
   </picture>
 </p>
 
-Follow a space battle from a PS5 to other screens on your LAN, bring the feed into OBS, and see chat on the console. The footage and chat are simulated. [Bilibili one-click streaming](docs/studio.md#开放平台网页授权开播) requires an approved app, streaming permission, and broadcaster confirmation for each session.
+Follow a space battle from a PS5 to other screens on your LAN, bring the feed into OBS, and see chat on the console. The footage and chat are simulated.
+
+Compatible add-ons can provide **one-click streaming**. After the broadcaster confirms the session, the add-on supplies a platform-issued streaming URL through the [external broadcast service](docs/studio.md#外部开播服务). ConsoleLive relays the stream to that URL. Using [Bilibili’s Open Platform directly](docs/studio.md#开放平台网页授权开播) requires an approved app, streaming permission, and broadcaster confirmation for each session.
 
 ## What It Does
 
