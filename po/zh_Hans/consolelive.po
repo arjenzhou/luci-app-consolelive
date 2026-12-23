@@ -894,8 +894,7 @@ msgstr ""
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:367
 msgid ""
 "Compare all 8 groups of characters. Only request a connection on the TV if "
-"they match. For older versions, enter the IP address shown on the TV "
-"manually."
+"they match."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:700
@@ -3280,7 +3279,7 @@ msgid ""
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:484
-msgid "This mode requires Python 3."
+msgid "Secure connections are unavailable. Reinstall ConsoleLive."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:58

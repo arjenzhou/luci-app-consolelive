@@ -885,8 +885,7 @@ msgstr ""
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:367
 msgid ""
 "Compare all 8 groups of characters. Only request a connection on the TV if "
-"they match. For older versions, enter the IP address shown on the TV "
-"manually."
+"they match."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/livepanel.js:700
@@ -2735,6 +2734,10 @@ msgstr ""
 msgid "Secure connection failed. Check certificates and system time."
 msgstr ""
 
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:484
+msgid "Secure connections are unavailable. Reinstall ConsoleLive."
+msgstr ""
+
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/view/consolelive.js:403
 msgid ""
 "Select Save & Apply to activate your settings. Use only on a trusted LAN."
@@ -3268,10 +3271,6 @@ msgstr ""
 msgid ""
 "This destination requires your own approved mobile app and companion "
 "service. The standard Douyin app cannot respond."
-msgstr ""
-
-#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:484
-msgid "This mode requires Python 3."
 msgstr ""
 
 #: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/studio.js:58

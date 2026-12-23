@@ -589,8 +589,8 @@ msgstr "收起设置"
 msgid "Companion service HTTPS base URL, e.g. https://live.example.org."
 msgstr "配套服务的 HTTPS 根地址，例如 https://live.example.org。"
 
-msgid "Compare all 8 groups of characters. Only request a connection on the TV if they match. For older versions, enter the IP address shown on the TV manually."
-msgstr "核对两边的 8 组字符。完全一致后，在电视上申请连接。旧版可手动填写电视显示的 IP 地址。"
+msgid "Compare all 8 groups of characters. Only request a connection on the TV if they match."
+msgstr "核对两边的 8 组字符。完全一致后，在电视上申请连接。"
 
 msgid "Complete Bilibili authorization below. You can pair a device once connected."
 msgstr "请在下方完成 B 站授权。连接后即可配对设备。"
@@ -2134,8 +2134,8 @@ msgstr "这个弹幕来源已配置。"
 msgid "This destination requires your own approved mobile app and companion service. The standard Douyin app cannot respond."
 msgstr "此目标需要自备获批的手机应用和配套服务。普通抖音 App 无法响应。"
 
-msgid "This mode requires Python 3."
-msgstr "当前模式需要 Python 3。"
+msgid "Secure connections are unavailable. Reinstall ConsoleLive."
+msgstr "缺少安全连接组件，请重新安装 ConsoleLive。"
 
 msgid "This output was disconnected due to a backlog to protect other destinations."
 msgstr "输出积压，已断开该路以保护其他目标。"

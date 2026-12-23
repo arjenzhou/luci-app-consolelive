@@ -364,7 +364,7 @@ function dashboard(write, enabled, settings, canConfigure) {
 	const android = disclosure(_('I use the Android TV app'), [
 		txt('p', _('Open the ConsoleLive dashboard on your TV. Check the router address below and select Check router.')),
 		gateway, box('lp-actions', [compare, mark]),
-		txt('p', _('Compare all 8 groups of characters. Only request a connection on the TV if they match. For older versions, enter the IP address shown on the TV manually.')),
+		txt('p', _('Compare all 8 groups of characters. Only request a connection on the TV if they match.')),
 		txt('small', _('For a custom certificate, check the first 32 characters of its SHA-256 fingerprint in a trusted browser.'))
 	]);
 	const manual = disclosure(_('Enter device address manually'), [viewer.node, pairConsent.node, box('lp-actions', [pairButton])]);

@@ -1,6 +1,12 @@
 # 发布 OpenWrt 安装包
 
-[最新版本](https://github.com/arjenzhou/luci-app-consolelive/releases/latest)提供独立 APK、签名公钥、完整安装包和两份 SHA-256 校验文件。首次安装请按 [安装说明](../README.md#2-安装软件包)操作。首发版 0.3.8-r2 使用单独的公钥。
+首版计划使用 `1.0.0-r1`。正式发布前按[源码构建说明](../README.md#开发者与源码构建)生成本地测试包。发布附件包括独立 APK、签名公钥、完整安装包和两份 SHA-256 校验文件。首次安装按[安装说明](../README.md#2-安装软件包)操作。
+
+完整安装包内使用 `ucode ./install.uc`。验证包内公钥来源后再安装。离线且依赖已齐全时使用 `ucode ./install.uc --offline`，公钥仅用于这次安装。构建检查对照 Makefile、软件包元数据和实际安装树，参见 [ucode 安装与回归验证](ucode.md)。
+
+### 修复已安装的版本
+
+直接从 APK 文件安装后，按名称运行 `apk fix` 可能提示 `APK unavailable, skipped` 并返回成功。检查所需的文件是否真的恢复。请先结束直播，在同版本的完整安装包目录执行 `ucode ./install.uc --reinstall`。安装器先校验文件和签名，确认本机安装的版本一致，再离线重装指定的 APK。此操作不向系统写入公钥。已在 OpenWrt 25.12.5 验证。较早系统请先用 `apk add --help` 确认支持 `--force-reinstall`。
 
 ## 只验证构建
 
@@ -8,7 +14,7 @@
 
 ## 发布新版本
 
-在 Makefile 更新 `PKG_VERSION` 和 `PKG_RELEASE`，例如 `0.3.9` 和 `1` 对应 `v0.3.9-r1`。仅重打同一版时增加 `PKG_RELEASE`。完成[推送前自查](compliance.md#推送前自查)，确认已获发布授权，先推送并核对 main 的目标提交。然后只需推送一个新的轻量标签。
+在 Makefile 更新 `PKG_VERSION` 和 `PKG_RELEASE`，首版 `1.0.0` 和 `1` 对应 `v1.0.0-r1`。仅重打同一版时增加 `PKG_RELEASE`。完成[推送前自查](compliance.md#推送前自查)，确认已获发布授权，先推送并核对 main 的目标提交。然后只需推送一个新的轻量标签。
 
 ```sh
 tag=$(sh scripts/release.sh tag) &&

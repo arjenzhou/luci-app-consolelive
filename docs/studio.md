@@ -18,7 +18,7 @@
 
 启用转推后，管理员可在「直播管理 → 视频转推」的画面去向下方调整[直播音量](../README.md#直播声音太小怎么办)。本机服务发起的单场开播也使用同一设置，无需再填写推流地址。百分比控制输入音频的振幅，峰值过高时会限制放大幅度。
 
-仅保存 `consolelive.main.volume`，不应用其他表单设置。遇到待处理的配置时先应用或撤销，再调整音量。旧配置缺少此项时按 100% 处理。直播中所有目标共用一次音频处理，页面区分音量已保存、等待生效和保留原声。平台和播放器还可能有缓存，请在观众端核对效果。
+仅保存 `consolelive.main.volume`，不应用其他表单设置。遇到待处理的配置时先应用或撤销，再调整音量。初始音量为 100%。直播中所有目标共用一次音频处理，页面区分音量已保存、等待生效和保留原声。平台和播放器还可能有缓存，请在观众端核对效果。
 
 ## 开放平台网页授权开播
 
@@ -148,7 +148,7 @@ config target 'backup'
 
 ## 实现位置
 
-[账号服务](../root/usr/libexec/consolelive_accounts.py)通过本机管理套接字处理登录。已启用的多平台服务继续管理对应的开放平台授权。[媒体入口](../root/usr/libexec/consolelive)管理防火墙和子进程。[直播管理](../root/usr/libexec/consolelive_studio.py)读取应用后的目标配置，按名称单独重建变更项。[会话管理](../root/usr/libexec/consolelive_targets.py)处理授权、关播归属与重试。[平台接口](../root/usr/libexec/consolelive_platforms.py)实现 OAuth、签名和回调校验。[LuCI 控制区](../htdocs/luci-static/resources/consolelive/studio.js)通过有写权限的 rpcd 方法提交操作。
+[账号服务](../root/usr/libexec/consolelive-accounts)通过本机管理套接字处理登录。已启用的多平台服务继续管理对应的开放平台授权。[媒体入口](../root/usr/libexec/consolelive)管理防火墙和子进程。[直播管理](../root/usr/share/ucode/consolelive/studio.uc)读取应用后的目标配置，按名称单独重建变更项。[会话管理](../root/usr/share/ucode/consolelive/target.uc)处理授权、关播归属与重试。[平台接口](../root/usr/share/ucode/consolelive/platforms.uc)实现 OAuth、签名和回调校验。[LuCI 控制区](../htdocs/luci-static/resources/consolelive/studio.js)通过有写权限的 rpcd 方法提交操作。
 
 ## 只转推当前 PS5 播送
 

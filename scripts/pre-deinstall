@@ -1,9 +1,14 @@
-#!/bin/sh
-set -eu
-[ -z "${IPKG_INSTROOT:-}" ] || exit 0
-/etc/init.d/consolelive stop || :
-/etc/init.d/consolelive disable || :
-/etc/init.d/livepanel stop || :
-/etc/init.d/livepanel disable || :
-rm -f /var/run/consolelive/oauth-*.json /var/run/consolelive/douyin-web.json /var/run/consolelive/*.lock
-rm -f /tmp/luci-indexcache*
+#!/usr/bin/ucode
+import * as fs from 'fs';
+import { check } from 'consolelive.core';
+import { WORK } from 'consolelive.service';
+
+if (getenv('IPKG_INSTROOT') || getenv('IPKG_NO_SCRIPT') == '1' || getenv('PKG_UPGRADE') == '1')
+	exit(0);
+for (let file in [ '/etc/init.d/consolelive', '/etc/init.d/livepanel' ]) {
+	check(system([ file, 'stop' ]) === 0, 'stop');
+	check(system([ file, 'disable' ]) === 0, 'disable');
+}
+for (let pattern in [ 'oauth-*.json', 'douyin-web.json', '*.lock' ])
+	for (let path in fs.glob(WORK + '/' + pattern) || [])
+		fs.unlink(path);

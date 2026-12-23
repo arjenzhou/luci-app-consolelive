@@ -13,9 +13,9 @@ case "$1" in
 		cat <<END
 **[下载 OpenWrt APK]($url/luci-app-consolelive-$version.apk)**　[下载完整安装包]($url/consolelive-$version.tar.gz)　[安装说明]($base/blob/$tag/README.md#2-安装软件包)
 
-适用于 OpenWrt 25.12。升级会重启接收和看板服务，请先结束直播。
+适用于 OpenWrt 25.12。全新安装后默认关闭接收和看板，请在管理页按需启用。
 
-- 首次安装或遇到签名不受信任时，请解压完整安装包，在路由器上进入解压目录，运行 \`sh ./install.sh\`。在线安装会写入本项目的[签名公钥]($url/consolelive.pem)并安装依赖。
+- 首次安装或遇到签名不受信任时，请解压完整安装包，在路由器上进入解压目录，运行 \`ucode ./install.uc\`。在线安装会写入本项目的[签名公钥]($url/consolelive.pem)并安装依赖。
 - 路由器已信任本版公钥时，可直接在「系统 → 软件包 → 上传软件包」选择 APK。
 - 安装后打开「服务 → ConsoleLive → 直播管理」。平台转推和弹幕接入分别需要授权。
 
@@ -37,7 +37,7 @@ out=$2
 mkdir "$out"
 out=$(cd "$out" && pwd)
 d="$PWD/dist/bundle"
-cmp scripts/install.sh "$d/install.sh"
+cmp scripts/install.uc "$d/install.uc"
 openssl pkey -pubin -in "$d/keys/consolelive.pem" -pubcheck -noout
 "${APK:-apk}" --keys-dir "$d/keys" verify "$d/$pkg"
 cp "$d/$pkg" "$d/keys/consolelive.pem" "$out/"
@@ -46,7 +46,7 @@ cmp "$d/$pkg.sha256" "$out/$pkg.sha256"
 
 tar --format=ustar --owner=0 --group=0 --numeric-owner --mtime="@$(git show -s --format=%ct HEAD)" \
 	-C "$d" --transform="s,^,$folder/," -cf "$out/$folder.tar" \
-	install.sh keys/consolelive.pem "$pkg" "$pkg.sha256"
+	install.uc keys/consolelive.pem "$pkg" "$pkg.sha256"
 gzip -n -9 "$out/$folder.tar"
 cd "$out"
 sha256sum "$folder.tar.gz" > "$folder.tar.gz.sha256"

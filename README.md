@@ -70,29 +70,30 @@
 
 ### 1. 准备条件
 
-- 运行 **OpenWrt 25.12** 且可访问官方软件源的路由器（安装时 `apk` 会按包依赖自动拉齐 `ffmpeg`、`libffmpeg-full`、`python3`、`python3-websockets`、`qrencode` 等组件，无需手动逐个安装）。
+- 确认可以登录 LuCI 管理页。精简固件如果还没有 LuCI，可先从官方软件源安装 `luci-ssl`，再打开管理页核对。
+- 运行 **OpenWrt 25.12** 且可访问官方软件源的路由器（安装时 `apk` 会按包依赖自动拉齐 `ffmpeg`、`libffmpeg-full`、`ucode` 及其模块、`openssl-util`、`qrencode` 等组件，无需手动逐个安装）。
 - 建议先在路由器 DHCP 中给 **PS5 或推流设备分配固定局域网 IP**，避免重启后 IP 变化导致规则失效。
 
 ### 2. 安装软件包
 
-从 [GitHub 最新版本](https://github.com/arjenzhou/luci-app-consolelive/releases/latest) 下载。升级会短暂重启接收和看板服务，请先结束直播。
+首版软件包为 `luci-app-consolelive-1.0.0-r1.apk`。当前尚未正式发布。按[源码构建说明](#开发者与源码构建)生成 `dist/bundle/`，先通过可信渠道核对签名公钥，再把整个目录连同 `keys/` 传到路由器。
 
-- **路由器已信任本版公钥**。下载 `luci-app-consolelive-*.apk`，在「系统 → 软件包 → 上传软件包」中选择文件。
-- **首次安装或提示签名不受信任**。下载 `consolelive-*.tar.gz` 完整安装包，解压后将整个目录传到路由器，保留 `keys/` 子目录。在 `install.sh` 所在目录运行以下命令。脚本校验摘要和签名，在线安装会写入本版公钥并补齐依赖。
-
-从首发版 `0.3.8-r2` 首次升级至自动发布的版本时，需用完整安装包切换到新的固定公钥。
+在 `install.uc` 所在目录运行下方命令。安装器先核对摘要和签名，再添加本包公钥并从 OpenWrt 软件源安装依赖。安装后接收与看板默认关闭，完成配置并明确启用后才开始工作。
 
 ```sh
-sh ./install.sh
+ucode ./install.uc
 ```
 
-> **手动执行（与脚本完全等价）**：
+> **手动安装**
 > ```sh
-> sha256sum -c luci-app-consolelive-*.apk.sha256
-> cp keys/consolelive.pem /etc/apk/keys/consolelive.pem
+> sha256sum -c luci-app-consolelive-*.apk.sha256 &&
+> apk --keys-dir "$PWD/keys" verify ./luci-app-consolelive-*.apk &&
+> cp keys/consolelive.pem /etc/apk/keys/consolelive.pem &&
 > apk update && apk add ./luci-app-consolelive-*.apk
 > ```
-> 请通过把公钥复制到 `/etc/apk/keys/` 的方式安装，**不要**在联网环境下仅用 `apk --keys-dir` 替代系统公钥目录（否则无法验签 OpenWrt 官方源，也就无法自动拉取依赖）。如果路由器完全离线且依赖已提前装好，可执行 `sh ./install.sh --offline`。
+> 请通过把公钥复制到 `/etc/apk/keys/` 的方式安装，**不要**在联网环境下仅用 `apk --keys-dir` 替代系统公钥目录（否则无法验签 OpenWrt 官方源，也就无法自动拉取依赖）。如果路由器完全离线且依赖已提前装好，可执行 `ucode ./install.uc --offline`。
+
+修复同一版本的缺失文件时，在对应版本的完整安装包目录运行 `ucode ./install.uc --reinstall`。请先结束直播。此操作保留配置和各服务的开机启动选择，只重启已设置为开机启动的服务。要求系统的 `apk add` 支持 `--force-reinstall`。
 
 安装后在 LuCI 的 **服务 → ConsoleLive** 下即可使用「直播管理」与「直播看板」（详见 [直播看板说明](docs/panel.md)）。
 
@@ -131,7 +132,7 @@ sh ./install.sh
 
 > 播放链接默认每场直播随机生成，停播即失效（可在「高级设置」里开启「下次直播沿用这个链接」以便提前复制）。链接为局域网明文传输，请勿分享给无关人员或映射到公网。
 
-如果一直用同一台电脑接收，可在「局域网观看 → 高级设置」开启「直接发送到指定电脑（UDP）」，填写电脑的局域网 IP，保存并应用。在该电脑用 VLC 打开 `udp://@:12340`。此时只发给这一台电脑，不生成链接。旧版已选 UDP 的设备升级后会保留此设置。
+如果一直用同一台电脑接收，可在「局域网观看 → 高级设置」开启「直接发送到指定电脑（UDP）」，填写电脑的局域网 IP，保存并应用。在该电脑用 VLC 打开 `udp://@:12340`。此时只发给这一台电脑，不生成链接。
 
 ## 在 PS5 上看弹幕
 
@@ -179,7 +180,8 @@ sh ./install.sh
 ├── build.sh          # 本地 apk-tools 3 打包与验签脚本
 ├── po/               # LuCI 词条模板和未翻译的初始语言文件
 ├── locales/          # 本地安装包的简体中文译文
-├── viewer_i18n.py    # 构建时将副屏译文写入独立看板页面
+├── viewer_i18n.uc    # 构建时将副屏译文写入独立看板页面
+├── postrm.uc         # 卸载后刷新 LuCI 菜单和 RPC 注册
 ├── htdocs/           # LuCI 前端、看板页面与 CGI (/www)
 ├── root/             # 路由器后端服务、init 脚本与 rpcd (/)
 ├── companion/        # 配套 HTTPS 回调服务、抽象移动端宿主协议与 Android TV 端
@@ -188,28 +190,29 @@ sh ./install.sh
 └── tests/            # 离线单元测试、LuCI 契约测试与隔离网络回环测试
 ```
 
-构建与完整测试需要 Linux、Python 3.11 或更高版本、websockets、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与 `apk-tools` 3。看板回环测试还需要 [libavformat 60 或 63](docs/panel.md)。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
+构建与完整测试需要 Linux、与 OpenWrt 一致的 `ucode` 运行时与原生模块、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与 `apk-tools` 3。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
 
 `build.sh` 在本地用 Node.js 对待打包的 LuCI 脚本运行[交互测试](tests/luci.js)。失败时停止生成新包。路由器和 LuCI feed 构建无需为此安装 Node.js。
 
-本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
+本地构建和测试使用带 `fs`、`uci`、`ubus`、`uloop`、`socket`、`io`、`digest`、`struct`、`zlib` 和 `luci.core` 模块的 OpenWrt `ucode`。音频测试另需 `math` 模块（`ucode-mod-math`），隔离测试使用 `timeout`、`unshare` 和 `nsenter`。详见 [ucode 模块和虚拟机验证](docs/ucode.md)。本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
 
 ```sh
-python3 -B scripts/compliance.py
-python3 -B tests/compliance.py
-python3 -B tests/install.py
-python3 -B tests/i18n.py
-python3 -B tests/playback.py
-python3 -B tests/audio.py
+ucode -S scripts/compliance.uc
+ucode -S tests/compliance.uc
+ucode -S tests/install.uc
+ucode -S tests/i18n.uc
+ucode -S tests/playback.uc
+ucode -S tests/audio.uc
 node tests/luci.js
-python3 -B tests/accounts.py
-python3 -B tests/studio.py
-python3 -B tests/chat.py
-python3 -B tests/irc.py
-python3 -B -m unittest discover -s tests/panel -v
+ucode -S tests/accounts.uc
+ucode -S tests/studio.uc
+ucode -S tests/chat.uc
+ucode -S tests/irc.uc
+ucode -S tests/companion.uc
+for t in tests/panel/test_*.uc; do ucode -S "$t"; done
 sh tests/relay.sh
 ./build.sh
-python3 -B tests/lan.py
+ucode -S tests/lan.uc
 ```
 
 </details>
@@ -220,4 +223,4 @@ python3 -B tests/lan.py
 
 软件按现状提供，主机固件或平台服务变更可能影响兼容性。担保及责任限制以 [Apache License 2.0 第 7、8 条](LICENSE) 为准，不影响依法不得免除或限制的责任。
 
-本项目采用 [Apache License 2.0](LICENSE) 开源许可。
+本项目采用 [Apache License 2.0](LICENSE) 开源许可。[Unicode 字符数据](root/usr/share/ucode/consolelive/unicode.txt)另附许可声明。

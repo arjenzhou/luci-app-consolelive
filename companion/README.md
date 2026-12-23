@@ -2,25 +2,27 @@
 
 此目录供已拥有第三方直播开放平台应用权限的开发者使用。没有这些权限的主播可直接使用 [局域网观看](../README.md#怎么在局域网观看)。固定地址和单场临时地址不需要部署本服务。
 
-[server.py](server.py) 是单用户回调服务。它只保存短期任务，不处理直播音视频。OpenWrt 与移动端均主动访问 HTTPS。无需在公网暴露 OpenWrt、LuCI、SSH 或本地弹幕端口。移动端代码必须集成到已获批的宿主应用中。本项目没有随附手机开播应用或开播 SDK，任务流程只用模拟接口验证过。详见[准入与验证范围](../docs/platform-research.md#3-网站身份核对与获批硬件移动应用)。
+[server.uc](server.uc) 是单用户回调服务。它只保存短期任务，不处理直播音视频。OpenWrt 与移动端均主动访问 HTTPS。无需在公网暴露 OpenWrt、LuCI、SSH 或本地弹幕端口。移动端代码必须集成到已获批的宿主应用中。本项目没有随附手机开播应用或开播 SDK，任务流程只用模拟接口验证过。详见[准入与验证范围](../docs/platform-research.md#3-网站身份核对与获批硬件移动应用)。
 
 ## 运行环境
 
-在自己控制的 HTTPS 服务器上，用普通服务账号运行 Python 3.11 以上版本的 `python3 companion/server.py`。只依赖标准库。默认绑定 `127.0.0.1:17866`，可用 `PORT` 改本地端口。每个实例对应一个路由器所有者和一台获授权的设备。保持单进程，多个进程之间不会共享任务。
+在自己控制的 HTTPS 服务器上，用普通服务账号运行 `ucode -S companion/server.uc`。请保留仓库中 `companion/` 和 `root/usr/share/ucode/consolelive/` 的相对位置，安装 `socket`、`uloop`、`digest`、`io`、`fs`、`uci` 模块。共享模块需要加载 `uci`，回调服务无需读取路由器配置。默认绑定 `127.0.0.1:17866`，可用 `PORT` 改本地端口。每个实例对应一个路由器所有者和一台获授权的设备。保持单进程，多个进程之间不会共享任务。
+
+获批宿主如使用 `douyin.uc` 发送弹幕，还需在 Linux 上提供 `openssl`、`timeout` 和可信 CA 证书。调用 `LiveCompanion` 时填入看板显示的局域网 IPv4 和端口，并用 `cafile` 指定签发该 IP 证书的可信 CA。独立的 `feed.uc` 进程验证证书中的 IP，拒绝重定向，单次请求限时 6 秒，含清理最多 10 秒。签名请求体只经过管道，不写入磁盘。
 
 | 环境变量 | 用途 |
 | --- | --- |
 | `ROUTER_KEY` | 必填，供路由器调用 `/v1/router` |
 | `APP_KEY` | 使用获批硬件开播设备时提供，网站登录无需此项。供获批宿主调用 `/v1/app` |
 | `GRANT_KEY` | 已有开放平台业务回调处理器时提供。供已验签的处理器调用 `/v1/grant` |
-| 开放平台 WebHooks 密钥 | 仅直接处理符合通用 WebHooks 签名格式的开播回调时提供，对应 [server.py](server.py) 中读取的应用密钥变量 |
+| 开放平台 WebHooks 密钥 | 仅直接处理符合通用 WebHooks 签名格式的开播回调时提供，对应 [server.uc](server.uc) 中读取的应用密钥变量 |
 
 为每个 `*_KEY` 独立生成至少 32 字节的随机值并转成十六进制，例如使用 `openssl rand -hex 32`。不同角色不要共享密钥。服务端接受 32 至 256 个 URL 安全字符。通过受保护的服务环境注入密钥。不要写进代码、二维码、URL 或可公开下载的 App 资源。移动端通过自有的可信配对流程取得专用密钥，并使用系统的安全存储。
 
-在已有 HTTPS 站点中，只转发 [server.py](server.py) 所需的 `/v1/(router|app|grant)` 及已启用的 OAuth/WebHooks 回调路径，关闭相关访问日志，限制请求体大小、请求速率和来源。不要把请求查询串、请求体或 Authorization 头写入上游日志、CDN 分析或错误跟踪系统。
+在已有 HTTPS 站点中，只转发 [server.uc](server.uc) 所需的 `/v1/(router|app|grant)` 及已启用的 OAuth/WebHooks 回调路径，关闭相关访问日志，限制请求体大小、请求速率和来源。不要把请求查询串、请求体或 Authorization 头写入上游日志、CDN 分析或错误跟踪系统。
 
 ```nginx
-# 仅转发实际启用的路径，具体回调路径见 companion/server.py
+# 仅转发实际启用的路径，具体回调路径见 companion/server.uc
 location ~ ^/v1/(router|app|grant)$ {
     access_log off;
     client_max_body_size 16k;
@@ -99,7 +101,7 @@ location ~ ^/v1/(router|app|grant)$ {
 | --- | --- | --- |
 | 路由器 | `device` | 读取最近的设备联系时间和是否支持单独确认登录 |
 | 路由器 | `open`、`poll`、`discard` | `kind=device_login` 只登记配置名和一次性请求 ID，取得确认或拒绝后清除 |
-| App | `list` | 携带 `"can_login":true` 才会收到独立的 `logins` 数组。旧版本只收到开播任务 `jobs` |
+| App | `list` | 携带 `"can_login":true` 才会收到独立的 `logins` 数组。未声明该能力时只返回开播任务 `jobs` |
 | App | `login_result` | 携带登录任务 ID 和布尔值 `authorized`。无需发送 SDK 令牌、推流地址或房间号 |
 | 路由器 | `open` | 登记任务的 ID、类别、显示名、预设标题和分区 |
 | App | `list`、`claim`、`reject` | 查看等待项，确认后领取，或拒绝。单个服务同一时刻只允许一个活跃硬件开播任务 |

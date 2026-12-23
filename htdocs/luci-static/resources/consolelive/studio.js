@@ -481,7 +481,7 @@ function diagnostics() {
 		}
 		const lines = [];
 		if (!d.ffmpeg) lines.push(_('FFmpeg not found.'));
-		if (!d.python3) lines.push(_('This mode requires Python 3.'));
+		if (d.openssl === false && d.mode === 'studio') lines.push(_('Secure connections are unavailable. Reinstall ConsoleLive.'));
 		if (d.mode === 'studio' && !d.qrencode) lines.push(_('qrencode is missing. Use the link to authorize.'));
 		if (d.configured === false) lines.push(_('Enter the LAN IPv4 address of the sender and confirm your permissions.'));
 		else if (!d.neighbor) lines.push(_('Check that the sending device is online and its address is correct.'));

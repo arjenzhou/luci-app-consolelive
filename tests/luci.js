@@ -12,7 +12,7 @@ const fields = new Map();
 const values = {};
 const calls = [];
 let status = {state: 'stopped', enabled: false, chat: 'off'};
-const diagnostic = {enabled: true, configured: true, neighbor: true, ffmpeg: true, python3: true,
+const diagnostic = {enabled: true, configured: true, neighbor: true, ffmpeg: true, ucode: true, openssl: true,
 	mode: 'http', port: 'listening', matched: 0, memory: 128};
 let poller, rejectVolume = false;
 
@@ -447,8 +447,8 @@ async function test() {
 	}
 	// Keep even partial website settings available for correction or removal.
 	values.dy_redirect = 'https://example.invalid/oauth';
-	const legacy = bindings.accounts.settings({}, {taboption: (_, ...args) => field(...args)});
-	assert.ok(legacy.dy_secret.password && legacy.dy_client && legacy.dy_redirect);
+	const partial = bindings.accounts.settings({}, {taboption: (_, ...args) => field(...args)});
+	assert.ok(partial.dy_secret.password && partial.dy_client && partial.dy_redirect);
 	delete values.dy_redirect;
 	assert.deepEqual(fields.get('ps5_chat').deps, [['ps5_redirect', '1']]);
 	assert.deepEqual(fields.get('blocked').deps, [['bili_chat', '1'], ['ext_chat', '1'], [{ps5_redirect:'1', ps5_chat:'1'}]]);
@@ -528,6 +528,17 @@ async function test() {
 	assert.doesNotMatch(report(), /11935|1935|6667|42 个/);
 	assert.doesNotMatch(report(), /计数为零/);
 	await header.lastElementChild.click();
+	diagnostic.mode = 'studio';
+	diagnostic.openssl = false;
+	await header.lastElementChild.click();
+	assert.match(report(), /缺少安全连接组件，请重新安装 ConsoleLive/);
+	assert.doesNotMatch(report(), /Python/);
+	await header.lastElementChild.click();
+	diagnostic.mode = 'http';
+	await header.lastElementChild.click();
+	assert.doesNotMatch(report(), /安全连接组件|Python/);
+	await header.lastElementChild.click();
+	diagnostic.openssl = true;
 	diagnostic.mode = '';
 	await header.lastElementChild.click();
 	assert.match(report(), /请选择输出方式/);
@@ -845,7 +856,7 @@ async function panelTest() {
 	assert.equal(group(page, 'lp-preview').hidden, true);
 	preview.demo = true;
 	preview.demo_seconds = 265;
-	preview.rows = [{ source:'demo', sample:1, text:'legacy sample', at:1 }];
+	preview.rows = [{ source:'demo', sample:1, text:'sample fallback', at:1 }];
 	await poller();
 	assert.ok(find(page, '刚才那个转身太漂亮了！'));
 	assert.equal(group(page, 'lp-tools').hidden, true);
@@ -900,7 +911,7 @@ async function panelTest() {
 	assert.ok(find(english, 'Connect a phone or TV'));
 	assert.ok(find(english, '用户正文'));
 	preview.demo = true;
-	preview.rows = [{ source:'demo', sample:1, text:'legacy sample', at:1 }];
+	preview.rows = [{ source:'demo', sample:1, text:'sample fallback', at:1 }];
 	await poller();
 	assert.ok(find(english, 'What a turn!'));
 	assert.ok(find(english, 'Sample chat (5 min left)'));

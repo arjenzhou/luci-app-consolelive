@@ -27,25 +27,35 @@ jobs:
           else
             sh scripts/release.sh check "$(sh scripts/release.sh tag)"
           fi
-          python3 -IB scripts/compliance.py --history
-          python3 -IB scripts/compliance.py
       - name: Prepare tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends busybox ffmpeg gettext python3-websockets
+          sudo apt-get install -y --no-install-recommends busybox ffmpeg gettext iproute2 nftables openssl util-linux
           sh scripts/release-tools.sh
+      - name: Check compliance and history
+        run: |
+          ucode -S scripts/compliance.uc --history
+          ucode -S scripts/compliance.uc
       - name: Run offline checks
         run: |
           for suite in compliance install i18n playback audio accounts studio chat irc; do
-            python3 -B "tests/$suite.py"
+            ucode -S "tests/$suite.uc"
           done
-          python3 -B -m unittest discover -s tests/panel
+          for suite in tests/panel/test_*.uc; do
+            ucode -S "$suite"
+          done
           sh tests/relay.sh
       - name: Verify a complete package with a disposable key
         run: |
           sudo env PATH="$PATH" APK="$APK" PO2LMO="$PO2LMO" sh build.sh
+          # Keep the mock TLS endpoint and the packaged receiver off the runner network.
+          sudo env PATH="$PATH" APK="$APK" unshare -Urn sh -ec '
+            ip link set lo up
+            ucode -S tests/companion.uc
+            ucode -S tests/lan.uc
+          '
           sh scripts/release.sh bundle "$RUNNER_TEMP/check"
-          python3 -B tests/release.py "$RUNNER_TEMP/check"
+          ucode -S tests/release.uc "$RUNNER_TEMP/check"
           echo '### Preview only (disposable signature)' >> "$GITHUB_STEP_SUMMARY"
           sh scripts/release.sh notes "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
 
@@ -81,7 +91,7 @@ jobs:
       - name: Prepare downloads
         run: |
           sh scripts/release.sh bundle "$RUNNER_TEMP/downloads"
-          python3 -B tests/release.py "$RUNNER_TEMP/downloads"
+          ucode -S tests/release.uc "$RUNNER_TEMP/downloads"
           sh scripts/release.sh notes "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
       - name: Publish and verify the downloads
         env:

@@ -1,2 +1,4 @@
-#!/bin/sh
-exec /usr/bin/python3 -I -B /usr/libexec/livepanel/client.py douyin
+#!/usr/bin/ucode
+import { cgi } from 'consolelive.viewer';
+
+cgi('douyin');

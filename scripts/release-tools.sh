@@ -29,3 +29,38 @@ download luci.tar.gz "https://codeload.github.com/openwrt/luci/tar.gz/$commit" \
 tar -xzf luci.tar.gz -C luci --strip-components=4 "luci-$commit/modules/luci-base/src"
 make -C luci po2lmo
 printf 'APK=%s/apk\nPO2LMO=%s/luci/po2lmo\n' "$tools" "$tools" >> "$GITHUB_ENV"
+
+# Test against the target's ucode, libuci and LuCI modules. Keep the target
+# rootfs off PATH, including when build.sh runs under sudo.
+release=https://downloads.openwrt.org/releases/25.12.5
+base="$release/packages/x86_64/base"
+mkdir -p openwrt bin
+download openwrt.tar.gz "$release/targets/x86/64/openwrt-25.12.5-x86-64-rootfs.tar.gz" \
+	2dae4250b1b742062ed5787adcdc9dd6d26c7f69f94ced46548eb512d5957e8a
+tar -xzf openwrt.tar.gz -C openwrt
+# The base feed index is signed by OpenWrt and updated independently of
+# the rootfs. Verify it before selecting the matching native modules.
+curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 \
+	-o packages.adb "$base/packages.adb"
+keys="$tools/openwrt/etc/apk/keys"
+"$tools/apk" --keys-dir "$keys" verify packages.adb
+set -- ucode-mod-socket ucode-mod-digest ucode-mod-io ucode-mod-struct ucode-mod-zlib
+for pkg do
+	version=$("$tools/apk" adbdump packages.adb | awk -v p="$pkg" '$1=="-" && $2=="name:" && $3==p {getline; print $2}')
+	case "$version" in ''|*[!a-zA-Z0-9._~-]*) exit 1 ;; esac
+	module="$pkg-$version.apk"
+	curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 \
+		-o "$module" "$base/$module"
+done
+"$tools/apk" --root "$tools/openwrt" --arch x86_64 --no-network --no-scripts \
+	--repositories-file /dev/null --repository "$tools/packages.adb" --keys-dir "$keys" \
+	--usermode add "$@"
+cat > bin/ucode <<'WRAPPER'
+#!/bin/sh
+r=$(dirname "$0")/../openwrt
+exec "$r/lib/ld-musl-x86_64.so.1" --library-path "$r/lib:$r/usr/lib" \
+	"$r/usr/bin/ucode" -L "$r/usr/lib/ucode/*.so" "$@"
+WRAPPER
+chmod 755 bin/ucode
+"$tools/bin/ucode" -e "import 'fs'; import 'socket'; import 'ubus'; import 'uloop'; import 'uci'; import 'luci.core'; import 'digest'; import 'io'; import 'struct'; import 'zlib'; import 'math';"
+printf '%s/bin\n' "$tools" >> "$GITHUB_PATH"

@@ -1,6 +1,5 @@
-#!/bin/sh
-case "$1:$2" in
-	list:) echo '{"status":{},"control":{"action":"string","input":"string"}}' ;;
-	call:status|call:control) exec /usr/bin/python3 -I -B /usr/libexec/livepanel/client.py "$2" ;;
-	*) exit 1 ;;
-esac
+#!/usr/bin/ucode
+import { rpc } from 'consolelive.ipc';
+import { admin } from 'consolelive.viewer';
+
+rpc({ status: {}, control: { action: 'string', input: 'string' } }, admin);

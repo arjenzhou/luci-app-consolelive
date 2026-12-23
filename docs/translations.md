@@ -10,8 +10,8 @@
 
 - 管理页以英文写入 `_('…')`，菜单和权限说明同样使用英文。动态值使用 `.format()`，中文保留相同的占位符类型与顺序。只传入静态、无标记的界面文案。
 - `locales/zh_Hans/consolelive.po` 是本地单包的简体中文译文。`build.sh` 用 LuCI 的 `po2lmo` 编译得到 `/usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo`。工具只在构建和解包核验时使用。
-- 副屏需要在配对前显示说明。`viewer_i18n.py` 在构建时从同一份语言文件提取 `screen.js` 使用的词条，写入安装树里的静态脚本。它只读取单数、无上下文、已经确认的译文。用单引号字面量标记副屏词条，避免动态查找。无需额外接口、外部翻译服务或 LuCI 管理会话。
-- 只有内置演示消息携带 `sample` 编号。管理页、浏览器副屏和电视按编号显示本地示例，未知编号或旧消息继续使用原正文。真实消息不会当成翻译键。
+- 副屏需要在配对前显示说明。`viewer_i18n.uc` 在构建时从同一份语言文件提取 `screen.js` 使用的词条，写入安装树里的静态脚本。它只读取单数、无上下文、已经确认的译文。用单引号字面量标记副屏词条，避免动态查找。无需额外接口、外部翻译服务或 LuCI 管理会话。
+- 只有内置演示消息携带 `sample` 编号。管理页、浏览器副屏和电视按编号显示本地示例。编号未知时显示服务端的英文正文。真实消息保持原文。
 
 ## 导出到 LuCI
 
@@ -30,4 +30,4 @@ app=applications/luci-app-consolelive
 
 ## 回归检查
 
-在本仓库运行 `python3 -B tests/i18n.py`、`node tests/luci.js`、`python3 -B tests/install.py` 和 `python3 -IB scripts/compliance.py`。用 `./build.sh` 打包后复查签名、解包内容与权限。检查中英文管理页各配对另一种语言的副屏，核对倒计时、授权、断开与清屏。电视和手机宿主的语言资源另见[配套服务说明](../companion/README.md)。
+在本仓库运行 `ucode -S tests/i18n.uc`、`node tests/luci.js`、`ucode -S tests/install.uc` 和 `ucode -S scripts/compliance.uc`。用 `./build.sh` 打包后复查签名、解包内容与权限。检查中英文管理页各配对另一种语言的副屏，核对倒计时、授权、断开与清屏。电视和手机宿主的语言资源另见[配套服务说明](../companion/README.md)。

@@ -18,7 +18,8 @@ router=127.0.0.1
 url=rtmp://127.0.0.1:11936/live/test
 timeout 15 ffmpeg -loglevel error -listen 1 -i rtmp://127.0.0.1:11936/live -c copy "$work/out.flv" &
 sink=$!
-printf '%s' "$url" | python3 -B root/usr/libexec/consolelive-http.py "$router" "" "$work" rtmp 4 "$$" &
+printf '{"url":"%s","router":"%s","work":"%s","mode":"rtmp","limit":4}' "$url" "$router" "$work" |
+    ucode -L "$PWD/root/usr/share/ucode" root/usr/share/ucode/consolelive/media.uc "$$" &
 relay=$!
 sleep 1
 ffmpeg -loglevel error -i "$work/source.flv" -c copy -f flv rtmp://127.0.0.1:11935/app/consolelive

@@ -70,29 +70,30 @@ These screenshots show the ConsoleLive interface with simulated addresses, broad
 
 ### 1. Prerequisites
 
-- A router running **OpenWrt 25.12** with access to official package repositories. During installation, `apk` resolves package dependencies such as `ffmpeg`, `libffmpeg-full`, `python3`, `python3-websockets`, and `qrencode` automatically.
+- Check that you can sign in to LuCI. On a minimal image without LuCI, install `luci-ssl` from the official feeds first.
+- A router running **OpenWrt 25.12** with access to official package repositories. During installation, `apk` resolves package dependencies such as `ffmpeg`, `libffmpeg-full`, `ucode` and its modules, `openssl-util`, and `qrencode` automatically.
 - Assign a **fixed LAN IP** to the **PS5 or streaming device** in your router's DHCP settings so rules do not break when the address changes after a reboot.
 
 ### 2. Install the Package
 
-Download the [latest GitHub release](https://github.com/arjenzhou/luci-app-consolelive/releases/latest). End the broadcast first. An upgrade restarts the receiver and dashboard.
+The first release, `luci-app-consolelive-1.0.0-r1.apk`, is in development. [Build from source](#development-and-source-builds) to create `dist/bundle/`. Verify the signing key through a trusted channel and upload that entire directory to the router, including `keys/`.
 
-- **Router already trusts this release key**. Download `luci-app-consolelive-*.apk` and select it under **System → Software → Upload Package**.
-- **First installation or untrusted signature**. Extract `consolelive-*.tar.gz` and upload the whole folder to the router, including `keys/`. Run the command below from the folder containing `install.sh`. It checks the digest and signature. Online installation adds the public key and installs dependencies.
-
-Use the full bundle once when upgrading from the initial `0.3.8-r2` release to the automated releases, which use a new persistent key.
+Run the following command from the directory containing `install.uc`. The installer checks the digest and signature before adding the public key and installing dependencies from the OpenWrt repositories. Video reception and the dashboard are off until you configure and enable them.
 
 ```sh
-sh ./install.sh
+ucode ./install.uc
 ```
 
-> **Manual equivalent**:
+> **Manual installation**
 > ```sh
-> sha256sum -c luci-app-consolelive-*.apk.sha256
-> cp keys/consolelive.pem /etc/apk/keys/consolelive.pem
+> sha256sum -c luci-app-consolelive-*.apk.sha256 &&
+> apk --keys-dir "$PWD/keys" verify ./luci-app-consolelive-*.apk &&
+> cp keys/consolelive.pem /etc/apk/keys/consolelive.pem &&
 > apk update && apk add ./luci-app-consolelive-*.apk
 > ```
-> Install the public key by copying it to `/etc/apk/keys/`. **Do not** replace the system key directory with `apk --keys-dir` while online, otherwise OpenWrt repository packages cannot be verified and dependencies will not resolve. If the router is fully offline and dependencies are already installed, run `sh ./install.sh --offline`.
+> Install the public key by copying it to `/etc/apk/keys/`. **Do not** replace the system key directory with `apk --keys-dir` while online, otherwise OpenWrt repository packages cannot be verified and dependencies will not resolve. If the router is fully offline and dependencies are already installed, run `ucode ./install.uc --offline`.
+
+To restore missing files, end the broadcast and run `ucode ./install.uc --reinstall` in the matching bundle. This preserves the configuration and each boot preference. Only services enabled at boot restart. It requires an `apk add` version with `--force-reinstall` support.
 
 After installation, open **Services → ConsoleLive** in LuCI to access **Live Management** and **Live Dashboard** (see the [dashboard guide](docs/panel.md), in Chinese).
 
@@ -131,7 +132,7 @@ Under **Watch on your LAN → HTTP-FLV playback link**, select **Copy link**. Op
 
 > The playback link is randomized for each broadcast by default and becomes invalid when the broadcast ends. Enable **Reuse this link for future broadcasts** under **Advanced settings** to copy it in advance. Restarting the relay invalidates the link. The link is plaintext on the LAN; do not share it with untrusted people or expose it to the internet.
 
-To send directly to one computer, open **Watch on your LAN → Advanced settings**, enable **Send directly to one computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link. Existing UDP configurations stay active after an upgrade.
+To send directly to one computer, open **Watch on your LAN → Advanced settings**, enable **Send directly to one computer (UDP)**, enter its LAN IP and save and apply. Open `udp://@:12340` in VLC on that computer. This option sends to that device only and disables the link.
 
 ## Read chat on your PS5
 
@@ -189,7 +190,8 @@ See the [release guide](docs/releases.md) for tag naming and a build-only rehear
 ├── build.sh          # Local apk-tools 3 packaging and signature verification
 ├── po/               # LuCI message template and untranslated seed
 ├── locales/          # Simplified Chinese for local bundles
-├── viewer_i18n.py    # Build-time translations for the standalone viewer
+├── viewer_i18n.uc    # Build-time translations for the standalone viewer
+├── postrm.uc         # Refresh the LuCI menu and RPC registrations after removal
 ├── htdocs/           # LuCI frontend, dashboard pages, and CGI (/www)
 ├── root/             # Router backend services, init scripts, and rpcd (/)
 ├── companion/        # Companion HTTPS callback service, mobile host protocol, and Android TV client
@@ -198,28 +200,29 @@ See the [release guide](docs/releases.md) for tag naming and a build-only rehear
 └── tests/            # Offline unit tests, LuCI contract tests, and isolated network loopback tests
 ```
 
-Building and running the full test suite requires Linux, Python 3.11 or later, websockets, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Dashboard loopback tests also need [libavformat 60 or 63](docs/panel.md). Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
+Building and running the full test suite requires Linux, the matching OpenWrt `ucode` runtime and native modules, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
 
 For local packages, `build.sh` uses Node.js to run the [interaction tests](tests/luci.js) on the staged LuCI scripts. A failure stops the build before it produces a new package. This check adds no Node.js requirement to the router or the LuCI feed build.
 
-Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
+Use OpenWrt `ucode` with the `fs`, `uci`, `ubus`, `uloop`, `socket`, `io`, `digest`, `struct`, `zlib` and `luci.core` modules. The audio tests also need `math` (`ucode-mod-math`). Install `timeout`, `unshare` and `nsenter` for the isolation tests. See the [ucode and VM test guide](docs/ucode.md) (in Chinese). Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
 
 ```sh
-python3 -B scripts/compliance.py
-python3 -B tests/compliance.py
-python3 -B tests/install.py
-python3 -B tests/i18n.py
-python3 -B tests/playback.py
-python3 -B tests/audio.py
+ucode -S scripts/compliance.uc
+ucode -S tests/compliance.uc
+ucode -S tests/install.uc
+ucode -S tests/i18n.uc
+ucode -S tests/playback.uc
+ucode -S tests/audio.uc
 node tests/luci.js
-python3 -B tests/accounts.py
-python3 -B tests/studio.py
-python3 -B tests/chat.py
-python3 -B tests/irc.py
-python3 -B -m unittest discover -s tests/panel -v
+ucode -S tests/accounts.uc
+ucode -S tests/studio.uc
+ucode -S tests/chat.uc
+ucode -S tests/irc.uc
+ucode -S tests/companion.uc
+for t in tests/panel/test_*.uc; do ucode -S "$t"; done
 sh tests/relay.sh
 ./build.sh
-python3 -B tests/lan.py
+ucode -S tests/lan.uc
 ```
 
 </details>
@@ -230,4 +233,4 @@ Use ConsoleLive only on devices and networks you are authorized to manage. Befor
 
 The software is provided as is. Console firmware or service changes may affect compatibility. The warranty disclaimer and limits of liability in [sections 7 and 8 of the Apache License 2.0](LICENSE) apply subject to any liability that applicable law does not allow to be excluded or limited.
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](LICENSE). The [Unicode character data](root/usr/share/ucode/consolelive/unicode.txt) includes its own license notice.
