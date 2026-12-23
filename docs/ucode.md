@@ -24,6 +24,8 @@
 
 LuCI 导出目录中仅 [consolelive](../root/etc/init.d/consolelive) 和 [livepanel](../root/etc/init.d/livepanel) 两个入口使用 Shell。两者都通过 `rc.common` 管理开机链接、启停命令和服务锁，通过 `procd` 注册独立进程和重载触发器。接收服务的启动和关停顺序是 `S95`、`K10`，看板是 `S97`、`K08`。开机链接与功能开关相互独立，全新安装后只注册触发器。
 
+LuCI 包重装时，[OpenWrt 主线的 `default_postinst`](https://github.com/openwrt/openwrt/blob/60bf4f5a2905269513e433552f2cf7498f274857/package/base-files/files/lib/functions.sh#L405-L415) 跳过已禁用开机启动的服务，[25.12.5](https://github.com/openwrt/openwrt/blob/v25.12.5/package/base-files/files/lib/functions.sh#L401-L409) 仍会对它们调用 `start`。两个入口仅在收到带 `PKG_UPGRADE=1` 的 `start` 时检查各自的开机链接。已启用的服务执行 `restart`，确保进程参数没变时也会加载新代码。已禁用的服务执行 `stop`，避免重装时意外启动或留下旧进程。手动启动不受开机链接限制。
+
 [init.uc](../root/usr/share/ucode/consolelive/init.uc) 读取配置，向启动入口返回开关、校验过的网络参数和变更摘要。只改音量不会重启收流进程。停止时先记录进程号，再由 `procd` 请求退出。ucode 确认旧进程已退出且服务已注销后才清理套接字和规则。重启和接口暂时离线期间保留 PS5 出站阻断规则。
 
 修改入口后，复核改动并更新 [合规检查](../scripts/compliance_lib.uc) 中对应的 SHA-256。运行 `ucode -S tests/install.uc` 时，测试会从运行 ucode 的 x86-64 OpenWrt 根文件系统加载真实的 `rc.common`、`procd.sh`、BusyBox 和 `jshn`。也可将 `OPENWRT_ROOTFS` 指向解压后的 OpenWrt 25.12.5 x86-64 根目录。测试在临时目录中使用模拟的 ubus 和 nft，不操作宿主机服务。

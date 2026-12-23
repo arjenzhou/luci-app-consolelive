@@ -5,7 +5,13 @@ STOP=08
 USE_PROCD=1
 
 if [ "$action" = start ] && [ "$PKG_UPGRADE" = 1 ]; then
-	enabled && action=restart || action=stop
+	if enabled; then
+		# Load the new code even when procd sees no parameter changes.
+		action=restart
+	else
+		# On OpenWrt 25.12.5, default_postinst calls start even if disabled.
+		action=stop
+	fi
 fi
 
 livepanel_init() {

@@ -162,6 +162,39 @@ t.test('test_rc_common_preserves_guard_and_reinstall_choices', () => {
 	});
 });
 
+t.test('test_rc_common_upgrade_start_respects_each_boot_setting', () => {
+	withInit(m => {
+		let upgrade = { PKG_UPGRADE: 1 };
+		m.rt.settings({ enabled: 1, approved: 1, mode: 'http', publisher: '192.168.50.2' });
+		fs.writefile(m.panel, "config panel 'main'\n option enabled '1'\n");
+		for (let name, worker in { consolelive: 'media', livepanel: 'panel' }) {
+			// A manual start works independently of the boot links.
+			m.run(name, 'start');
+			let original = m.state(name);
+			assert(original.instances[worker]);
+			m.run(name, 'enable');
+			m.run(name, 'enabled', upgrade);
+			let before = m.actions();
+			m.run(name, 'start', upgrade);
+			assertEq(m.actions(), before + 'delete ' + name + '\nset ' + name + '\n');
+			assertEq(m.state(name), original);
+			m.run(name, 'enabled');
+
+			// Main skips start after this check. 25.12.5 calls it unconditionally.
+			m.run(name, 'disable');
+			before = m.actions();
+			m.run(name, 'enabled', upgrade, true);
+			assertEq(m.actions(), before);
+			assertEq(m.state(name), original);
+			m.run(name, 'start', upgrade);
+			m.run(name, 'start', upgrade);
+			assertEq(m.actions(), before + 'delete ' + name + '\n');
+			assertEq(m.state(name), null);
+			m.run(name, 'enabled', {}, true);
+		}
+	});
+});
+
 t.test('test_rc_common_rejection_never_restarts_or_cleans_up', () => {
 	withInit(m => {
 		let name = 'livepanel', control = m.rt.panel + '/control.sock';

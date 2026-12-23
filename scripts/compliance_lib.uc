@@ -14,8 +14,16 @@ const MAX_SIZE = 1024 * 1024;
 
 // Only these two reviewed rc.common adapters may contain shell in the feed.
 const INIT = {
-	'root/etc/init.d/consolelive': '07514a2861652540009050fbe03ed0859e0d72170af3cba1d401f290455e4d4e',
-	'root/etc/init.d/livepanel': '5e7a625a255a7b5458ba08f38704484a3879a0a22e0738792ac20933d29a3a38',
+	'root/etc/init.d/consolelive': '88640aa1505b56a21f3d3d8acb1ea06e68c2597f91c15465a96fc4b75593f0e6',
+	'root/etc/init.d/livepanel': 'd9c82bb740d5d606c2bb9b2c2927c1824cddbdbefbbb4d41cd15af1e34871004',
+};
+
+// Only the published commit may use its previous pair of reviewed scripts.
+const HISTORICAL_INIT = {
+	'ef64a821588bdbcf8763abb3b000b56a46cd061f': {
+		'root/etc/init.d/consolelive': '07514a2861652540009050fbe03ed0859e0d72170af3cba1d401f290455e4d4e',
+		'root/etc/init.d/livepanel': '5e7a625a255a7b5458ba08f38704484a3879a0a22e0738792ac20933d29a3a38',
+	},
 };
 
 export const REVIEWED_MEDIA = {
@@ -134,7 +142,7 @@ export function checkLanguage(name, data) {
 		deny(name + ': Python code and interpreter invocations are not allowed');
 };
 
-function checkFeedSource(name, data, packaged) {
+function checkFeedSource(name, data, packaged, revision) {
 	if (name == 'Makefile') {
 		// Only permit a literal read of the reviewed ucode removal hook.
 		let lines = split(data, '\n');
@@ -161,7 +169,8 @@ function checkFeedSource(name, data, packaged) {
 		if (!exists(INIT, name))
 			deny(name + ': unexpected init script');
 		if (header == '#!/bin/sh /etc/rc.common') {
-			if (!match(data, /\nUSE_PROCD=1\n/) || digest.sha256(data) != INIT[name])
+			let expected = HISTORICAL_INIT[revision]?.[name] || INIT[name];
+			if (!match(data, /\nUSE_PROCD=1\n/) || digest.sha256(data) != expected)
 				deny(name + ': expected a reviewed rc.common entry point');
 			return;
 		}
@@ -179,7 +188,7 @@ function checkFeedSource(name, data, packaged) {
 	}
 }
 
-export function checkSource(name, size, read, media, archived) {
+export function checkSource(name, size, read, media, archived, revision) {
 	media ||= REVIEWED_MEDIA;
 	if (exists(media, name)) {
 		let expected = media[name];
@@ -193,7 +202,7 @@ export function checkSource(name, size, read, media, archived) {
 		checkText(name, data);
 		if (!archived) {
 			checkLanguage(name, data);
-			checkFeedSource(name, data);
+			checkFeedSource(name, data, false, revision);
 		}
 	}
 };
@@ -549,10 +558,12 @@ export function checkHistory(tips, historical) {
 			checkPath(path);
 			let mediaSpec = media[path];
 			let cacheKey = (archived ? 'archive' : path) + '|' + oid + '|' + (mediaSpec ? mediaSpec[0] + ':' + mediaSpec[1] : '');
+			if (HISTORICAL_INIT[commit]?.[path])
+				cacheKey += '|' + commit;
 			if (checked[cacheKey])
 				continue;
 			let size = int(trim(git([ 'cat-file', '-s', oid ])), 10);
-			checkSource(path, size, () => git([ 'cat-file', 'blob', oid ]), media, archived);
+			checkSource(path, size, () => git([ 'cat-file', 'blob', oid ]), media, archived, commit);
 			checked[cacheKey] = true;
 		}
 	}
