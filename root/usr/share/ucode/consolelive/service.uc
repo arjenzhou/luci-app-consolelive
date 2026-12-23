@@ -1,4 +1,4 @@
-// Build the procd service description with per-instance change detectors.
+// Only pass validated network fields, flags and change digests to rc.common.
 // A target or volume edit must leave the publisher and its input rules alone.
 import { command } from 'consolelive.descriptors';
 import * as fs from 'fs';
@@ -7,8 +7,8 @@ import { check, compact, enabled, millis, profile } from 'consolelive.core';
 import { networkRange } from 'consolelive.ingest';
 
 export const WORK = '/var/run/consolelive';
-const LIB = '/usr/libexec/';
 const COMMON = [ 'interface', 'publisher', 'approved', 'ps5_redirect', 'mode', 'pc' ];
+const STOP_TIMEOUT = 36000; // Allow the 35-second media shutdown and reaping.
 
 export function directory(path) {
 	fs.mkdir(path, 0700);
@@ -20,43 +20,28 @@ function digest(section, fields) {
 	return sha256(compact(map(fields, key => section?.[key] ?? '')));
 }
 
-function instance(command, timeout) {
-	return { command: [ LIB + command ], respawn: [ '3600', '5', '3' ],
-		term_timeout: timeout, stderr: true, limits: { core: '0 0' } };
-}
-
-function trigger(name, iface) {
-	return [ iface ? 'interface.*' : 'config.change',
-		[ 'if', [ 'eq', iface ? 'interface' : 'package', iface || name ],
-			[ 'run_script', '/etc/init.d/' + name, 'reload' ] ], 1000 ];
-}
-
-export function plan(name, data, net) {
-	let main = data.main || {}, instances = {};
-	let plan = { name, script: '/etc/init.d/' + name, instances, triggers: [ trigger(name) ] };
-	if (name == 'livepanel') {
-		if (enabled(main.enabled))
-			instances.panel = { ...instance('livepanel-service', 15), file: [ '/etc/config/livepanel' ] };
-		return plan;
-	}
+export function plan(name, data, network) {
+	let main = data.main || {};
+	if (name == 'livepanel')
+		return { panel: enabled(main.enabled) };
 	check(name == 'consolelive');
-	let iface = main.interface || 'lan';
-	if (match(iface, /^[a-zA-Z0-9_]{1,32}$/))
-		push(plan.triggers, trigger(name, iface));
-	let accounts = !!main.dy_client;
+	let iface = main.interface || 'lan', net;
+	let spec = { accounts: !!main.dy_client };
+	if (type(iface) == 'string' && match(iface, /^[a-zA-Z0-9_]{1,32}$/)) {
+		spec.iface = iface;
+		net = network(iface);
+	}
 	for (let section in values(data))
 		if (section['.type'] == 'target' && (section.kind == 'bili' || section.kind == 'douyin'))
-			accounts = true;
-	if (accounts)
-		instances.accounts = { ...instance('consolelive-accounts', 8), file: [ '/etc/config/consolelive' ] };
+			spec.accounts = true;
 	let mode = main.mode, device = net?.l3_device, addr = net?.['ipv4-address']?.[0];
 	if (!enabled(main.enabled) || !enabled(main.approved) || !main.publisher ||
 	    index([ 'http', 'studio', 'lan', 'rtmp' ], mode) < 0 || !net?.up || !addr ||
 	    type(device) != 'string' || !match(device, /^[a-zA-Z0-9_.-]{1,15}$/))
-		return plan;
+		return spec;
 	let subnet;
 	try { subnet = networkRange(addr.address, addr.address + '/' + addr.mask).subnet; }
-	catch (_) { return plan; }
+	catch (_) { return spec; }
 
 	let fields = [ ...COMMON ];
 	if (mode == 'http' || mode == 'studio') {
@@ -66,18 +51,18 @@ export function plan(name, data, net) {
 	}
 	else if (mode == 'rtmp')
 		push(fields, 'url', 'key');
-	let env = { CONSOLELIVE_ADDRESS: addr.address, CONSOLELIVE_NETWORK: subnet };
-	instances.media = { ...instance('consolelive', 35), netdev: [ device ],
-		env: { ...env, CONSOLELIVE_CONFIG: digest(main, fields) } };
+	spec.address = addr.address;
+	spec.subnet = subnet;
+	spec.device = device;
+	spec.media = digest(main, fields);
 	if (enabled(main.bili_chat) || enabled(main.ext_chat) || (enabled(main.ps5_redirect) && enabled(main.ps5_chat))) {
 		let hash = digest(main, [ 'interface', 'publisher', 'enabled', 'approved', 'ps5_redirect',
 			'ps5_chat', 'ps5_names', 'bili_chat', 'ext_chat', 'ext_chat_key', 'ext_chat_ref', 'bili_profile', 'blocked' ]);
 		if (profile(main.bili_profile))
 			hash += ':' + digest(data[main.bili_profile], [ 'kind', 'bili_client', 'bili_secret', 'redirect', 'expected_room' ]);
-		instances.comments = { ...instance('consolelive-chat', 6), netdev: [ device ],
-			env: { ...env, CONSOLELIVE_CONFIG: hash } };
+		spec.comments = hash;
 	}
-	return plan;
+	return spec;
 };
 
 export function removeTable(name) {
@@ -85,32 +70,75 @@ export function removeTable(name) {
 	command([ 'nft', 'delete', 'table', 'ip', name ]);
 };
 
-// A rejected delete or a timed-out worker must keep its sockets and firewall.
-// The caller checks each ubus result, including calls without a response body.
+export function instances(name, call) {
+	let result = call('list');
+	check(type(result) == 'object', 'service');
+	if (!exists(result, name))
+		return null;
+	let entry = result[name];
+	check(type(entry) == 'object' && (!exists(entry, 'instances') || type(entry.instances) == 'object'), 'service');
+	return entry.instances || {};
+};
+
+// rc.common can finish a failed service.set without propagating its status.
+// New settings are visible immediately. Removed processes can still be exiting.
+export function verifyRegistration(name, call, spec, timeout) {
+	let wanted = filter([ 'accounts', 'media', 'comments', 'panel' ], key => !!spec[key]);
+	let deadline = millis() + (timeout ?? STOP_TIMEOUT);
+	while (true) {
+		let current = instances(name, call);
+		check(current != null, 'service');
+		for (let key in wanted) {
+			let item = current[key];
+			check(type(item) == 'object', 'service');
+			if (key == 'media' || key == 'comments')
+				check(item.env?.CONSOLELIVE_CONFIG === spec[key] &&
+					item.env.CONSOLELIVE_ADDRESS === spec.address &&
+					item.env.CONSOLELIVE_NETWORK === spec.subnet, 'service');
+		}
+		if (length(keys(current)) == length(wanted))
+			return;
+		check(millis() < deadline, 'stop');
+		sleep(50);
+	}
+};
+
+// rc.common requests deletion between stop_service and service_stopped.
+// procd can forget a worker before it has actually released its sockets.
+export function workerPids(current) {
+	let pids = [];
+	for (let instance in values(current || {})) {
+		check(type(instance) == 'object', 'service');
+		if (instance.running || instance.pid != null) {
+			check(type(instance.pid) == 'int' && instance.pid > 1, 'service');
+			push(pids, instance.pid);
+		}
+	}
+	return pids;
+};
+
+export function waitStopped(name, call, pids, timeout) {
+	check(type(pids) == 'array', 'stop');
+	let deadline = millis() + (timeout ?? STOP_TIMEOUT);
+	for (let pid in pids) {
+		check(type(pid) == 'int' && pid > 1, 'stop');
+		while (fs.access('/proc/' + pid)) {
+			check(millis() < deadline, 'stop');
+			sleep(50);
+		}
+	}
+	check(instances(name, call) == null, 'stop');
+};
+
+// An explicit disable during reload must also stop the old receiver before
+// removing its rules. Normal service stops are handled by rc.common.
 export function stopInstances(name, call, timeout) {
-	function list() {
-		let result = call('list');
-		check(type(result) == 'object', 'service');
-		if (!exists(result, name))
-			return null;
-		let entry = result[name];
-		check(type(entry) == 'object' && (!exists(entry, 'instances') || type(entry.instances) == 'object'), 'service');
-		return entry.instances || {};
-	}
-	let instances = list();
-	if (instances == null)
+	let current = instances(name, call);
+	if (current == null)
 		return;
+	let pids = workerPids(current);
 	call('delete');
-	let deadline = millis() + (timeout ?? 36000);
-	for (let instance in values(instances)) {
-		let pid = instance.pid;
-		if (type(pid) == 'int' && pid > 1)
-			while (fs.access('/proc/' + pid)) {
-				check(millis() < deadline, 'stop');
-				sleep(50);
-			}
-	}
-	check(!length(keys(list() || {})), 'stop');
+	waitStopped(name, call, pids, timeout);
 };
 
 export function clear(name, keepRules) {
@@ -124,33 +152,4 @@ export function clear(name, keepRules) {
 		fs.unlink(WORK + '/' + file);
 	if (!keepRules)
 		removeTable('consolelive');
-};
-
-export function links(name, action) {
-	check(name == 'consolelive' || name == 'livepanel');
-	let src = '/etc/init.d/' + name;
-	if (action == 'enabled') {
-		for (let path in fs.glob('/etc/rc.d/S[0-9][0-9]' + name) || [])
-			if (fs.realpath(path) === src)
-				return true;
-		return false;
-	}
-	let order = {};
-	if (action == 'enable') {
-		for (let line in split(fs.readfile(src, 1024) || '', '\n')) {
-			let entry = match(line, /^(START|STOP)=([0-9]{2})$/);
-			if (entry) {
-				check(!exists(order, entry[1]), 'startup');
-				order[entry[1]] = entry[2];
-			}
-		}
-		check(order.START && order.STOP, 'startup');
-	}
-	for (let path in fs.glob('/etc/rc.d/[SK][0-9][0-9]' + name) || [])
-		if (fs.lstat(path)?.type == 'link')
-			fs.unlink(path);
-	if (action == 'enable')
-		for (let prefix in [ 'S' + order.START, 'K' + order.STOP ])
-			check(fs.symlink('../init.d/' + name, '/etc/rc.d/' + prefix + name), 'startup');
-	return true;
 };

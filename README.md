@@ -194,6 +194,8 @@ ucode ./install.uc
 
 `build.sh` 在本地用 Node.js 对待打包的 LuCI 脚本运行[交互测试](tests/luci.js)。失败时停止生成新包。路由器和 LuCI feed 构建无需为此安装 Node.js。
 
+两个系统服务通过 OpenWrt 的 `rc.common` 和 `procd` 启停。安装测试使用 OpenWrt 25.12.5 x86-64 根文件系统，必要时用 `OPENWRT_ROOTFS` 指定解压目录。详见[服务启停](docs/ucode.md#服务启停)。
+
 本地构建和测试使用带 `fs`、`uci`、`ubus`、`uloop`、`socket`、`io`、`digest`、`struct`、`zlib` 和 `luci.core` 模块的 OpenWrt `ucode`。音频测试另需 `math` 模块（`ucode-mod-math`），隔离测试使用 `timeout`、`unshare` 和 `nsenter`。详见 [ucode 模块和虚拟机验证](docs/ucode.md)。本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
 
 ```sh

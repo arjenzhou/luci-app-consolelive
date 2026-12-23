@@ -64,3 +64,4 @@ WRAPPER
 chmod 755 bin/ucode
 "$tools/bin/ucode" -e "import 'fs'; import 'socket'; import 'ubus'; import 'uloop'; import 'uci'; import 'luci.core'; import 'digest'; import 'io'; import 'struct'; import 'zlib'; import 'math';"
 printf '%s/bin\n' "$tools" >> "$GITHUB_PATH"
+printf 'OPENWRT_ROOTFS=%s/openwrt\n' "$tools" >> "$GITHUB_ENV"

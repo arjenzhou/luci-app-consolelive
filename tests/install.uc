@@ -2,7 +2,7 @@
 // Run the package lifecycle and status reads with mock UCI, nft and init services.
 import * as fs from 'fs';
 import * as digest from 'digest';
-import { ROOT, withTemp, mkdirs, runCmd, Runtime, evaluate, exercise, assertEq, assertRaises, suite } from './ucode/harness.uc';
+import { ROOT, withTemp, mkdirs, runCmd, Runtime, evaluate, exercise, assertEq, suite } from './ucode/harness.uc';
 
 const INSTALL = ROOT + '/scripts/install.uc';
 const PID = fs.readlink('/proc/self');
@@ -29,32 +29,186 @@ function withLifecycle(fn) {
 		die(err);
 }
 
-t.test('test_init_links_follow_packaged_start_and_stop_order', () => {
+// Run the target's rc.common and procd.sh with their own JSON encoder. Only
+// the bus, configuration and runtime paths are isolated by the test harness.
+function withInit(fn) {
 	withLifecycle(m => {
-		let rt = m.rt;
-		let script = fs.readfile(rt.modules + '/consolelive/service.uc');
-		assert(index(script, '/etc/rc.d/') < 0 && index(script, '/etc/init.d/') < 0);
-		fs.mkdir(rt.base + '/init.d');
-		fs.mkdir(rt.base + '/rc.d');
-		for (let name, order in { consolelive: [ 'S95', 'K10' ], livepanel: [ 'S97', 'K08' ] }) {
-			let src = rt.base + '/init.d/' + name;
-			fs.writefile(src, fs.readfile(ROOT + '/root/etc/init.d/' + name));
-			let links = op => evaluate('service', 'service.links(input[0], input[1])',
-				[ name, op ], { library: rt.modules });
-			assert(!links('enabled'));
-			assert(links('enable') && links('enabled'));
-			for (let prefix in order)
-				assertEq(fs.realpath(rt.base + '/rc.d/' + prefix + name), src);
-			for (let invalid in [ 'START=22\n', 'START=22\nSTOP=7\n', 'START=02\nSTART=22\nSTOP=07\n' ]) {
-				fs.writefile(src, invalid);
-				assertRaises(() => links('enable'), 'startup');
-				assert(links('enabled'));
-			}
-			assert(links('disable') && !links('enabled'));
-			for (let prefix in order)
-				assert(!fs.lstat(rt.base + '/rc.d/' + prefix + name));
+		let rt = m.rt, image = rt.base + '/image';
+		let root = getenv('OPENWRT_ROOTFS') || fs.dirname(fs.dirname(fs.readlink('/proc/self/exe')));
+		let loader = root + '/lib/ld-musl-x86_64.so.1';
+		assert(fs.access(loader), 'set OPENWRT_ROOTFS to the OpenWrt x86-64 test rootfs');
+		for (let path in [ '/etc/rc.common', '/lib/functions.sh', '/lib/functions/service.sh',
+			'/lib/functions/procd.sh', '/usr/share/libubox/jshn.sh' ]) {
+			mkdirs(fs.dirname(image + path));
+			let source = fs.readfile(root + path);
+			assert(source, 'missing OpenWrt test file ' + path);
+			fs.writefile(image + path, source);
 		}
+		for (let dir in [ '/etc/init.d', '/etc/rc.d', '/var/lock' ])
+			mkdirs(image + dir);
+		let helper = rt.modules + '/consolelive/init.uc';
+		let source = fs.readfile(helper);
+		assert(index(source, "from 'ubus';") >= 0);
+		fs.writefile(helper, replace(source, "from 'ubus';", "from 'initbus';"));
+		fs.writefile(rt.modules + '/initbus.uc', fs.readfile(ROOT + '/tests/ucode/initbus.uc'));
+		for (let name in [ 'consolelive', 'livepanel' ]) {
+			let path = '/etc/init.d/' + name;
+			let entry = fs.readfile(ROOT + '/root' + path);
+			fs.writefile(image + path, replace(entry, '/usr/bin/ucode /usr/share/ucode/consolelive/init.uc',
+				'ucode -L "$MODULES" "$MODULES/consolelive/init.uc"'));
+			fs.chmod(image + path, 0755);
+		}
+		rt.tool('jshn', 'exec "$LOADER" --library-path "$LIBS" "$ROOTFS/usr/bin/jshn" "$@"');
+		rt.tool('ubus', `exec ucode -S -L "$MODULES" -e 'import { connect } from "initbus";
+			connect().call(ARGV[1], ARGV[2], json(ARGV[3]));' "$@"`);
+		let env = { PATH: rt.base + ':' + getenv('PATH'), IPKG_INSTROOT: image, MODULES: rt.modules,
+			LOADER: loader, LIBS: root + '/lib:' + root + '/usr/lib', ROOTFS: root };
+		function run(name, op, extra, fail) {
+			let rc = [ image + '/etc/rc.common', image + '/etc/init.d/' + name, op ];
+			let shell = [ loader, '--library-path', env.LIBS, root + '/bin/busybox', 'ash' ];
+			let result = runCmd([ 'timeout', '6', ...shell, ...rc ],
+				{ env: { ...env, ...(extra || {}) }, clearEnv: true });
+			assertEq(result.rc, fail ? 1 : 0, name + ' ' + op + ': ' + result.stderr);
+		}
+		let state = name => json(fs.readfile(image + '/' + name + '.json') || 'null');
+		let actions = () => fs.readfile(image + '/actions') || '';
+		fn({ ...m, image, run, state, actions });
 	});
+}
+
+t.test('test_init_links_follow_packaged_start_and_stop_order', () => {
+	withInit(m => {
+		for (let name, order in { consolelive: [ 'S95', 'K10' ], livepanel: [ 'S97', 'K08' ] }) {
+			m.run(name, 'enabled', {}, true);
+			m.run(name, 'enable');
+			m.run(name, 'enabled');
+			for (let prefix in order)
+				assertEq(fs.realpath(m.image + '/etc/rc.d/' + prefix + name), m.image + '/etc/init.d/' + name);
+			m.run(name, 'disable');
+			m.run(name, 'enabled', {}, true);
+			for (let prefix in order)
+				assert(!fs.lstat(m.image + '/etc/rc.d/' + prefix + name));
+		}
+		assertEq(m.actions(), '');
+		assert(!fs.lstat(m.rt.base + '/nft.calls'));
+	});
+});
+
+t.test('test_rc_common_registers_only_selected_instances_and_triggers', () => {
+	withInit(m => {
+		for (let name in [ 'consolelive', 'livepanel' ]) {
+			m.run(name, 'boot');
+			let service = m.state(name);
+			assertEq(service.instances, {});
+			assertEq(service.triggers[0], [ 'config.change', [ 'if', [ 'eq', 'package', name ],
+				[ 'run_script', '/etc/init.d/' + name, 'reload' ] ], 1000 ]);
+			assertEq(length(service.triggers), name == 'consolelive' ? 2 : 1);
+		}
+		assertEq(m.state('consolelive').triggers[1], [ 'interface.*', [ 'if', [ 'eq', 'interface', 'lan' ],
+			[ 'run_script', '/etc/init.d/consolelive', 'reload' ] ], 1000 ]);
+		fs.writefile(m.panel, "config panel 'main'\n option enabled '1'\n");
+		m.run('livepanel', 'reload');
+		let panel = m.state('livepanel').instances.panel;
+		assertEq(panel.command, [ '/usr/libexec/livepanel-service' ]);
+		assertEq(panel.file, [ '/etc/config/livepanel' ]);
+		assertEq(panel.term_timeout, 15);
+		m.rt.settings({ enabled: 1, approved: 1, ps5_redirect: 1, ps5_chat: 1, mode: 'studio',
+			publisher: '192.168.50.2', dy_client: 'test-client' });
+		m.run('consolelive', 'reload');
+		let all = m.state('consolelive').instances;
+		assertEq(sort(keys(all)), [ 'accounts', 'comments', 'media' ]);
+		assertEq(all.accounts.file, [ '/etc/config/consolelive' ]);
+		assertEq(all.accounts.command, [ '/usr/libexec/consolelive-accounts' ]);
+		assertEq(all.accounts.term_timeout, 8);
+		assertEq(all.media.command, [ '/usr/libexec/consolelive' ]);
+		assertEq(all.media.term_timeout, 35);
+		assertEq(all.comments.command, [ '/usr/libexec/consolelive-chat' ]);
+		assertEq(all.comments.term_timeout, 6);
+		for (let item in [ all.media, all.comments ]) {
+			assertEq(item.netdev, [ 'br-lan' ]);
+			assertEq(item.env.CONSOLELIVE_ADDRESS, '192.168.50.1');
+			assertEq(item.env.CONSOLELIVE_NETWORK, '192.168.50.0/24');
+			assert(match(item.env.CONSOLELIVE_CONFIG, /^[0-9a-f]{64}$/));
+		}
+		for (let item in [ panel, ...values(all) ]) {
+			assertEq(item.respawn, [ '3600', '5', '3' ]);
+			assertEq(item.limits, { core: '0 0' });
+			assertEq(item.stderr, true);
+		}
+		assertEq(m.actions(), 'set consolelive\nset livepanel\nset livepanel\nset consolelive\n');
+	});
+});
+
+t.test('test_rc_common_preserves_guard_and_reinstall_choices', () => {
+	withInit(m => {
+		let nft = m.rt.base + '/nft.calls';
+		m.rt.settings({ enabled: 1, approved: 1, ps5_redirect: 1, mode: 'http', publisher: '192.168.50.2' });
+		m.run('consolelive', 'enable');
+		m.run('consolelive', 'start');
+		m.run('consolelive', 'reload', { OFFLINE: 1 });
+		assertEq(m.state('consolelive').instances, {});
+		m.run('consolelive', 'start', { PKG_UPGRADE: 1 });
+		assert(m.state('consolelive').instances.media);
+		assert(!fs.lstat(nft));
+		m.run('livepanel', 'start', { PKG_UPGRADE: 1 });
+		assertEq(m.state('livepanel'), null);
+		assertEq(fs.readfile(nft), 'delete table ip consolelive_panel\n');
+		m.rt.settings({ enabled: 0 });
+		m.run('consolelive', 'reload');
+		assertEq(m.state('consolelive').instances, {});
+		assertEq(fs.readfile(nft), 'delete table ip consolelive_panel\ndelete table ip consolelive\n');
+		assertEq(m.actions(), 'set consolelive\nset consolelive\ndelete consolelive\nset consolelive\n' +
+			'delete consolelive\nset consolelive\n');
+	});
+});
+
+t.test('test_rc_common_rejection_never_restarts_or_cleans_up', () => {
+	withInit(m => {
+		let name = 'livepanel', control = m.rt.panel + '/control.sock';
+		mkdirs(m.rt.panel);
+		fs.writefile(control, 'active');
+		fs.writefile(m.panel, "config panel 'main'\n option enabled '1'\n");
+		m.run(name, 'start', { REJECT: 'set' }, true);
+		m.run(name, 'start');
+		for (let op in [ 'list', 'delete' ]) {
+			m.run(name, 'restart', { REJECT: op }, true);
+			assertEq(m.actions(), 'set livepanel\n');
+			assertEq(fs.readfile(control), 'active');
+			assert(!fs.lstat(m.rt.base + '/nft.calls'));
+		}
+		fs.unlink(m.panel);
+		m.run(name, 'reload', {}, true);
+		assertEq(m.actions(), 'set livepanel\n');
+		m.run(name, 'shutdown');
+		assert(!fs.lstat(control));
+		assertEq(m.state(name), null);
+		m.run(name, 'stop');
+		assertEq(m.actions(), 'set livepanel\ndelete livepanel\n');
+	});
+});
+
+t.test('test_reload_detects_stale_registration_and_waits_for_exit', () => {
+	withInit(m => {
+		let main = { enabled: 1, approved: 1, ps5_redirect: 1, mode: 'studio', publisher: '192.168.50.2' };
+		m.rt.settings(main);
+		m.run('consolelive', 'start');
+		m.rt.settings({ ...main, publisher: '192.168.50.3' });
+		m.run('consolelive', 'reload', { REJECT: 'set' }, true);
+		assertEq(m.actions(), 'set consolelive\n');
+	});
+	for (let stuck in [ false, true ]) {
+		let result = evaluate('service', `(() => {
+			let count = 0;
+			function list() {
+				count++;
+				return { livepanel: { instances: count == 1 ? { panel: { running: true } } : {} } };
+			}
+			try { service.verifyRegistration('livepanel', list, { panel: false }, input ? 0 : 1000); }
+			catch (e) { return e.message; }
+			return count;
+		})()`, stuck);
+		assertEq(result, stuck ? 'stop' : 2);
+	}
 });
 
 t.test('test_new_install_keeps_defaults_and_starts_both_services', () => {
@@ -118,8 +272,8 @@ t.test('test_failed_stop_prevents_cleanup', () => {
 					return null;
 				if (input == 'absent' || (deleted && input != 'active'))
 					return {};
-				let pid = input == 'timeout' ? int(fs.readlink('/proc/self')) : 0;
-				return { consolelive: { instances: { media: { pid } } } };
+				let media = input == 'timeout' ? { pid: int(fs.readlink('/proc/self')) } : {};
+				return { consolelive: { instances: { media } } };
 			}
 			try { service.stopInstances('consolelive', call, 0); }
 			catch (e) { error = e.message; }
@@ -172,44 +326,48 @@ t.test('test_image_build_never_changes_host', () => {
 	});
 });
 
-function instances(fields, targets) {
+function servicePlan(fields, targets) {
 	let main = { approved: '1', enabled: '1', mode: 'http', publisher: '192.168.50.66',
 		interface: 'lan', ps5_redirect: '1', ...(fields || {}) };
 	let net = { up: true, l3_device: 'br-lan', 'ipv4-address': [ { address: '192.168.50.1', mask: 24 } ] };
-	return evaluate('service', "service.plan('consolelive', input[0], input[1]).instances",
+	return evaluate('service', "service.plan('consolelive', input[0], () => input[1])",
 		[ { main, ...(targets || {}) }, net ]);
 }
 
+function selected(plan) {
+	return filter([ 'accounts', 'media', 'comments' ], name => !!plan[name]);
+}
+
 t.test('test_ps5_chat_does_not_depend_on_a_primary_source_or_restart_video', () => {
-	let original = instances({ ps5_chat: '0' });
-	assertEq(sort(keys(original)), [ 'media' ]);
-	let active = instances({ ps5_chat: '1' });
+	let original = servicePlan({ ps5_chat: '0' });
+	assertEq(selected(original), [ 'media' ]);
+	let active = servicePlan({ ps5_chat: '1' });
 	assertEq(active.media, original.media);
-	assertEq(active.comments.env.CONSOLELIVE_NETWORK, '192.168.50.0/24');
-	assert(exists(active.comments.env, 'CONSOLELIVE_CONFIG'));
-	assertEq(sort(keys(instances({ ps5_redirect: '0', ps5_chat: '1' }))), [ 'media' ]);
+	assertEq(active.subnet, '192.168.50.0/24');
+	assert(active.comments);
+	assertEq(selected(servicePlan({ ps5_redirect: '0', ps5_chat: '1' })), [ 'media' ]);
 });
 
 t.test('test_only_restart_affected_workers', () => {
 	let main = { mode: 'studio', ps5_chat: '1', volume: '100', ps5_names: '0' };
-	let original = instances(main);
-	assertEq(instances({ ...main, volume: '200' }), original);
-	let changed = instances({ ...main, ps5_names: '1' });
+	let original = servicePlan(main);
+	assertEq(servicePlan({ ...main, volume: '200' }), original);
+	let changed = servicePlan({ ...main, ps5_names: '1' });
 	assertEq(changed.media, original.media);
-	assert(sprintf('%J', changed.comments) != sprintf('%J', original.comments));
+	assert(changed.comments != original.comments);
 	let target = { '.type': 'target', kind: 'bili', bili_secret: 'private-value' };
-	let selected = instances(main, { t: target });
-	assertEq(selected.media, original.media);
-	assert(exists(selected, 'accounts'));
-	assert(index(sprintf('%J', selected), 'private-value') < 0);
-	assertEq(sort(keys(instances({ ...main, enabled: '0' }, { t: target }))), [ 'accounts' ]);
+	let spec = servicePlan(main, { t: target });
+	assertEq(spec.media, original.media);
+	assert(spec.accounts);
+	assert(index(sprintf('%J', spec), 'private-value') < 0);
+	assertEq(selected(servicePlan({ ...main, enabled: '0' }, { t: target })), [ 'accounts' ]);
 });
 
 t.test('test_output_must_be_explicit_before_starting_media', () => {
 	for (let mode in [ '', 'other', 'rtmp http', 'http', 'lan', 'rtmp', 'studio' ])
-		assertEq(exists(instances({ mode }), 'media'), index([ 'http', 'lan', 'rtmp', 'studio' ], mode) >= 0);
-	for (let fields in [ { enabled: '0' }, { approved: '0' }, { publisher: '' } ])
-		assertEq(length(keys(instances(fields))), 0);
+		assertEq(exists(servicePlan({ mode }), 'media'), index([ 'http', 'lan', 'rtmp', 'studio' ], mode) >= 0);
+	for (let fields in [ { enabled: '0' }, { approved: '0' }, { publisher: '' }, { interface: 'lan;other' } ])
+		assertEq(selected(servicePlan(fields)), []);
 });
 
 function withRpc(fn) {

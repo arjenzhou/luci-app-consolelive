@@ -12,6 +12,12 @@ const LMO = 'usr/lib/lua/luci/i18n/consolelive.zh-cn.lmo';
 const DISPLAY = 'www/livepanel/screen.js';
 const MAX_SIZE = 1024 * 1024;
 
+// Only these two reviewed rc.common adapters may contain shell in the feed.
+const INIT = {
+	'root/etc/init.d/consolelive': '07514a2861652540009050fbe03ed0859e0d72170af3cba1d401f290455e4d4e',
+	'root/etc/init.d/livepanel': '5e7a625a255a7b5458ba08f38704484a3879a0a22e0738792ac20933d29a3a38',
+};
+
 export const REVIEWED_MEDIA = {
 	'docs/media/ConsoleLive-preview.webp': [
 		4114040, '43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab' ],
@@ -128,7 +134,7 @@ export function checkLanguage(name, data) {
 		deny(name + ': Python code and interpreter invocations are not allowed');
 };
 
-function checkFeedSource(name, data) {
+function checkFeedSource(name, data, packaged) {
 	if (name == 'Makefile') {
 		// Only permit a literal read of the reviewed ucode removal hook.
 		let lines = split(data, '\n');
@@ -150,17 +156,24 @@ function checkFeedSource(name, data) {
 		deny(name + ': expected the ucode viewer build tool');
 	if (!viewer && name != 'postrm.uc' && !match(name, /^(root|htdocs|po)\//))
 		return;
-	let entry = name == 'postrm.uc' || match(name, /^(root\/(etc\/init.d|usr\/libexec)|htdocs\/cgi-bin)\//);
-	if (match(name, /\.(sh|ash|bash|zsh|ksh|dash|fish)$/i))
-		deny(name + ': expected a ucode entry point');
-	if (entry || substr(data, 0, 2) == '#!') {
-		let wanted = '#!/usr/bin/ucode';
-		if (index(name, 'root/etc/init.d/') == 0)
-			wanted += ' /usr/share/ucode/consolelive/init.uc';
-		if (split(data, '\n', 2)[0] != wanted)
-			deny(name + ': expected a ucode entry point');
+	let init = index(name, 'root/etc/init.d/') == 0, header = split(data, '\n', 2)[0];
+	if (init) {
+		if (!exists(INIT, name))
+			deny(name + ': unexpected init script');
+		if (header == '#!/bin/sh /etc/rc.common') {
+			if (!match(data, /\nUSE_PROCD=1\n/) || digest.sha256(data) != INIT[name])
+				deny(name + ': expected a reviewed rc.common entry point');
+			return;
+		}
+		// Only source history may contain the earlier ucode-only entries.
+		if (packaged || header != '#!/usr/bin/ucode /usr/share/ucode/consolelive/init.uc')
+			deny(name + ': expected a reviewed rc.common entry point');
 	}
-	if (viewer || entry || match(name, /\.uc$/)) {
+	let entry = name == 'postrm.uc' || match(name, /^(root\/usr\/libexec|htdocs\/cgi-bin)\//);
+	if (match(name, /\.(sh|ash|bash|zsh|ksh|dash|fish)$/i) ||
+	    (!init && (entry || substr(data, 0, 2) == '#!') && header != '#!/usr/bin/ucode'))
+		deny(name + ': expected a ucode entry point');
+	if (viewer || init || entry || match(name, /\.uc$/)) {
 		if (match(data, /\b(popen[[:space:]]*\(|system[[:space:]]*\([[:space:]]*['"\x60])|['"](\/(usr\/)?bin\/)?(sh|bash|ash|dash|zsh)['"]/))
 			deny(name + ': use an argument array instead of a shell command');
 	}
@@ -263,9 +276,12 @@ export function packageFiles(base) {
 		if (contents == null)
 			deny(dest + ': unreadable');
 		let rel = substr(path, length(base) + 1);
-		checkFeedSource(rel, contents);
+		checkFeedSource(rel, contents, true);
 		checkLanguage(rel, contents);
 	}
+	for (let name in keys(INIT))
+		if (!exists(manifest, substr(name, 5)))
+			deny(name + ': missing init script');
 	for (let name in [ 'scripts/install.uc', 'scripts/post-install', 'scripts/pre-deinstall', 'postrm.uc' ]) {
 		let content = fs.readfile(base + '/' + name);
 		if (!content || substr(content, 0, 17) != '#!/usr/bin/ucode\n')

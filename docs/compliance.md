@@ -53,6 +53,8 @@ ConsoleLive 是独立开源项目，与索尼集团及 Sony Interactive Entertai
 
 首版 1.0.0-r1 使用 ucode 处理配置、授权、媒体调度、弹幕和看板。核对 [安装与回归流程](ucode.md)，逐项检查来源限制、证书校验、子进程描述符、设备配对与会话撤销。管理命令直接传递参数，二维码内容通过标准输入传入。来源与目标的权限、保留期限和停止条件继续按上表执行。模拟接口仅用于隔离验证。
 
+LuCI 导出树只允许 `consolelive` 和 `livepanel` 两个 [rc.common 启动入口](ucode.md#服务启停) 使用 Shell。检查各自的路径、解释器、`USE_PROCD=1` 和内容摘要。确认配置重载只更新受影响的进程，进程退出失败时保留原有套接字和阻断规则。
+
 ## 推送前自查
 
 1. 执行任务的代理核对用户授权、远端地址、仓库可见性、目标分支和保护规则。首次发布先确认所有者已授权。保留平台侧的[分支和标签保护](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)，不得为完成推送临时关闭保护。

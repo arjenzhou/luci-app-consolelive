@@ -204,6 +204,8 @@ Building and running the full test suite requires Linux, the matching OpenWrt `u
 
 For local packages, `build.sh` uses Node.js to run the [interaction tests](tests/luci.js) on the staged LuCI scripts. A failure stops the build before it produces a new package. This check adds no Node.js requirement to the router or the LuCI feed build.
 
+Both services use OpenWrt's `rc.common` and `procd`. The installation tests use an extracted OpenWrt 25.12.5 x86-64 root filesystem. Set `OPENWRT_ROOTFS` to its directory if automatic detection fails. See the [service lifecycle guide](docs/ucode.md#服务启停) (in Chinese).
+
 Use OpenWrt `ucode` with the `fs`, `uci`, `ubus`, `uloop`, `socket`, `io`, `digest`, `struct`, `zlib` and `luci.core` modules. The audio tests also need `math` (`ucode-mod-math`). Install `timeout`, `unshare` and `nsenter` for the isolation tests. See the [ucode and VM test guide](docs/ucode.md) (in Chinese). Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
 
 ```sh

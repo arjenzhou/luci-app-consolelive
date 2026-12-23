@@ -106,6 +106,22 @@ t.test('test_reject_non_ucode_entry_and_shell_command_strings', () => {
 	});
 });
 
+t.test('test_shell_is_limited_to_the_two_reviewed_rc_common_entries', () => {
+	let check = (name, data) => compliance.checkSource(name, length(data), () => data);
+	for (let name in [ 'consolelive', 'livepanel' ]) {
+		let path = 'root/etc/init.d/' + name, entry = fs.readfile(ROOT + '/' + path);
+		check(path, entry);
+		assertEq(split(entry, '\n')[0], '#!/bin/sh /etc/rc.common');
+		assert(match(entry, /\nUSE_PROCD=1\n/));
+		for (let changed in [ replace(entry, ' /etc/rc.common', ''), replace(entry, 'USE_PROCD=1', 'USE_PROCD=0'),
+			replace(entry, 'START=', 'STOP='), entry + 'echo unexpected\n' ])
+			assertRaises(() => check(path, changed), 'DENIED:');
+		for (let other in [ 'root/etc/init.d/extra', 'root/usr/libexec/' + name, 'root/etc/uci-defaults/90-extra',
+			'root/usr/share/ucode/consolelive/extra.uc', 'htdocs/cgi-bin/' + name, 'postrm.uc' ])
+			assertRaises(() => check(other, entry), 'DENIED:');
+	}
+});
+
 t.test('test_inactive_default_and_explicit_listener', () => {
 	let base = ROOT + '/root';
 	let def = fs.readfile(base + '/etc/config/consolelive');

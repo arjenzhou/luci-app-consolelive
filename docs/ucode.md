@@ -16,9 +16,17 @@
 
 表中的模块位于 [ucode 源码目录](../root/usr/share/ucode/consolelive/)。定时器和套接字交给 uloop。外部工具接收参数数组，二维码输入通过管道传递。FFmpeg 处理音视频，OpenSSL 校验证书，nft 管理本机规则。看板的 RTMP 链路不再加载特定版本的 FFmpeg 共享库。主转推使用 FFmpeg 命令行，路由器管理员仍可能从进程参数看到目标，详见[隐私边界](compliance.md#账号与隐私)。
 
-[本地安装清单](../scripts/package-files)只收录要安装的文件。独立 APK 的安装、重装和卸载入口以及完整安装包中的 `install.uc` 都使用 ucode。LuCI 构建沿用 OpenWrt 标准安装与卸载前流程。两种包共用 [postrm.uc](../postrm.uc)，在删除文件后清除 LuCI 索引缓存并重载 rpcd，移除失效的 RPC 注册。两个启动入口保留 ImageBuilder 识别的引导标记和启动顺序，构建主机可用 `rc.common` 生成启动链接，路由器直接执行 ucode。
+[本地安装清单](../scripts/package-files)只收录要安装的文件。独立 APK 的安装、重装和卸载入口以及完整安装包中的 `install.uc` 都使用 ucode。LuCI 构建沿用 OpenWrt 标准安装与卸载前流程。两种包共用 [postrm.uc](../postrm.uc)，在删除文件后清除 LuCI 索引缓存并重载 rpcd，移除失效的 RPC 注册。
 
 [scripts/openwrt-sync.sh](../scripts/openwrt-sync.sh) 导出 Makefile、`viewer_i18n.uc`、`postrm.uc`、网页、路由器文件和 LuCI 语言目录。开发机构建、发布检查、自动化测试、配套客户端不进入导出目录。字符过滤数据固定为 Unicode 15.1.0，自带[许可声明](../root/usr/share/ucode/consolelive/unicode.txt)。要复建数据，从 [UCD 15.1.0](https://www.unicode.org/Public/15.1.0/ucd/) 取得 `UnicodeData.txt`、`CaseFolding.txt` 和 `CompositionExclusions.txt`，放在同一目录。运行 `ucode -S scripts/unicode-data.uc <目录>`。生成器核对三份 SHA-256 摘要、许可声明、625 个分页和 1530 条大小写折叠记录，最后原子写入。也可以设置 `UCD_15_1` 为数据目录，再运行 `ucode -S tests/i18n.uc` 在临时副本中逐字节验证。
+
+## 服务启停
+
+LuCI 导出目录中仅 [consolelive](../root/etc/init.d/consolelive) 和 [livepanel](../root/etc/init.d/livepanel) 两个入口使用 Shell。两者都通过 `rc.common` 管理开机链接、启停命令和服务锁，通过 `procd` 注册独立进程和重载触发器。接收服务的启动和关停顺序是 `S95`、`K10`，看板是 `S97`、`K08`。开机链接与功能开关相互独立，全新安装后只注册触发器。
+
+[init.uc](../root/usr/share/ucode/consolelive/init.uc) 读取配置，向启动入口返回开关、校验过的网络参数和变更摘要。只改音量不会重启收流进程。停止时先记录进程号，再由 `procd` 请求退出。ucode 确认旧进程已退出且服务已注销后才清理套接字和规则。重启和接口暂时离线期间保留 PS5 出站阻断规则。
+
+修改入口后，复核改动并更新 [合规检查](../scripts/compliance_lib.uc) 中对应的 SHA-256。运行 `ucode -S tests/install.uc` 时，测试会从运行 ucode 的 x86-64 OpenWrt 根文件系统加载真实的 `rc.common`、`procd.sh`、BusyBox 和 `jshn`。也可将 `OPENWRT_ROOTFS` 指向解压后的 OpenWrt 25.12.5 x86-64 根目录。测试在临时目录中使用模拟的 ubus 和 nft，不操作宿主机服务。
 
 ## 虚拟机回归流程
 
