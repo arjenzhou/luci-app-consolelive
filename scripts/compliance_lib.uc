@@ -31,6 +31,8 @@ export const REVIEWED_MEDIA = {
 		10400, '7066bf48ebb1cc3c253de705fb5f437398274a5b0f5830e055ae1bb62e3397d4' ],
 	'docs/media/ConsoleLive-preview.webp': [
 		6184242, '8a1e7fe663ef922f8fd40e4f663d90e03bb04c235f45a69c28b8039e0a442ec3' ],
+	'docs/media/ConsoleLive-preview.en.webp': [
+		5405558, 'd458fd4f74d92769bb8ec0c310247700a53c7a8192e90f1f09de81eac91bf9a7' ],
 	'docs/screenshots/chat.en.png': [
 		105199, '8fb1785dab0028109539d0d9bca1b8151f99cc6d9253c6ef7f08c78a7be28444' ],
 	'docs/screenshots/chat.png': [

@@ -9,11 +9,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/consolelive-demo.svg">
-    <img src="docs/media/ConsoleLive-preview.webp" alt="42-second silent ConsoleLive demo showing native PS5 broadcast capture, LAN viewing with IINA and OBS, live volume control, bitrate monitoring, PS5 chat, and Live Dashboard">
+    <img src="docs/media/ConsoleLive-preview.en.webp" alt="41-second silent ConsoleLive demo showing native PS5 broadcast capture, LAN viewing with IINA and OBS, bitrate monitoring, PS5 chat, and Live Dashboard">
   </picture>
 </p>
 
-Follow the full flow from native PS5 broadcast setup in LuCI to LAN viewing with IINA and OBS, live volume control, multi-platform bitrate monitoring, and reading chat on PS5 and the companion screen. Gameplay, status, and chat are simulated.
+Follow the full flow from selecting your PS5 in LuCI and pressing Go Live on the console to LAN viewing in IINA and OBS, multi-platform bitrate monitoring, and reading live chat on PS5 and companion screens. Gameplay uses CC BY 3.0 footage; UI state and chat are simulated.
 
 **Two ways to start a one-click broadcast on Bilibili**
 

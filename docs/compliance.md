@@ -69,7 +69,7 @@ LuCI 导出树只允许 `consolelive` 和 `livepanel` 两个 [rc.common 启动�
 
 ### 公开演示素材与商店图标
 
-工作区和推送目标只允许已逐一审核的无声预览 `docs/media/ConsoleLive-preview.webp`、`docs/screenshots/` 下的八张中英文界面截图和 `istore/logo.png`。逐份核验路径、字节数和 SHA-256。祖先提交中原有的 MP4 与旧版 WebP 预览仅在扫描历史时按同样方式核验。演示素材仅用于仓库文档，不进入安装包。更新前需要重新审核素材和授权范围。
+工作区和推送目标只允许已逐一审核的中英文无声预览 `docs/media/ConsoleLive-preview.webp` 与 `docs/media/ConsoleLive-preview.en.webp`、`docs/screenshots/` 下的八张中英文界面截图和 `istore/logo.png`。逐份核验路径、字节数和 SHA-256。祖先提交中原有的 MP4 与旧版 WebP 预览仅在扫描历史时按同样方式核验。演示素材仅用于仓库文档，不进入安装包。更新前需要重新审核素材和授权范围。
 
 商店图标由仓库中[电视端的矢量图标](../companion/tv/src/main/res/drawable/icon.xml)等比例输出为 216 × 216 的 PNG，只进入 `app-meta-consolelive`。按[分发方式](translations.md#分发方式)核对两个导出目录。主包不依赖商店，独立 APK 和 LuCI 导出均不收录商店文件。
 

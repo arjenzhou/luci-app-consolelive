@@ -9,11 +9,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/consolelive-demo.svg">
-    <img src="docs/media/ConsoleLive-preview.webp" alt="ConsoleLive 42 秒无声演示，展示 PS5 原生播送接收、IINA 与 OBS 局域网观看、实时音量调节、码率监控、PS5 弹幕与直播看板">
+    <img src="docs/media/ConsoleLive-preview.webp" alt="ConsoleLive 41 秒无声演示，展示 PS5 原生播送接收、IINA 与 OBS 局域网观看、码率监控、PS5 弹幕与直播看板">
   </picture>
 </p>
 
-演示完整流程：在路由器配置 PS5 原生播送，用局域网链接在 IINA 与 OBS 同步观看并实时调节音量，查看多平台码率监控，以及在 PS5 画面与副屏同步看弹幕。游戏画面、状态与弹幕均为模拟。
+演示完整流程：在路由器选定 PS5 并在主机点击「直播」，用局域网链接在 IINA 与 OBS 同步观看原画，查看多平台码率监控，以及在 PS5 画面与副屏同步看弹幕。演示使用 CC BY 3.0 实机游戏片段，界面状态与弹幕均为模拟。
 
 **B 站一键开播的两种方式**
 
