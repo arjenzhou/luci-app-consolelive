@@ -48,12 +48,13 @@ jobs:
       - name: Verify a complete package with a disposable key
         run: |
           sudo env PATH="$PATH" APK="$APK" PO2LMO="$PO2LMO" sh build.sh
-          # Keep the mock TLS endpoint and the packaged receiver off the runner network.
-          sudo env PATH="$PATH" APK="$APK" unshare -Urn sh -ec '
+          # Map the runner to namespace root so its tools and checkout stay accessible.
+          unshare -Urn sh -ec '
             ip link set lo up
             ucode -S tests/companion.uc
-            ucode -S tests/lan.uc
           '
+          # The LAN suite creates and checks its own network, PID and mount namespaces.
+          ucode -S tests/lan.uc
           sh scripts/release.sh bundle "$RUNNER_TEMP/check"
           ucode -S tests/release.uc "$RUNNER_TEMP/check"
           echo '### Preview only (disposable signature)' >> "$GITHUB_STEP_SUMMARY"
