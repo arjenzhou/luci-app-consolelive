@@ -30,7 +30,7 @@ export const REVIEWED_MEDIA = {
 	'istore/logo.png': [
 		10400, '7066bf48ebb1cc3c253de705fb5f437398274a5b0f5830e055ae1bb62e3397d4' ],
 	'docs/media/ConsoleLive-preview.webp': [
-		4114040, '43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab' ],
+		4738514, '457556a99a56cfdf1cd15e935d0c021738e503d7f86f9a220440ca09c9ccc064' ],
 	'docs/screenshots/chat.en.png': [
 		105199, '8fb1785dab0028109539d0d9bca1b8151f99cc6d9253c6ef7f08c78a7be28444' ],
 	'docs/screenshots/chat.png': [
@@ -51,6 +51,10 @@ export const REVIEWED_MEDIA = {
 
 export const HISTORICAL_MEDIA = {
 	...REVIEWED_MEDIA,
+	'docs/media/ConsoleLive-preview.webp': [
+		[ 4738514, '457556a99a56cfdf1cd15e935d0c021738e503d7f86f9a220440ca09c9ccc064' ],
+		[ 4114040, '43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab' ],
+	],
 	'docs/media/ConsoleLive-demo.mp4': [
 		28836700, '7ffc0d34b45bfad858102b9842b148e91f64720c469ec4fb23c9c188f8ee3b76' ],
 };
@@ -190,11 +194,24 @@ function checkFeedSource(name, data, packaged, revision) {
 	}
 }
 
+function matchMedia(expected, size, read) {
+	let pairs = type(expected[0]) == 'array' ? expected : [ expected ];
+	let hash = null;
+	for (let pair in pairs) {
+		if (size != pair[0])
+			continue;
+		if (hash == null)
+			hash = digest.sha256(read());
+		if (hash == pair[1])
+			return true;
+	}
+	return false;
+}
+
 export function checkSource(name, size, read, media, archived, revision) {
 	media ||= REVIEWED_MEDIA;
 	if (exists(media, name)) {
-		let expected = media[name];
-		if (size != expected[0] || digest.sha256(read()) != expected[1])
+		if (!matchMedia(media[name], size, read))
 			deny('unreviewed demo media');
 	}
 	else {
@@ -569,7 +586,10 @@ export function checkHistory(tips, historical) {
 				deny('links and submodules require separate review');
 			checkPath(path);
 			let mediaSpec = media[path];
-			let cacheKey = (archived ? 'archive' : path) + '|' + oid + '|' + (mediaSpec ? mediaSpec[0] + ':' + mediaSpec[1] : '');
+			let mediaKey = !mediaSpec ? '' : (type(mediaSpec[0]) == 'array'
+				? join(',', map(mediaSpec, p => p[0] + ':' + p[1]))
+				: mediaSpec[0] + ':' + mediaSpec[1]);
+			let cacheKey = (archived ? 'archive' : path) + '|' + oid + '|' + mediaKey;
 			if (HISTORICAL_INIT[commit]?.[path])
 				cacheKey += '|' + commit;
 			if (checked[cacheKey])

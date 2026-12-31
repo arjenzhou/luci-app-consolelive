@@ -9,11 +9,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/consolelive-demo.svg">
-    <img src="docs/media/ConsoleLive-preview.webp" alt="ConsoleLive 32 秒无声演示，展示局域网观看、OBS 推流和 PS5 弹幕">
+    <img src="docs/media/ConsoleLive-preview.webp" alt="ConsoleLive 42 秒无声演示，展示 PS5 原生播送接收、IINA 与 OBS 局域网观看、实时音量调节、码率监控、PS5 弹幕与直播看板">
   </picture>
 </p>
 
-这场太空战演示了怎样用局域网链接在家里多屏观看、用 OBS 推流，以及在 PS5 上看弹幕。画面和弹幕均为模拟。
+演示完整流程：在路由器配置 PS5 原生播送，用局域网链接在 IINA 与 OBS 同步观看并实时调节音量，查看多平台码率监控，以及在 PS5 画面与副屏同步看弹幕。游戏画面、状态与弹幕均为模拟。
 
 **B 站一键开播的两种方式**
 
