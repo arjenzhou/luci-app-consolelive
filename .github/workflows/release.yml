@@ -48,13 +48,19 @@ jobs:
       - name: Verify a complete package with a disposable key
         run: |
           sudo env PATH="$PATH" APK="$APK" PO2LMO="$PO2LMO" sh build.sh
-          # Map the runner to namespace root so its tools and checkout stay accessible.
-          unshare -Urn sh -ec '
-            ip link set lo up
-            ucode -S tests/companion.uc
-          '
-          # The LAN suite creates and checks its own network, PID and mount namespaces.
-          ucode -S tests/lan.uc
+          # Ubuntu restricts unprivileged user namespaces. The mapped root cannot
+          # traverse the runner's private home, so stage only the test inputs.
+          work=$(sudo mktemp -d /tmp/consolelive.XXXXXXXX)
+          trap 'sudo rm -rf -- "$work"' EXIT
+          git archive HEAD | sudo tar --no-same-owner -xf - -C "$work"
+          sudo cp -R dist "$RUNNER_TEMP/consolelive-tools" "$work/"
+          tools="$work/consolelive-tools"
+          sudo env PATH="$tools/bin:/usr/sbin:/usr/bin:/sbin:/bin" APK="$tools/apk" PO2LMO="$tools/luci/po2lmo" \
+            unshare -Urnmpf --mount-proc --kill-child --wd "$work" sh -ec '
+              ip link set lo up
+              ucode -S tests/companion.uc
+              exec ucode -S tests/lan.uc --isolated
+            '
           sh scripts/release.sh bundle "$RUNNER_TEMP/check"
           ucode -S tests/release.uc "$RUNNER_TEMP/check"
           echo '### Preview only (disposable signature)' >> "$GITHUB_STEP_SUMMARY"
