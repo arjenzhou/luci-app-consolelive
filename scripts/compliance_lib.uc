@@ -30,7 +30,7 @@ export const REVIEWED_MEDIA = {
 	'istore/logo.png': [
 		10400, '7066bf48ebb1cc3c253de705fb5f437398274a5b0f5830e055ae1bb62e3397d4' ],
 	'docs/media/ConsoleLive-preview.webp': [
-		4738514, '457556a99a56cfdf1cd15e935d0c021738e503d7f86f9a220440ca09c9ccc064' ],
+		6184242, '8a1e7fe663ef922f8fd40e4f663d90e03bb04c235f45a69c28b8039e0a442ec3' ],
 	'docs/screenshots/chat.en.png': [
 		105199, '8fb1785dab0028109539d0d9bca1b8151f99cc6d9253c6ef7f08c78a7be28444' ],
 	'docs/screenshots/chat.png': [
@@ -52,6 +52,7 @@ export const REVIEWED_MEDIA = {
 export const HISTORICAL_MEDIA = {
 	...REVIEWED_MEDIA,
 	'docs/media/ConsoleLive-preview.webp': [
+		[ 6184242, '8a1e7fe663ef922f8fd40e4f663d90e03bb04c235f45a69c28b8039e0a442ec3' ],
 		[ 4738514, '457556a99a56cfdf1cd15e935d0c021738e503d7f86f9a220440ca09c9ccc064' ],
 		[ 4114040, '43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab' ],
 	],

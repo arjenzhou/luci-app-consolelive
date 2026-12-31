@@ -73,6 +73,6 @@ LuCI 导出树只允许 `consolelive` 和 `livepanel` 两个 [rc.common 启动�
 
 商店图标由仓库中[电视端的矢量图标](../companion/tv/src/main/res/drawable/icon.xml)等比例输出为 216 × 216 的 PNG，只进入 `app-meta-consolelive`。按[分发方式](translations.md#分发方式)核对两个导出目录。主包不依赖商店，独立 APK 和 LuCI 导出均不收录商店文件。
 
-预览使用合成游戏画面、离线加载的本仓库 LuCI 与副屏界面以及虚构弹幕，展示 PS5 原生播送接收、局域网 IINA / OBS 多屏观看、实时音量调节、多平台码率监控、PS5 播送弹幕与直播看板。未收录外部扩展页面或第三方账号登录流程，未连接真实设备或平台，无真实账号、地址、密钥或观众数据。截图同样来自本仓库的 LuCI 页面，随文档保留，不能作为实机接入或平台授权的证明。
+预览使用经 Wikimedia Commons 许可复核的 CC BY 3.0 实机游戏片段（*Dark Souls III: The Ringed City*，Bandai Namco Entertainment America）、离线加载的本仓库 LuCI 与副屏界面以及虚构弹幕，展示 PS5 原生播送接收、局域网 IINA / OBS 多屏观看、多平台码率监控、PS5 播送弹幕与直播看板。未收录外部扩展页面或第三方账号登录流程，未连接真实设备或平台，无真实账号、地址、密钥或观众数据。截图同样来自本仓库的 LuCI 页面，随文档保留，不能作为实机接入或平台授权的证明。
 
 自动检查只能识别已知特征。实际部署、签约、内容许可、第三方权利和发版审批都需单独作出判断。
