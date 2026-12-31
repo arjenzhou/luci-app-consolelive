@@ -56,6 +56,21 @@
 :is(.cl-page, .cl-actions, .cl-target-modal) :focus-visible { outline: 2px solid var(--cl-signal); outline-offset: 2px; }
 .cl-page svg { flex: none; }
 
+:is(.cl-page, .lp-root) > a.cl-website {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	font-size: 13px;
+	color: var(--cl-muted, var(--lp-muted));
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+:is(.cl-page, .lp-root) > a.cl-website:hover { color: var(--cl-ink, var(--lp-fg)); }
+.lp-root > a.cl-website:focus-visible { outline: 2px solid var(--lp-signal); outline-offset: 2px; }
+
 /* Header, canonical emblem, wordmark and hardware-LED statuses on open canvas. */
 .cl-page .cl-header, .cl-header h2, .cl-statuses, .cl-status,
 .cl-page .cl-diagnose, .cl-next, .cl-link-row, .cl-chat-head {

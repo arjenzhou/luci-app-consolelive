@@ -11,11 +11,12 @@ case "$1" in
 		base="https://github.com/$2"
 		url="$base/releases/download/$tag"
 		cat <<END
-**[下载 OpenWrt APK]($url/luci-app-consolelive-$version.apk)**　[下载完整安装包]($url/consolelive-$version.tar.gz)　[安装说明]($base/blob/$tag/README.md#2-安装软件包)
+**[下载完整安装包]($url/consolelive-$version.tar.gz)**　[下载 OpenWrt APK]($url/luci-app-consolelive-$version.apk)　[安装说明]($base/blob/$tag/README.md#2-安装软件包)　[English]($base/blob/$tag/README.en.md#2-install-the-package)
 
-适用于 OpenWrt 25.12。全新安装后默认关闭接收和看板，请在管理页按需启用。
+ConsoleLive 在路由器上接收 PS5 原生播送或局域网 RTMP 输入，支持局域网观看、向已授权目标转推和本地弹幕看板。[中文主页](https://arjenzhou.com/consolelive/) · [English website](https://arjenzhou.com/consolelive/en/)
 
-- 首次安装或遇到签名不受信任时，请解压完整安装包，在路由器上进入解压目录，运行 \`ucode ./install.uc\`。在线安装会写入本项目的[签名公钥]($url/consolelive.pem)并安装依赖。
+- 适用于使用 APK 包管理器且满足依赖的 OpenWrt 系统。全新安装后接收和看板默认关闭。
+- 本版使用新的[签名公钥]($url/consolelive.pem)，不迁移早期测试配置。首次安装请按安装说明核对完整包和公钥的 SHA-256，再运行 \`ucode ./install.uc\`。在线安装会写入该公钥并安装依赖。
 - 路由器已信任本版公钥时，可直接在「系统 → 软件包 → 上传软件包」选择 APK。
 - 安装后打开「服务 → ConsoleLive → 直播管理」。平台转推和弹幕接入分别需要授权。
 

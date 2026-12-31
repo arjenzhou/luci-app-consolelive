@@ -4,6 +4,8 @@
 
 首版 `1.0.0-r1` 使用单一 `luci-app-consolelive` 软件包，按全新安装初始化。接收与看板默认关闭，不导入预发布配置，不接管或清理旧入口。路由器和开发机共用 OpenWrt ucode 运行时与原生模块。LuCI 与浏览器界面使用 JavaScript。
 
+独立安装包面向使用 APK 的 OpenWrt 及兼容固件。安装器依靠 `apk` 验签并解析包依赖，不读取或比较固件发行号。构建主机需要能创建和检查 APK 的工具，路由器只需要安装、验签等客户端功能。
+
 | 职责 | 入口与主要模块 | 核对内容 |
 | --- | --- | --- |
 | 系统服务 | `root/etc/init.d/`、`init.uc`、`service.uc` | 启停顺序、procd 监控、接口与配置变更、重装和卸载 |
@@ -20,6 +22,8 @@
 
 [scripts/openwrt-sync.sh](../scripts/openwrt-sync.sh) 导出 Makefile、`viewer_i18n.uc`、`postrm.uc`、网页、路由器文件和 LuCI 语言目录。开发机构建、发布检查、自动化测试、配套客户端不进入导出目录。字符过滤数据固定为 Unicode 15.1.0，自带[许可声明](../root/usr/share/ucode/consolelive/unicode.txt)。要复建数据，从 [UCD 15.1.0](https://www.unicode.org/Public/15.1.0/ucd/) 取得 `UnicodeData.txt`、`CaseFolding.txt` 和 `CompositionExclusions.txt`，放在同一目录。运行 `ucode -S scripts/unicode-data.uc <目录>`。生成器核对三份 SHA-256 摘要、许可声明、625 个分页和 1530 条大小写折叠记录，最后原子写入。也可以设置 `UCD_15_1` 为数据目录，再运行 `ucode -S tests/i18n.uc` 在临时副本中逐字节验证。
 
+[scripts/istore-sync.uc](../scripts/istore-sync.uc) 复用 LuCI 导出清单，在新的暂存目录生成商店描述，按需带上主包源码和本地译文。详见[分发方式](translations.md#分发方式)。
+
 ## 服务启停
 
 LuCI 导出目录中仅 [consolelive](../root/etc/init.d/consolelive) 和 [livepanel](../root/etc/init.d/livepanel) 两个入口使用 Shell。两者都通过 `rc.common` 管理开机链接、启停命令和服务锁，通过 `procd` 注册独立进程和重载触发器。接收服务的启动和关停顺序是 `S95`、`K10`，看板是 `S97`、`K08`。开机链接与功能开关相互独立，全新安装后只注册触发器。
@@ -28,11 +32,13 @@ LuCI 包重装时，[OpenWrt 主线的 `default_postinst`](https://github.com/op
 
 [init.uc](../root/usr/share/ucode/consolelive/init.uc) 读取配置，向启动入口返回开关、校验过的网络参数和变更摘要。只改音量不会重启收流进程。停止时先记录进程号，再由 `procd` 请求退出。ucode 确认旧进程已退出且服务已注销后才清理套接字和规则。重启和接口暂时离线期间保留 PS5 出站阻断规则。
 
-修改入口后，复核改动并更新 [合规检查](../scripts/compliance_lib.uc) 中对应的 SHA-256。运行 `ucode -S tests/install.uc` 时，测试会从运行 ucode 的 x86-64 OpenWrt 根文件系统加载真实的 `rc.common`、`procd.sh`、BusyBox 和 `jshn`。也可将 `OPENWRT_ROOTFS` 指向解压后的 OpenWrt 25.12.5 x86-64 根目录。测试在临时目录中使用模拟的 ubus 和 nft，不操作宿主机服务。
+修改入口后，复核改动并更新 [合规检查](../scripts/compliance_lib.uc) 中对应的 SHA-256。运行 `ucode -S tests/install.uc` 时，测试会从运行 ucode 的 x86-64 OpenWrt 根文件系统加载真实的 `rc.common`、`procd.sh`、BusyBox 和 `jshn`。也可将 `OPENWRT_ROOTFS` 指向其他解压后的 OpenWrt x86-64 根目录。测试在临时目录中使用模拟的 ubus 和 nft，不操作宿主机服务。
+
+CI 的[测试镜像清单](../tests/openwrt-rootfs.sha256)只固定回归环境。更新时先核验 OpenWrt 官方发布清单的签名，再一起更新文件名和 SHA-256。测试工具按文件名选择同一版本的软件源并验证索引签名。
 
 ## 虚拟机回归流程
 
-准备 OpenWrt 25.12.5 x86/64 的一次性 QEMU 磁盘。使用隔离网络和回环端口转发，关闭外网访问。核对测试包和离线软件源的签名、摘要及文件清单。仅用合成音视频、虚构消息、临时密钥和自建接收端。不要把生产配置或账号放入虚拟机。
+准备目标版本的 OpenWrt x86/64 一次性 QEMU 磁盘。使用隔离网络和回环端口转发，关闭外网访问。核对测试包和离线软件源的签名、摘要及文件清单。仅用合成音视频、虚构消息、临时密钥和自建接收端。不要把生产配置或账号放入虚拟机。
 
 1. 分别安装独立包与 LuCI SDK 构建的包。检查默认不开启转推和看板，两个配置文件权限均为 `0600`。不安装 Python，检查两个服务的启动顺序和 `ubus -v list` 返回的 10 个方法。
 2. 将 [tests/ucode](../tests/ucode/) 复制到虚拟机临时目录，进入该目录执行 `ucode -S guest.uc`。测试直接导入已安装模块，覆盖账号、开播状态机、弹幕长连、项目会话和外部命令参数。测试结束后丢弃临时磁盘。这些测试不访问真实平台。
@@ -44,6 +50,20 @@ LuCI 包重装时，[OpenWrt 主线的 `default_postinst`](https://github.com/op
 8. 使用签名的本地软件源同版本重装。直接安装文件的场景单独执行 [离线重装](releases.md#修复已安装的版本)。移走一个模块后确认实际恢复且摘要一致。停止并卸载，核对进程、引导链接、套接字、规则和包文件。确认 `ubus list` 不再列出 `consolelive` 和 `livepanel`。依赖齐全时测试 `ucode ./install.uc --offline`，核对没有写入系统公钥。
 
 ## 补充验证
+
+### 首版分发验证
+
+以下为 `1.0.0-r1` 的 x86/64 测试记录。其他固件可用同样的流程复测。安装时由 APK 解析依赖，无需指定 OpenWrt 发行号。
+
+| 测试环境 | 验证结果 |
+| --- | --- |
+| OpenWrt [CI 测试镜像](../tests/openwrt-rootfs.sha256) | 使用镜像中的 ucode 和原生模块运行离线测试，核对独立 APK 的签名、元数据、权限与安装包摘要。 |
+| iStoreOS 25.12.7 虚拟机 | 使用本地软件源安装主包、简体中文语言包和商店描述包。重启后复核安装文件、商店入口、作者、官网及[中英文页面](interaction-review.md#项目主页)。 |
+| OpenWrt SNAPSHOT `r39946-396cb9911d` 虚拟机 | 使用独立 APK 离线首装、同版重装和重启。核对 30 项已安装模块测试、10 个 RPC 方法、配置权限、开关和系统公钥。 |
+
+在该 SNAPSHOT 上，软件源中的 `libffmpeg` 声明提供 `libffmpeg-full`，APK 能直接满足主包的依赖。用 FFmpeg 9.1 处理合成 H.264/AAC 流，音量设为 150% 后，音频有效值约为输入的 1.5 倍，采样数和视频数据摘要保持不变。
+
+### 复测注意事项
 
 复核 LuCI 主分支时，在独立的 x86/64 快照 SDK 中加载配套软件源，确认应用的 `download`、`check`、`compile` 均成功。用同一快照的空白虚拟机安装，分别检查配置权限、启动顺序和 RPC 注册。精简镜像需要先准备完整 LuCI 界面。单看包管理器的退出码无法确认每个服务都成功建立了启动链接。
 

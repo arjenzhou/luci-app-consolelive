@@ -38,7 +38,7 @@ jobs:
           ucode -S scripts/compliance.uc
       - name: Run offline checks
         run: |
-          for suite in compliance install i18n playback audio accounts studio chat irc; do
+          for suite in compliance install i18n istore playback audio accounts studio chat irc; do
             ucode -S "tests/$suite.uc"
           done
           for suite in tests/panel/test_*.uc; do

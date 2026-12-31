@@ -1,8 +1,8 @@
 # ConsoleLive
 
-[简体中文](README.md) | English
+[简体中文](README.md) | English | [Project website](https://arjenzhou.com/consolelive/en/)
 
-**No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt 25.12 router (OBS and other LAN streaming software are supported too), distribute the stream to LAN devices, or relay it to third-party platforms you are authorized to stream to.
+**No capture card and no console modifications** — receive **PS5 native broadcasts** directly on an OpenWrt router (OBS and other LAN streaming software are supported too), distribute the stream to LAN devices, or relay it to third-party platforms you are authorized to stream to.
 
 **Independent project** — ConsoleLive is independent of Sony Group Corporation and Sony Interactive Entertainment. Neither company sponsors, certifies, or endorses this project. PlayStation and PS5 are [trademarks or registered trademarks](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/) of Sony Interactive Entertainment Inc. and are used here only to describe compatibility.
 
@@ -71,18 +71,24 @@ These screenshots show the ConsoleLive interface with simulated addresses, broad
 ### 1. Prerequisites
 
 - Check that you can sign in to LuCI. On a minimal image without LuCI, install `luci-ssl` from the official feeds first.
-- A router running **OpenWrt 25.12** with access to official package repositories. During installation, `apk` resolves package dependencies such as `ffmpeg`, `libffmpeg-full`, `ucode` and its modules, `openssl-util`, and `qrencode` automatically.
+- A router using the **APK package manager**. OpenWrt switched to `apk` with the [25.12 stable release](https://github.com/openwrt/openwrt/releases/tag/v25.12.0). On later releases or derivatives, check that `apk --version` works and that the feeds provide `ffmpeg`, `libffmpeg-full`, `ucode` and its modules, `openssl-util`, `qrencode` and the other dependencies. Online installation resolves them automatically. Systems with only `opkg` cannot install this APK.
 - Assign a **fixed LAN IP** to the **PS5 or streaming device** in your router's DHCP settings so rules do not break when the address changes after a reboot.
 
 ### 2. Install the Package
 
-The first release, `luci-app-consolelive-1.0.0-r1.apk`, is in development. [Build from source](#development-and-source-builds) to create `dist/bundle/`. Verify the signing key through a trusted channel and upload that entire directory to the router, including `keys/`.
+For a fresh installation, download the [ConsoleLive 1.0.0-r1 bundle](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v1.0.0-r1/consolelive-1.0.0-r1.tar.gz) and its [checksum](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v1.0.0-r1/consolelive-1.0.0-r1.tar.gz.sha256). Put both files in the same empty directory on the router. This release uses a new signing key and does not migrate settings from earlier test builds.
 
-Run the following command from the directory containing `install.uc`. The installer checks the digest and signature before adding the public key and installing dependencies from the OpenWrt repositories. Video reception and the dashboard are off until you configure and enable them.
+Run these commands in that directory. They check the SHA-256 digests of the archive and public key. The installer verifies the APK digest and signature before adding the public key and installing dependencies from the OpenWrt repositories. The commands stop on failure. Video reception and the dashboard are off by default.
 
 ```sh
+sha256sum -c consolelive-1.0.0-r1.tar.gz.sha256 &&
+tar -xzf consolelive-1.0.0-r1.tar.gz &&
+cd consolelive-1.0.0-r1 &&
+echo '9586df19210b2cdc64a430013e6b4d32adeb41eb99d867d995059fb1897b948a  keys/consolelive.pem' | sha256sum -c - &&
 ucode ./install.uc
 ```
+
+If you [build from source](#development-and-source-builds), upload the entire `dist/bundle/` directory to the router, verify your own public key and run `ucode ./install.uc` in that directory.
 
 > **Manual installation**
 > ```sh
@@ -178,6 +184,8 @@ Newly joined players and relay targets wait for the next video keyframe before o
 
 ## Development and Source Builds
 
+The standalone APK, LuCI feed and iStore use the same application sources. The [Makefile](Makefile) defines the version, maintainer and homepage. For an iStore source preview, run `ucode -S scripts/istore-sync.uc "$(mktemp -d)"`. Once the target feed provides both the app and its Chinese language package, use `--meta-only` before the directory argument. Both modes stage files locally. See the [distribution guide](docs/translations.md#分发方式) (in Chinese).
+
 See the [release guide](docs/releases.md) for tag naming and a build-only rehearsal.
 
 <details>
@@ -187,9 +195,10 @@ See the [release guide](docs/releases.md) for tag naming and a build-only rehear
 .
 ├── Makefile          # Standard OpenWrt / LuCI package definition (luci-app-consolelive)
 ├── LICENSE           # Apache-2.0 license
-├── build.sh          # Local apk-tools 3 packaging and signature verification
+├── build.sh          # Local APK packaging and signature verification
 ├── po/               # LuCI message template and untranslated seed
-├── locales/          # Simplified Chinese for local bundles
+├── locales/          # Simplified Chinese for standalone and iStore builds
+├── istore/           # Store metadata template and icon
 ├── viewer_i18n.uc    # Build-time translations for the standalone viewer
 ├── postrm.uc         # Refresh the LuCI menu and RPC registrations after removal
 ├── htdocs/           # LuCI frontend, dashboard pages, and CGI (/www)
@@ -200,11 +209,11 @@ See the [release guide](docs/releases.md) for tag naming and a build-only rehear
 └── tests/            # Offline unit tests, LuCI contract tests, and isolated network loopback tests
 ```
 
-Building and running the full test suite requires Linux, the matching OpenWrt `ucode` runtime and native modules, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools 3. Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
+Building and running the full test suite requires Linux, the matching OpenWrt `ucode` runtime and native modules, OpenSSL, Node.js, FFmpeg with `libx264`, BusyBox, iproute2, nftables and apk-tools with `mkpkg`, `verify`, `adbdump` and `extract`. Set `APK` to the executable path and `APK_SIGN_KEY` to a signing key outside the repository. The version comes from the Makefile. When the version changes, the previous bundle and its public key move to `dist/previous.*/bundle/`.
 
 For local packages, `build.sh` uses Node.js to run the [interaction tests](tests/luci.js) on the staged LuCI scripts. A failure stops the build before it produces a new package. This check adds no Node.js requirement to the router or the LuCI feed build.
 
-Both services use OpenWrt's `rc.common` and `procd`. The installation tests use an extracted OpenWrt 25.12.5 x86-64 root filesystem. Set `OPENWRT_ROOTFS` to its directory if automatic detection fails. See the [service lifecycle guide](docs/ucode.md#服务启停) (in Chinese).
+Both services use OpenWrt's `rc.common` and `procd`. CI uses a [pinned test image](tests/openwrt-rootfs.sha256). To test another OpenWrt x86-64 root filesystem locally, set `OPENWRT_ROOTFS` to its extracted directory. See the [service lifecycle guide](docs/ucode.md#服务启停) (in Chinese).
 
 Use OpenWrt `ucode` with the `fs`, `uci`, `ubus`, `uloop`, `socket`, `io`, `digest`, `struct`, `zlib` and `luci.core` modules. The audio tests also need `math` (`ucode-mod-math`). Install `timeout`, `unshare` and `nsenter` for the isolation tests. See the [ucode and VM test guide](docs/ucode.md) (in Chinese). Local packaging also uses the LuCI host tool `po2lmo`. Use an SDK-built copy or run `make -C modules/luci-base/src po2lmo` in a LuCI checkout. Add the tool to `PATH` or set `PO2LMO` to its executable. The translation tests and scanner use GNU gettext. The [translation guide](docs/translations.md) explains how the local bundle and LuCI export use separate catalogs.
 
@@ -213,6 +222,7 @@ ucode -S scripts/compliance.uc
 ucode -S tests/compliance.uc
 ucode -S tests/install.uc
 ucode -S tests/i18n.uc
+ucode -S tests/istore.uc
 ucode -S tests/playback.uc
 ucode -S tests/audio.uc
 node tests/luci.js

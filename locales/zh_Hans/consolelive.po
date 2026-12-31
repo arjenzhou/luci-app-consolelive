@@ -1573,6 +1573,12 @@ msgstr "上次配对已失效。请在显示设备上重新申请连接。"
 msgid "Profile access"
 msgstr "用户信息权限"
 
+msgid "Project website"
+msgstr "项目主页"
+
+msgid "Project website (opens in a new tab)"
+msgstr "项目主页（在新标签页中打开）"
+
 msgid "Read ConsoleLive credentials, configure outputs, control live sessions and manage dashboard"
 msgstr "读取 ConsoleLive 凭据、配置输出、控制直播和管理看板"
 

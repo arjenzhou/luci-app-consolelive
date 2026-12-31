@@ -3,8 +3,9 @@ include $(TOPDIR)/rules.mk
 PKG_VERSION:=1.0.0
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0 Unicode-DFS-2016
-PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>
-LUCI_MAINTAINER:=Zhou Yang <github@arjenzhou.com>
+PKG_MAINTAINER:=arjenzhou <github@arjenzhou.com>
+LUCI_MAINTAINER:=$(PKG_MAINTAINER)
+LUCI_URL:=https://arjenzhou.com/consolelive/
 
 LUCI_TITLE:=ConsoleLive LAN video relay, local chat and live dashboard
 LUCI_DESCRIPTION:=Receive PS5 native broadcasts or LAN RTMP streams on the router, distribute them via HTTP-FLV, UDP or RTMP/RTMPS, and display authorized chat locally.

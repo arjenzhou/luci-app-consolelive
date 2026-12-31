@@ -347,7 +347,7 @@ return view.extend({
 			manager.refresh();
 			const page = E('div', { class: 'cl-page' }, [
 				E('link', { rel: 'stylesheet', href: L.resource('consolelive/consolelive.css') }),
-				display.node, manager.single, manager.root, node
+				display.node, manager.single, manager.root, node, setup.projectLink()
 			]);
 			if (this.prefilled) {
 				const draft = E('p', {class:'cl-next cl-review', role:'status', tabindex:'-1'},

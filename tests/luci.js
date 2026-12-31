@@ -88,7 +88,8 @@ class Form {
 const bindings = {
 	_: text => { assert.ok(Object.hasOwn(translations, text), text); return translations[text]; },
 	E: element, L: {hasViewPermission: () => true, resource: x => x, toArray: v => v || [], url: (...parts) => '/' + parts.join('/')},
-	document: {createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
+	document: {documentElement:{lang:'zh-cn'}, body:{className:''},
+		createElementNS: (_, tag) => element(tag), createDocumentFragment: () => element('fragment')},
 	window: {addEventListener() {}}, requestAnimationFrame() {},
 	uci, form: {Map: Form}, widgets: {}, ui: {}, poll: {add(fn) { poller = fn; }},
 	rpc: {declare({method}) { return async (level) => {
@@ -349,8 +350,28 @@ async function connectionsTest() {
 	for (const k of ['location','opener','top','removeEventListener']) delete win[k];
 }
 
+function checkWebsite(page, chinese = true) {
+	const links = page.children.filter(n => n.attrs.class === 'cl-website');
+	assert.equal(links.length, 1);
+	const [link] = links;
+	assert.equal(link.name, 'a');
+	assert.equal(link.attrs.href, 'https://arjenzhou.com/consolelive/' + (chinese ? '' : 'en/'));
+	assert.equal(link.attrs.target, '_blank');
+	assert.equal(link.attrs.rel, 'noopener noreferrer');
+	assert.equal(link.children[0], chinese ? '项目主页' : 'Project website');
+	assert.equal(link.attrs['aria-label'], chinese ? '项目主页（在新标签页中打开）' : 'Project website (opens in a new tab)');
+}
+
 async function test() {
 	for (const name of ['setup', 'studio', 'accounts', 'connection']) bindings[name] = load('consolelive/' + name);
+	for (const [lang, className, suffix] of [
+		['zh', '', ''], ['ZH_Hans', '', ''], ['zh-TW', '', ''], ['', 'theme lang_zh-cn', ''],
+		['en-US', 'lang_zh-cn', 'en/'], ['de', '', 'en/'], ['zhx', '', 'en/'], ['', '', 'en/']
+	]) {
+		const document = { documentElement:{lang}, body:{className} };
+		const link = load('consolelive/setup', {...bindings, document}).projectLink();
+		assert.equal(link.attrs.href, 'https://arjenzhou.com/consolelive/' + suffix);
+	}
 	await connectAccessTest();
 	await connectionFooterTest();
 	await connectionsTest();
@@ -360,6 +381,7 @@ async function test() {
 	assert.equal(readonly[2], false);
 	assert.ok(!calls.includes('getHostHints'));
 	const view = await page.render([status, {}, true]);
+	checkWebsite(view);
 	const mode = fields.get('mode');
 	const direct = fields.get('_direct');
 	assert.deepEqual(mode.choices, ['http', 'rtmp', 'studio']);
@@ -570,12 +592,13 @@ async function test() {
 	assert.equal(chat.hidden, true);
 	assert.equal(chat.lastElementChild.textContent, '');
 	assert.equal(calls.filter(c => c === 'comments').length, 1);
-	const [media, accounts, chatTab] = view.lastElementChild.children;
+	const form = view.children.find(n => n.name === 'form');
+	const [media, accounts, chatTab] = form.children;
 	const columns = media.children.findIndex(n => n.attrs?.class === 'cl-columns');
 	const volume = media.children[columns - 1].children[0];
 	assert.equal(volume.attrs.class, 'cl-volume');
 	const hasVolume = n => n?.attrs?.class === 'cl-volume' || !!n?.children?.some(hasVolume);
-	assert(!view.children.slice(0, -1).some(hasVolume) && !hasVolume(accounts) && !hasVolume(chatTab));
+	assert(!view.children.some(n => n !== form && hasVolume(n)) && !hasVolume(accounts) && !hasVolume(chatTab));
 	assert.equal(volume.hidden, true);
 	status = {...status, enabled:true, state:'streaming', volume:100, audio_volume:100};
 	await poller();
@@ -609,7 +632,8 @@ async function test() {
 	assert.equal(reset.disabled, true);
 	const ro = await page.render([{...status, address:link}, {}, false]);
 	assert(!hasVolume(ro));
-	const readonlyLink = ro.lastElementChild.children[1];
+	checkWebsite(ro);
+	const readonlyLink = ro.children.find(n => n.attrs.class === 'cl-readonly').children[1];
 	assert.equal(readonlyLink.hidden, false);
 	assert.equal(readonlyLink.children[1].children[0].children[0].value, link);
 	await poller();
@@ -699,6 +723,7 @@ async function panelTest() {
 	};
 	const view = load('view/livepanel');
 	const page = await view.render(true);
+	checkWebsite(page);
 	function find(node, label) {
 		if (node.textContent === label) return node;
 		for (const child of node.children || []) {
@@ -900,12 +925,14 @@ async function panelTest() {
 
 	// Render from source without a catalog, as on a new English LuCI install.
 	bindings._ = text => text;
+	bindings.document.documentElement.lang = 'en';
 	for (const name of ['setup', 'studio', 'accounts']) bindings[name] = load('consolelive/' + name);
 	bindings.location.protocol = 'https:';
 	control = true;
 	preview.states = {ext:'live'};
 	preview.rows = [{ source:'ext', sample:1, text:'用户正文', at:1 }];
 	const english = await load('view/livepanel').render(true);
+	checkWebsite(english, false);
 	await poller();
 	assert.ok(find(english, 'Live Dashboard'));
 	assert.ok(find(english, 'Connect a phone or TV'));

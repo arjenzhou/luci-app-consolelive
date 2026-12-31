@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+
+include $(TOPDIR)/rules.mk
+
+PKG_VERSION:=@PKG_VERSION@
+PKG_RELEASE:=@PKG_RELEASE@
+META_TITLE:=ConsoleLive
+META_AUTHOR:=@AUTHOR@
+META_DESCRIPTION:=接收 PS5 原生播送或局域网 RTMP 推流，在局域网观看、转推至已授权的目标，或在本地显示弹幕。
+META_DESCRIPTION.en:=Receive PS5 broadcasts or LAN RTMP streams, watch on your network, relay to authorized destinations and display chat locally.
+META_DEPENDS:=+luci-app-consolelive +luci-i18n-consolelive-zh-cn
+META_TAGS:=net multimedia
+META_LUCI_ENTRY:=/cgi-bin/luci/admin/services/consolelive
+META_WEBSITE:=@LUCI_URL@
+
+include ../../meta.mk
+
+# call BuildPackage - OpenWrt buildroot signature

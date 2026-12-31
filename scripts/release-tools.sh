@@ -1,6 +1,13 @@
 #!/bin/sh
 # GitHub's Ubuntu x86_64 runner. Keep build dependencies outside the checkout.
 set -eu
+# This pin identifies the CI test fixture only, never the router firmware.
+read -r rootfs_sha rootfs < "$(dirname "$0")/../tests/openwrt-rootfs.sha256"
+release_version=${rootfs#openwrt-}
+release_version=${release_version%-x86-64-rootfs.tar.gz}
+[ "$rootfs" = "openwrt-$release_version-x86-64-rootfs.tar.gz" ]
+printf '%s\n' "$release_version" | grep -Eq '^[0-9]+(\.[0-9]+)+$'
+printf '%s\n' "$rootfs_sha" | grep -Eq '^[0-9a-f]{64}$'
 tools="$RUNNER_TEMP/consolelive-tools"
 mkdir -p "$tools/alpine" "$tools/luci"
 cd "$tools"
@@ -32,11 +39,10 @@ printf 'APK=%s/apk\nPO2LMO=%s/luci/po2lmo\n' "$tools" "$tools" >> "$GITHUB_ENV"
 
 # Test against the target's ucode, libuci and LuCI modules. Keep the target
 # rootfs off PATH, including when build.sh runs under sudo.
-release=https://downloads.openwrt.org/releases/25.12.5
+release="https://downloads.openwrt.org/releases/$release_version"
 base="$release/packages/x86_64/base"
 mkdir -p openwrt bin
-download openwrt.tar.gz "$release/targets/x86/64/openwrt-25.12.5-x86-64-rootfs.tar.gz" \
-	2dae4250b1b742062ed5787adcdc9dd6d26c7f69f94ced46548eb512d5957e8a
+download openwrt.tar.gz "$release/targets/x86/64/$rootfs" "$rootfs_sha"
 tar -xzf openwrt.tar.gz -C openwrt
 # The base feed index is signed by OpenWrt and updated independently of
 # the rootfs. Verify it before selecting the matching native modules.

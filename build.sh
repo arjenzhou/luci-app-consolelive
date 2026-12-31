@@ -18,7 +18,9 @@ file="luci-app-consolelive-$version.apk"
 # and private signing material must not be part of the installed tree.
 ucode -S scripts/compliance.uc
 depends=$(sed -n 's/^LUCI_DEPENDS:=//p' Makefile | tr -d '+')
-[ -n "$depends" ] || exit 1
+maintainer=$(sed -n 's/^PKG_MAINTAINER:=//p' Makefile)
+url=$(sed -n 's/^LUCI_URL:=//p' Makefile)
+[ -n "$depends" ] && [ -n "$maintainer" ] && [ -n "$url" ] || exit 1
 
 mkdir -p "$output"
 tmp=$(mktemp -d)
@@ -67,6 +69,7 @@ openssl pkey -in "$key" -pubout -out "$tmp/keys/consolelive.pem"
 
 "$apk" mkpkg --info name:luci-app-consolelive --info "version:$version" \
     --info arch:noarch --info "description:ConsoleLive authorized LAN video relay, local chat and live dashboard" \
+    --info "maintainer:$maintainer" --info "url:$url" \
     --info "license:Apache-2.0 AND Unicode-DFS-2016" --info "depends:$depends" \
     --script post-install:scripts/post-install --script pre-deinstall:scripts/pre-deinstall \
     --script post-upgrade:scripts/post-install --script post-deinstall:postrm.uc \

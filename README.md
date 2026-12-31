@@ -1,8 +1,8 @@
 # ConsoleLive
 
-[English](README.en.md) | 简体中文
+[English](README.en.md) | 简体中文 | [项目主页](https://arjenzhou.com/consolelive/)
 
-**不用采集卡、不改主机设置**——在 OpenWrt 25.12 路由器上直接接收 **PS5 原生播送**（也支持 OBS 等局域网推流软件），分发到局域网设备观看，或转发到你授权的第三方直播平台。
+**不用采集卡、不改主机设置**——在 OpenWrt 路由器上直接接收 **PS5 原生播送**（也支持 OBS 等局域网推流软件），分发到局域网设备观看，或转发到你授权的第三方直播平台。
 
 **独立项目声明**　ConsoleLive 与索尼集团及 Sony Interactive Entertainment 无隶属或合作关系，未获其赞助、认证或背书。PlayStation 和 PS5 是 Sony Interactive Entertainment Inc. 的[商标或注册商标](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/)，此处仅用于说明兼容性。
 
@@ -71,18 +71,24 @@
 ### 1. 准备条件
 
 - 确认可以登录 LuCI 管理页。精简固件如果还没有 LuCI，可先从官方软件源安装 `luci-ssl`，再打开管理页核对。
-- 运行 **OpenWrt 25.12** 且可访问官方软件源的路由器（安装时 `apk` 会按包依赖自动拉齐 `ffmpeg`、`libffmpeg-full`、`ucode` 及其模块、`openssl-util`、`qrencode` 等组件，无需手动逐个安装）。
+- 路由器使用 **APK 包管理器**。OpenWrt 从 [25.12 稳定版](https://github.com/openwrt/openwrt/releases/tag/v25.12.0)起改用 `apk`。后续版本和衍生固件请确认 `apk --version` 可用，且对应软件源提供 `ffmpeg`、`libffmpeg-full`、`ucode` 及其模块、`openssl-util`、`qrencode` 等依赖。在线安装会自动解析依赖。仅有 `opkg` 的固件无法安装此 APK。
 - 建议先在路由器 DHCP 中给 **PS5 或推流设备分配固定局域网 IP**，避免重启后 IP 变化导致规则失效。
 
 ### 2. 安装软件包
 
-首版软件包为 `luci-app-consolelive-1.0.0-r1.apk`。当前尚未正式发布。按[源码构建说明](#开发者与源码构建)生成 `dist/bundle/`，先通过可信渠道核对签名公钥，再把整个目录连同 `keys/` 传到路由器。
+首次安装请下载 [ConsoleLive 1.0.0-r1 完整安装包](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v1.0.0-r1/consolelive-1.0.0-r1.tar.gz)和[校验文件](https://github.com/arjenzhou/luci-app-consolelive/releases/download/v1.0.0-r1/consolelive-1.0.0-r1.tar.gz.sha256)，把两个文件放在路由器的同一空目录。本版使用新的签名公钥，按全新安装设计，不迁移早期测试配置。
 
-在 `install.uc` 所在目录运行下方命令。安装器先核对摘要和签名，再添加本包公钥并从 OpenWrt 软件源安装依赖。安装后接收与看板默认关闭，完成配置并明确启用后才开始工作。
+在该目录运行以下命令。命令先检查归档和公钥的 SHA-256，安装器再核验 APK 摘要和签名，添加本包公钥并从 OpenWrt 软件源安装依赖。任一步失败都会停止。安装后接收与看板默认关闭。
 
 ```sh
+sha256sum -c consolelive-1.0.0-r1.tar.gz.sha256 &&
+tar -xzf consolelive-1.0.0-r1.tar.gz &&
+cd consolelive-1.0.0-r1 &&
+echo '9586df19210b2cdc64a430013e6b4d32adeb41eb99d867d995059fb1897b948a  keys/consolelive.pem' | sha256sum -c - &&
 ucode ./install.uc
 ```
+
+若从[源码构建](#开发者与源码构建)，请将整个 `dist/bundle/` 传到路由器，核对自己的签名公钥后，在该目录运行 `ucode ./install.uc`。
 
 > **手动安装**
 > ```sh
@@ -168,6 +174,8 @@ ucode ./install.uc
 
 ## 开发者与源码构建
 
+独立 APK、LuCI 和 iStore 共用一套应用源码。由 [Makefile](Makefile) 统一维护版本、维护者和主页。参见[三种分发方式与导出步骤](docs/translations.md#分发方式)。导出目录只用于本地核对和准备投稿。
+
 [发布流程](docs/releases.md)说明了如何从 Makefile 生成标签名，以及如何在不发布的情况下验证构建。
 
 <details>
@@ -177,9 +185,10 @@ ucode ./install.uc
 .
 ├── Makefile          # OpenWrt / LuCI 标准软件包定义 (luci-app-consolelive)
 ├── LICENSE           # Apache-2.0 开源许可证
-├── build.sh          # 本地 apk-tools 3 打包与验签脚本
+├── build.sh          # 本地 APK 打包与验签脚本
 ├── po/               # LuCI 词条模板和未翻译的初始语言文件
-├── locales/          # 本地安装包的简体中文译文
+├── locales/          # 独立 APK 与 iStore 构建共用的简体中文译文
+├── istore/           # 仅用于商店的描述模板和图标
 ├── viewer_i18n.uc    # 构建时将副屏译文写入独立看板页面
 ├── postrm.uc         # 卸载后刷新 LuCI 菜单和 RPC 注册
 ├── htdocs/           # LuCI 前端、看板页面与 CGI (/www)
@@ -190,11 +199,11 @@ ucode ./install.uc
 └── tests/            # 离线单元测试、LuCI 契约测试与隔离网络回环测试
 ```
 
-构建与完整测试需要 Linux、与 OpenWrt 一致的 `ucode` 运行时与原生模块、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与 `apk-tools` 3。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
+构建与完整测试需要 Linux、与 OpenWrt 一致的 `ucode` 运行时与原生模块、OpenSSL、Node.js、带 `libx264` 的 FFmpeg、BusyBox、iproute2、nftables 与支持 `mkpkg`、`verify`、`adbdump` 和 `extract` 的 `apk-tools`。可用 `APK` 指定可执行文件，用 `APK_SIGN_KEY` 指定仓库外的签名私钥。构建版本来自 Makefile，切换版本时旧安装包及公钥一同保存在 `dist/previous.*/bundle/`。
 
 `build.sh` 在本地用 Node.js 对待打包的 LuCI 脚本运行[交互测试](tests/luci.js)。失败时停止生成新包。路由器和 LuCI feed 构建无需为此安装 Node.js。
 
-两个系统服务通过 OpenWrt 的 `rc.common` 和 `procd` 启停。安装测试使用 OpenWrt 25.12.5 x86-64 根文件系统，必要时用 `OPENWRT_ROOTFS` 指定解压目录。详见[服务启停](docs/ucode.md#服务启停)。
+两个系统服务通过 OpenWrt 的 `rc.common` 和 `procd` 启停。CI 使用[固定校验和的测试镜像](tests/openwrt-rootfs.sha256)，本地可用 `OPENWRT_ROOTFS` 指定其他 OpenWrt x86-64 根文件系统的解压目录。详见[服务启停](docs/ucode.md#服务启停)。
 
 本地构建和测试使用带 `fs`、`uci`、`ubus`、`uloop`、`socket`、`io`、`digest`、`struct`、`zlib` 和 `luci.core` 模块的 OpenWrt `ucode`。音频测试另需 `math` 模块（`ucode-mod-math`），隔离测试使用 `timeout`、`unshare` 和 `nsenter`。详见 [ucode 模块和虚拟机验证](docs/ucode.md)。本地打包还需要 LuCI 的 `po2lmo`。可使用 SDK 已编译的主机工具，或在 LuCI 源码根目录运行 `make -C modules/luci-base/src po2lmo`。将工具放进 `PATH`，或用 `PO2LMO` 指向该可执行文件。翻译测试和提取需要 GNU gettext。详见[翻译和 LuCI 导出](docs/translations.md)。
 
@@ -203,6 +212,7 @@ ucode -S scripts/compliance.uc
 ucode -S tests/compliance.uc
 ucode -S tests/install.uc
 ucode -S tests/i18n.uc
+ucode -S tests/istore.uc
 ucode -S tests/playback.uc
 ucode -S tests/audio.uc
 node tests/luci.js

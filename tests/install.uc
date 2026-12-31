@@ -526,8 +526,9 @@ t.test('test_makefile_and_package_layout', () => {
 	for (let s in [
 		'include ../../luci.mk',
 		'LUCI_MINIFY_CSS:=0',
-		'PKG_MAINTAINER:=Zhou Yang <github@arjenzhou.com>',
-		'LUCI_MAINTAINER:=Zhou Yang <github@arjenzhou.com>',
+		'PKG_MAINTAINER:=arjenzhou <github@arjenzhou.com>',
+		'LUCI_MAINTAINER:=$(PKG_MAINTAINER)',
+		'LUCI_URL:=https://arjenzhou.com/consolelive/',
 		'define Package/luci-app-consolelive/conffiles',
 		'define Build/Prepare/luci-app-consolelive',
 		'chmod 0600 $(PKG_BUILD_DIR)/root/etc/config/consolelive $(PKG_BUILD_DIR)/root/etc/config/livepanel',

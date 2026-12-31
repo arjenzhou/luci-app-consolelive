@@ -29,6 +29,17 @@ t.test('check_release_bundle', () => {
 	assertEq(actual, assets);
 	let notes = release([ 'notes', 'example/repo' ]);
 	assert(notes.rc === 0, notes.stderr);
+	assert(index(notes.stdout, 'APK 包管理器') >= 0 && !match(notes.stdout, /适用于 OpenWrt [0-9]/));
+	let workflow = fs.readfile(ROOT + '/.github/workflows/release.yml');
+	let pin = match(workflow, /([a-f0-9]{64})  \$RUNNER_TEMP\/consolelive\.pem/);
+	assert(pin, 'missing release key fingerprint');
+	for (let name in [ 'README.md', 'README.en.md' ]) {
+		let guide = fs.readfile(ROOT + '/' + name);
+		for (let suffix in [ '', '.sha256' ])
+			assert(index(guide, '/releases/download/v' + version + '/' + archive + suffix + ')') >= 0, name);
+		assert(index(guide, pin[1] + '  keys/consolelive.pem') >= 0, name);
+		assert(index(notes.stdout, '/blob/v' + version + '/' + name + '#') >= 0, name);
+	}
 	for (let name in assets) {
 		let p = directory + '/' + name;
 		assert(fs.lstat(p)?.type == 'file', name);

@@ -2416,6 +2416,14 @@ msgstr ""
 msgid "Profile access"
 msgstr ""
 
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:469
+msgid "Project website"
+msgstr ""
+
+#: applications/luci-app-consolelive/htdocs/luci-static/resources/consolelive/setup.js:468
+msgid "Project website (opens in a new tab)"
+msgstr ""
+
 #: applications/luci-app-consolelive/root/usr/share/rpcd/acl.d/luci-app-consolelive.json:12
 msgid ""
 "Read ConsoleLive credentials, configure outputs, control live sessions and "

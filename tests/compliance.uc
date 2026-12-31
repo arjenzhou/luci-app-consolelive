@@ -23,6 +23,8 @@ t.test('test_signed_metadata_dependencies_match_feed_and_have_no_python', () => 
 		'  name: luci-app-consolelive',
 		'  arch: noarch',
 		sprintf('  version: %s-r%s', recipe.PKG_VERSION, recipe.PKG_RELEASE),
+		'  maintainer: arjenzhou <github@arjenzhou.com>',
+		'  url: https://arjenzhou.com/consolelive/',
 		'  license: Apache-2.0 AND Unicode-DFS-2016',
 		'  depends:'
 	];
@@ -33,6 +35,8 @@ t.test('test_signed_metadata_dependencies_match_feed_and_have_no_python', () => 
 		[ ...records, '    - py' + 'thon3' ],
 		[ ...records, '    - ucode' ],
 		slice(records, 1),
+		filter(records, line => !match(line, /^  maintainer:/)),
+		map(records, line => match(line, /^  url:/) ? '  url: https://example.org/' : line),
 		[ ...records, '  arch: x86_64' ]
 	])
 		assertRaises(() => compliance.packageInfo(invalid), 'DENIED:');

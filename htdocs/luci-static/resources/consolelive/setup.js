@@ -458,4 +458,15 @@ function formActions(footer) {
 	return footer;
 }
 
-return baseclass.extend({ formActions, icon, emblem, wordmark, choices, video, layout, passwordButtons, services, serviceInfo, stageSettings });
+function projectLink() {
+	// Some LuCI themes expose the selected language only on the body.
+	const lang = document.documentElement.lang || document.body.className.match(/(?:^|\s)lang_(\S+)/)?.[1] || '';
+	const website = 'https://arjenzhou.com/consolelive/';
+	return E('a', {
+		class: 'cl-website', href: /^zh(?:[-_]|$)/i.test(lang) ? website : website + 'en/',
+		target: '_blank', rel: 'noopener noreferrer',
+		'aria-label': _('Project website (opens in a new tab)')
+	}, [_('Project website'), E('span', { 'aria-hidden': 'true' }, '↗')]);
+}
+
+return baseclass.extend({ formActions, icon, emblem, wordmark, projectLink, choices, video, layout, passwordButtons, services, serviceInfo, stageSettings });

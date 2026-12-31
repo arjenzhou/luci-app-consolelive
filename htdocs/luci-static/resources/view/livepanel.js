@@ -803,7 +803,7 @@ return view.extend({
 		const assemble = (write, node, canConfigure = false) => box('lp-root', [
 			E('link', {rel:'stylesheet',href:L.resource('consolelive/consolelive.css')}),
 			E('link', {rel:'stylesheet',href:L.resource('livepanel/panel.css')}),
-			dashboard(write, enabled, node, canConfigure)
+			dashboard(write, enabled, node, canConfigure), setup.projectLink()
 		]);
 		const readonly = () => {
 			this.handleSave = this.handleSaveApply = this.handleReset = null;

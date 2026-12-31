@@ -27,6 +27,8 @@ const HISTORICAL_INIT = {
 };
 
 export const REVIEWED_MEDIA = {
+	'istore/logo.png': [
+		10400, '7066bf48ebb1cc3c253de705fb5f437398274a5b0f5830e055ae1bb62e3397d4' ],
 	'docs/media/ConsoleLive-preview.webp': [
 		4114040, '43b4bca0b516ba0fd3a0c4d030450ddeaabffc741d7aa326465d022d25b36cab' ],
 	'docs/screenshots/chat.en.png': [
@@ -335,7 +337,7 @@ export function working() {
 	checkTranslations();
 };
 
-function rmtree(path) {
+export function rmtree(path) {
 	let st = fs.lstat(path);
 	if (!st)
 		return;
@@ -347,7 +349,7 @@ function rmtree(path) {
 	}
 	else
 		fs.unlink(path);
-}
+};
 
 export function installed(folder) {
 	let expected = packageFiles();
@@ -397,18 +399,28 @@ export function installed(folder) {
 	}
 };
 
-export function packageInfo(lines) {
+export function packageRecipe() {
 	let makefile = fs.readfile(ROOT + '/Makefile');
 	let fields = {};
 	for (let line in split(makefile, '\n')) {
-		let m = match(line, /^(PKG_VERSION|PKG_RELEASE|PKG_LICENSE|LUCI_DEPENDS):=(.+)$/);
-		if (m)
+		let m = match(line, /^(PKG_VERSION|PKG_RELEASE|PKG_LICENSE|PKG_MAINTAINER|LUCI_URL|LUCI_DEPENDS):=(.+)$/);
+		if (m) {
+			if (exists(fields, m[1]))
+				deny('duplicate package recipe field');
 			fields[m[1]] = m[2];
+		}
 	}
+	return fields;
+};
+
+export function packageInfo(lines) {
+	let fields = packageRecipe();
 	let required = {
 		name: 'luci-app-consolelive',
 		arch: 'noarch',
 		version: fields.PKG_VERSION + '-r' + fields.PKG_RELEASE,
+		maintainer: fields.PKG_MAINTAINER,
+		url: fields.LUCI_URL,
 		license: join(' AND ', filter(split(fields.PKG_LICENSE, /[[:space:]]+/), s => length(s) > 0)),
 	};
 	let expected = [];
